@@ -834,7 +834,7 @@ export class IeltsSessionController {
         wasSkipped: true
       });
 
-      await this.advanceToNextStep();
+      await this.advanceToNextStep(step.stepType === 'part2_prep' ? 2 : 1);
     } finally {
       this.isProcessingAnswer = false;
     }
