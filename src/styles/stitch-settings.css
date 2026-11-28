@@ -201,7 +201,28 @@ html .stitch-scope .advanced-provider-fields .form-input, html .stitch-scope .ad
 html .stitch-scope .secondary-api-settings { margin:0; padding:12px 0 0; border:0; border-top:1px solid var(--border); border-radius:0; background:transparent; }
 html .stitch-scope .secondary-api-summary { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 html .stitch-scope .secondary-api-switch-label { display:inline-flex; align-items:center; gap:8px; color:var(--text-secondary); font-size:12px; font-weight:500; cursor:pointer; }
-html .stitch-scope .secondary-api-switch-label input { width:20px; height:20px; }
+html .stitch-scope .secondary-api-switch-label .secondary-api-switch {
+  position:relative; flex:0 0 44px; width:44px; min-width:44px; height:26px; padding:0;
+  border:1px solid var(--border); border-radius:999px; background:var(--bg-elevated);
+  background-image:none; appearance:none; -webkit-appearance:none; cursor:pointer;
+}
+html .stitch-scope .secondary-api-switch-label .secondary-api-switch::after {
+  content:""; position:absolute; top:2px; left:2px; right:auto; width:20px; height:20px;
+  border-radius:50%; background:var(--text-muted); transform:none;
+  transition:transform 120ms ease-out, background-color 120ms ease-out;
+}
+html .stitch-scope .secondary-api-switch-label .secondary-api-switch:checked {
+  border-color:var(--accent); background:var(--accent); background-image:none;
+}
+html .stitch-scope .secondary-api-switch-label .secondary-api-switch:checked::after {
+  background:var(--on-accent); transform:translateX(18px);
+}
+html[dir="rtl"] .stitch-scope .secondary-api-switch-label .secondary-api-switch::after {
+  left:auto; right:2px;
+}
+html[dir="rtl"] .stitch-scope .secondary-api-switch-label .secondary-api-switch:checked::after {
+  transform:translateX(-18px);
+}
 html .stitch-scope .secondary-api-content { display:flex; flex-direction:column; gap:12px; margin-top:12px; }
 html .stitch-scope .provider-test-actions { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:4px; margin:0; padding-top:12px; border-top:1px solid var(--border); }
 html .stitch-scope .provider-test-actions .btn { min-width:0; padding:8px 4px; }
@@ -270,16 +291,15 @@ html .stitch-scope .settings-toggle-row input[type="checkbox"]:checked::after { 
 html[dir="rtl"] .stitch-scope .settings-toggle-row input[type="checkbox"]:checked::after { transform:translateX(-18px); }
 html .stitch-scope .settings-toggle-row input[type="checkbox"]:disabled { opacity:.5; cursor:progress; }
 
-/* App updates (collapsible) */
-html .stitch-scope .stitch-collapsible { display:block; padding:8px 16px 16px; }
-html .stitch-scope .stitch-collapsible-summary {
-  display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:32px; margin:0 -8px; padding:0 8px 8px;
-  border-bottom:2px solid var(--stitch-rule); cursor:pointer; list-style:none;
+/* App updates: regular settings card, always visible */
+html .stitch-scope .settings-update-card { display:block; padding:16px; }
+html .stitch-scope .settings-update-header {
+  display:flex; align-items:center; gap:8px; margin:0 0 12px; padding:0 0 12px;
+  border-bottom:2px solid var(--stitch-rule);
 }
-html .stitch-scope .stitch-collapsible-summary::-webkit-details-marker { display:none; }
-html .stitch-scope .stitch-collapsible-summary::marker { content:""; }
+html .stitch-scope .settings-update-header .card-title { flex:1; min-width:0; }
+html .stitch-scope .settings-update-body { display:flex; flex-direction:column; gap:8px; }
 html .stitch-scope .stitch-head { display:flex; align-items:center; gap:8px; min-width:0; }
-html .stitch-scope .stitch-collapsible-body { display:flex; flex-direction:column; gap:8px; padding-top:12px; }
 html .stitch-scope #speakcoach-update-available { padding:12px; display:flex; flex-direction:column; gap:8px; border:1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius:12px; background:var(--bg-elevated); }
 html .stitch-scope #speakcoach-update-available strong { color:var(--accent); font-size:14px; font-weight:600; }
 html .stitch-scope .settings-update-card .btn-row .btn { flex:1 1 140px; }
