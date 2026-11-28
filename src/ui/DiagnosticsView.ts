@@ -308,7 +308,7 @@ export async function renderDiagnosticsView(
     `;
   }).join('');
 
-  container.innerHTML = `
+  container.innerHTML = `<div class="stitch-scope diagnostics-stitch" id="diagnostics-screen">
     <section class="card" id="diagnostics-panel">
       <div class="card-header">
         <div>
@@ -378,7 +378,7 @@ export async function renderDiagnosticsView(
       <div class="slot-summary-list">
         ${slotRowsHtml}
       </div>
-    </section>
+    </section></div>
   `;
 
   const reqMicBtn = container.querySelector<HTMLButtonElement>('#diag-request-mic-btn');

@@ -43,6 +43,74 @@ import {
   saveSecondarySlotConfig
 } from '../storage/localStore';
 
+
+const stitchSvg = (paths: string): string => `<svg class="stitch-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths}</svg>`;
+const STITCH_ICON = {
+  tune: stitchSvg('<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>'),
+  backup: stitchSvg('<path d="M7 18a4 4 0 0 1-.6-7.95A5.5 5.5 0 0 1 17 8.6 4.7 4.7 0 0 1 17.5 18H7Z"/><path d="M12 16v-5m-2.5 2.5L12 11l2.5 2.5"/>'),
+  update: stitchSvg('<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M12 8v7m-3-3 3 3 3-3"/>'),
+  info: stitchSvg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
+  bolt: stitchSvg('<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z"/>'),
+  external: stitchSvg('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
+  coffee: stitchSvg('<path d="M5 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V8Z"/><path d="M16 9h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2M12 3.5v2"/>'),
+  eye: stitchSvg('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'),
+  eyeOff: stitchSvg('<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4.2-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>')
+};
+
+// Adds a show/hide control to every key field. It only reveals text the person
+// is typing; stored keys are never loaded into these inputs. The button is added
+// after the existing fields so the original DOM order is preserved; CSS grid
+// places it beside the input.
+function enhanceKeyInputs(root: HTMLElement): void {
+  root.querySelectorAll<HTMLInputElement>('input[type="password"]').forEach((input) => {
+    const field = input.parentElement;
+    if (!field || field.classList.contains('settings-key-field')) return;
+    field.classList.add('settings-key-field');
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'settings-key-toggle';
+    toggle.setAttribute('aria-label', 'Show key');
+    toggle.setAttribute('aria-pressed', 'false');
+    if (input.id) toggle.setAttribute('aria-controls', input.id);
+    toggle.innerHTML = STITCH_ICON.eye;
+    toggle.addEventListener('click', () => {
+      const reveal = input.type === 'password';
+      input.type = reveal ? 'text' : 'password';
+      toggle.setAttribute('aria-pressed', String(reveal));
+      toggle.setAttribute('aria-label', reveal ? 'Hide key' : 'Show key');
+      toggle.innerHTML = reveal ? STITCH_ICON.eyeOff : STITCH_ICON.eye;
+    });
+    field.appendChild(toggle);
+  });
+}
+
+// Segmented controls drive the existing <select> elements, so all saved-setting
+// logic, ids and change handlers keep working unchanged.
+function bindSegmentedControl(root: HTMLElement, selectId: string): void {
+  const select = root.querySelector<HTMLSelectElement>(`#${selectId}`);
+  const group = root.querySelector<HTMLElement>(`[data-segment-for="${selectId}"]`);
+  if (!select || !group) return;
+  const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>('button[data-value]'));
+  const sync = (): void => {
+    buttons.forEach((button) => {
+      const active = button.dataset.value === select.value;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+      button.disabled = select.disabled;
+    });
+  };
+  buttons.forEach((button) => {
+    button.addEventListener('click', () => {
+      if (select.disabled || select.value === button.dataset.value) return;
+      select.value = button.dataset.value ?? select.value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      sync();
+    });
+  });
+  new MutationObserver(sync).observe(select, { attributes: true, attributeFilter: ['disabled'] });
+  sync();
+}
+
 const lastTestResults = new Map<SlotId, ConnectionTestResult>();
 const dismissedVerificationErrors = new Set<SlotId>();
 let settingsProviderTestRunning = false;
@@ -158,12 +226,12 @@ export async function renderSettingsView(
   }
 
   const slotDisplayCopy: Record<SlotId, { title: string; purpose: string }> = {
-    voice_tts: { title: 'Voice', purpose: 'Speak sentences and examiner questions' },
-    pronunciation_scoring: { title: 'Shadowing feedback', purpose: 'Check spoken words and timing' },
-    ielts_stt: { title: 'Speech recognition', purpose: 'Turn IELTS answers into text' },
-    llm_evaluator: { title: 'Smart scoring', purpose: 'Evaluate IELTS answers and give feedback' },
-    llm_generator: { title: 'Question generator', purpose: 'Create practice questions and sentences' },
-    llm_translation: { title: 'Translation & grammar', purpose: 'Translate and explain the current sentence' }
+    voice_tts: { title: 'Voice / TTS', purpose: 'Speak sentences and examiner questions' },
+    pronunciation_scoring: { title: 'Shadowing analysis (pronunciation)', purpose: 'Check spoken words and timing' },
+    ielts_stt: { title: 'IELTS Speech-to-Text', purpose: 'Turn IELTS answers into text' },
+    llm_evaluator: { title: 'IELTS Evaluator', purpose: 'Evaluate IELTS answers and give feedback' },
+    llm_generator: { title: 'Question & Sentence Generator', purpose: 'Create practice questions and sentences' },
+    llm_translation: { title: 'Shadowing Translator', purpose: 'Translate and explain the current sentence' }
   };
 
   const cardsHtml = SLOT_ORDER.map((slotId) => {
@@ -617,6 +685,7 @@ export async function renderSettingsView(
         <div class="btn-row provider-test-actions" >
           <button type="button" class="btn btn-primary settings-test-button" data-test-slot="${slotId}">Test API 1</button>
           <button type="button" class="btn btn-primary settings-test-button" id="test-secondary-${slotId}" data-test-secondary-slot="${slotId}">Test API 2</button>
+          <button type="button" class="btn btn-secondary settings-save-button" data-save-slot="${slotId}">Save settings</button>
         </div>
         <p class="card-subtitle provider-save-help">Test each configured provider separately. The test saves its current settings and checks the connection.</p>
         <div class="provider-test-results" >
@@ -627,11 +696,6 @@ export async function renderSettingsView(
         </div>
         </section>
         <div id="save-status-${slotId}" class="status-box info settings-save-status" hidden role="status" aria-live="polite"></div>
-        <div class="btn-row provider-save-actions">
-          <button type="button" class="btn btn-secondary settings-save-button" data-save-slot="${slotId}" >
-            Save settings
-          </button>
-        </div>
         </div>
       </details>
     `;
@@ -649,9 +713,10 @@ export async function renderSettingsView(
   const hasMissingRequiredApi = (): boolean =>
     requiredCoreSlots.some((slotId) => !isRequiredCoreSlotReady(slotId));
 
-  container.innerHTML = `
+  container.innerHTML = `<div class="stitch-scope settings-stitch" id="settings-screen">
     <section class="card settings-intro-card" aria-labelledby="ai-provider-settings-title">
-      <div class="card-header">
+      <div class="card-header stitch-card-header">
+        <span class="stitch-head-icon">${STITCH_ICON.tune}</span>
         <h1 class="card-title" id="ai-provider-settings-title">AI provider settings</h1>
       </div>
       <p class="card-subtitle settings-provider-intro">
@@ -662,21 +727,25 @@ export async function renderSettingsView(
       ${browserKeyStorageNoticeHtml}
       <div class="quick-setup-disclosure">
         <button type="button" class="btn btn-secondary quick-setup-toggle" id="quick-setup-toggle" aria-expanded="false" aria-controls="quick-setup-panel">
-          <span>Quick Setup</span><span class="quick-setup-toggle-icon" aria-hidden="true">＋</span>
+          <span class="quick-setup-toggle-title">${STITCH_ICON.bolt}<span>Quick Setup</span></span><span class="quick-setup-toggle-icon" aria-hidden="true">＋</span>
         </button>
         <div class="quick-setup-panel" id="quick-setup-panel" hidden>
           <p class="card-subtitle">For the best experience, we recommend configuring the providers manually in API Settings below. If you use free API plans, separate accounts may help distribute legitimate usage where the provider's terms allow it.</p>
           <p class="card-subtitle">Quick Setup assigns Google Gemini as the default provider for most features and Groq as the backup. IELTS Evaluator uses Groq first with Gemini as backup. Voice/TTS can also use Groq Orpheus (WAV) when selected manually; Quick Setup keeps Gemini as the default. Both keys are optional if already stored; missing keys leave that provider unverified.</p>
-          <ul class="quick-setup-links">
-            <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a Google Gemini API key</a></li>
-            <li><a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Get a Groq API key</a></li>
-          </ul>
-          <div class="form-grid">
-            <div class="form-field">
+          <div class="quick-setup-provider-cards">
+            <div class="quick-setup-provider-card">
+              <div class="quick-setup-provider-head">
+                <span class="quick-setup-provider-name">Google Gemini</span>
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer"><span>Get a Google Gemini API key</span>${STITCH_ICON.external}</a>
+              </div>
               <label class="form-label" for="quick-setup-gemini-key">Gemini API key</label>
               <input type="password" class="form-input" id="quick-setup-gemini-key" autocomplete="off" placeholder="Paste Gemini key (optional if already saved)" />
             </div>
-            <div class="form-field">
+            <div class="quick-setup-provider-card">
+              <div class="quick-setup-provider-head">
+                <span class="quick-setup-provider-name">Groq</span>
+                <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer"><span>Get a Groq API key</span>${STITCH_ICON.external}</a>
+              </div>
               <label class="form-label" for="quick-setup-groq-key">Groq API key (optional)</label>
               <input type="password" class="form-input" id="quick-setup-groq-key" autocomplete="off" placeholder="Paste Groq key (optional)" />
             </div>
@@ -722,7 +791,7 @@ export async function renderSettingsView(
       </div>
     </section>
     <section class="card backup-card">
-      <div class="card-header"><h2 class="card-title">Backup &amp; Restore</h2></div>
+      <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.backup}</span><h2 class="card-title">Backup &amp; Restore</h2></div>
       <div class="backup-section">
         <h3 class="section-heading">AI provider settings</h3>
         
@@ -731,10 +800,15 @@ export async function renderSettingsView(
           <button type="button" class="btn btn-secondary" id="export-ai-backup">Export AI settings (with keys)</button>
           <button type="button" class="btn btn-secondary" id="export-ai-backup-no-keys">Export settings only (no keys)</button>
           <button type="button" class="btn btn-secondary" id="import-ai-backup">Import AI settings</button>
-          ${hasConfiguredOnlineAccount ? '<button type="button" class="btn btn-secondary" id="test-all-apis-btn">Test all APIs</button>' : ''}
           <input type="file" id="import-ai-file" accept="application/json,.json" hidden />
         </div>
-        <p class="card-subtitle">Tests run sequentially and may use a small amount of API quota. API 1 and API 2 are checked independently; a passing account remains available even if the alternate fails. Failed accounts keep their own re-test or cooldown status.</p>
+        <div class="test-all-box">
+          ${hasConfiguredOnlineAccount ? '<button type="button" class="btn btn-primary" id="test-all-apis-btn">Test all APIs</button>' : ''}
+          <p class="card-subtitle">Tests run sequentially and may use a small amount of API quota. API 1 and API 2 are checked independently; a passing account remains available even if the alternate fails. Failed accounts keep their own re-test or cooldown status.</p>
+          <ul class="test-all-progress" id="test-all-progress" aria-live="polite" hidden>
+            ${SLOT_ORDER.map((slotId) => `<li data-progress-slot="${slotId}" data-state="queued"><span>${escapeHtml(slotDisplayCopy[slotId].title)}</span><span class="test-all-progress-state">Queued</span></li>`).join('')}
+          </ul>
+        </div>
         <div id="backup-status" class="status-box info" role="status" aria-live="polite">AI settings can be exported with API keys for device migration, or without keys for safer sharing. Importing a no-key backup leaves the API keys already stored on this device unchanged.</div>
       </div>
       <div class="backup-section">
@@ -748,51 +822,54 @@ export async function renderSettingsView(
       </div>
       <div id="test-data-backup-status" class="status-box info" role="status" aria-live="polite" hidden></div>
     </section>
-    <section class="card settings-language-card">
-      <div class="card-header"><h2 class="card-title">Language / زبان</h2></div>
-      <div class="appearance-setting">
+    <section class="card settings-preferences-card" aria-label="Appearance and language">
+      <div class="appearance-setting settings-pref-group">
         <div class="appearance-setting-copy">
-          <label class="form-label" for="app-language">App language / زبان برنامه</label>
-          <p class="card-subtitle">Choose English or فارسی. IELTS questions and final examiner feedback remain in English.</p>
-        </div>
-        <select class="form-select appearance-select" id="app-language">
-          <option value="en" ${appSettings.language !== 'fa' ? 'selected' : ''}>English</option>
-          <option value="fa" ${appSettings.language === 'fa' ? 'selected' : ''}>فارسی</option>
-        </select>
-        <div id="app-language-status" class="appearance-status" role="status" aria-live="polite">Language preference is saved on this device.</div>
-      </div>
-    </section>
-    <section class="card settings-shadowing-performance-card">
-      <div class="card-header"><h2 class="card-title">Shadowing performance</h2></div>
-      <div class="appearance-setting shadowing-prefetch-setting">
-        <div class="appearance-setting-copy">
-          <label class="form-label" for="shadowing-prefetch-enabled">Prepare upcoming model audio in advance</label>
-          <p class="card-subtitle">When enabled, SpeakCoach prepares up to four upcoming sentences in the background to reduce waiting. This uses your configured TTS provider's quota, even if you do not reach every sentence. Turn it off to avoid background TTS requests.</p>
-        </div>
-        <label class="form-label shadowing-prefetch-toggle" for="shadowing-prefetch-enabled">
-          <input type="checkbox" id="shadowing-prefetch-enabled" ${appSettings.prefetchShadowingAudio ? 'checked' : ''} />
-          Enable audio prefetch
-        </label>
-        <div id="shadowing-prefetch-status" class="appearance-status" role="status" aria-live="polite">This preference is saved on this device.</div>
-      </div>
-    </section>
-    <section class="card settings-appearance-card">
-      <div class="card-header"><h2 class="card-title">Appearance</h2></div>
-      <div class="appearance-setting">
-        <div class="appearance-setting-copy">
-          <label class="form-label" for="app-theme">Appearance</label>
+          <span class="form-label" id="app-theme-label">Appearance</span>
           <p class="card-subtitle">Choose the look that feels comfortable. System follows your device setting.</p>
         </div>
-        <select class="form-select appearance-select" id="app-theme" aria-describedby="app-theme-status">
+        <select class="form-select appearance-select provider-native-select" id="app-theme" aria-labelledby="app-theme-label" aria-describedby="app-theme-status" aria-hidden="true" tabindex="-1">
           <option value="system" ${appSettings.theme === 'system' ? 'selected' : ''}>System</option>
           <option value="light" ${appSettings.theme === 'light' ? 'selected' : ''}>Light</option>
           <option value="dark" ${appSettings.theme === 'dark' ? 'selected' : ''}>Dark</option>
         </select>
+        <div class="stitch-segmented stitch-segmented-3" role="group" aria-labelledby="app-theme-label" data-segment-for="app-theme">
+          <button type="button" data-value="light" aria-pressed="false">Light</button>
+          <button type="button" data-value="dark" aria-pressed="false">Dark</button>
+          <button type="button" data-value="system" aria-pressed="false">System</button>
+        </div>
         <div id="app-theme-status" class="appearance-status" role="status" aria-live="polite">Current appearance: ${appSettings.theme === 'system' ? 'System' : appSettings.theme === 'dark' ? 'Dark' : 'Light'}.</div>
       </div>
+      <div class="appearance-setting settings-pref-group">
+        <div class="appearance-setting-copy">
+          <span class="form-label" id="app-language-label">App language / زبان برنامه</span>
+          <p class="card-subtitle">Choose English or فارسی. IELTS questions and final examiner feedback remain in English.</p>
+        </div>
+        <select class="form-select appearance-select provider-native-select" id="app-language" aria-labelledby="app-language-label" aria-hidden="true" tabindex="-1">
+          <option value="en" ${appSettings.language !== 'fa' ? 'selected' : ''}>English</option>
+          <option value="fa" ${appSettings.language === 'fa' ? 'selected' : ''}>فارسی</option>
+        </select>
+        <div class="stitch-segmented stitch-segmented-2" role="group" aria-labelledby="app-language-label" data-segment-for="app-language">
+          <button type="button" data-value="en">English</button>
+          <button type="button" data-value="fa" lang="fa" data-no-translate>فارسی</button>
+        </div>
+        <div id="app-language-status" class="appearance-status" role="status" aria-live="polite">Language preference is saved on this device.</div>
+      </div>
+      <div class="appearance-setting shadowing-prefetch-setting settings-pref-group settings-pref-group-toggle">
+        <label class="settings-toggle-row" for="shadowing-prefetch-enabled">
+          <span class="settings-toggle-label">Prefetch upcoming sentence audio in the background</span>
+          <input type="checkbox" id="shadowing-prefetch-enabled" ${appSettings.prefetchShadowingAudio ? 'checked' : ''} />
+        </label>
+        <p class="card-subtitle">When enabled, SpeakCoach prepares up to four upcoming sentences in the background to reduce waiting. This uses your configured TTS provider's quota, even if you do not reach every sentence. Turn it off to avoid background TTS requests.</p>
+        <div id="shadowing-prefetch-status" class="appearance-status" role="status" aria-live="polite">This preference is saved on this device.</div>
+      </div>
     </section>
-    <section class="card settings-update-card" aria-labelledby="settings-update-title">
-      <div class="card-header"><h2 class="card-title" id="settings-update-title">Software updates</h2></div>
+    <details class="card settings-update-card stitch-collapsible" open>
+      <summary class="stitch-collapsible-summary">
+        <span class="stitch-head"><span class="stitch-head-icon">${STITCH_ICON.update}</span><h2 class="card-title" id="settings-update-title">App updates</h2><span class="stitch-version-tag">v${escapeHtml(APP_VERSION)}</span></span>
+        <span class="stitch-chevron" aria-hidden="true"></span>
+      </summary>
+      <div class="stitch-collapsible-body">
       <p class="card-subtitle">Installed version: <strong>${escapeHtml(APP_VERSION)}</strong>. Check the official SpeakCoach GitHub releases for a newer version.</p>
       <div class="btn-row">
         <button type="button" class="btn btn-secondary" id="check-speakcoach-update">Check for updates</button>
@@ -807,36 +884,36 @@ export async function renderSettingsView(
           <a class="btn btn-secondary" id="speakcoach-release-link" href="https://github.com/AriyanD/SpeakCoach/releases" target="_blank" rel="noopener noreferrer">View release</a>
         </div>
       </div>
-    </section>
+      </div>
+    </details>
     <section class="card settings-about-card" aria-labelledby="settings-about-title">
-      <div class="card-header"><h2 class="card-title" id="settings-about-title">About</h2></div>
+      <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.info}</span><h2 class="card-title" id="settings-about-title">About</h2><span class="stitch-version-tag">Version ${escapeHtml(APP_VERSION)}</span></div>
       <p class="card-subtitle">SpeakCoach is a personal practice app for English shadowing and IELTS Speaking. It brings together speech practice, AI-assisted feedback and test history in one place.</p>
       <div class="settings-about-meta">
         <p><strong>Developed by</strong> AriyanD</p>
-        <p><strong>Version</strong> ${escapeHtml(APP_VERSION)}</p>
         <p><a href="https://github.com/AriyanD" target="_blank" rel="noopener noreferrer">GitHub profile — github.com/AriyanD</a></p>
         <p><a href="https://github.com/AriyanD/SpeakCoach" target="_blank" rel="noopener noreferrer">Project repository</a></p>
       </div>
-      <div class="btn-row">
+      <div class="btn-row settings-about-actions">
         <button type="button" class="btn btn-secondary" id="settings-open-setup-guide">Open setup guide / راهنمای شروع</button>
-        <a class="btn btn-secondary" id="settings-buy-me-coffee" href="https://www.coffeebede.com/ariyand" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
+        <a class="btn btn-secondary settings-about-coffee" id="settings-buy-me-coffee" href="https://www.coffeebede.com/ariyand" target="_blank" rel="noopener noreferrer" data-subtitle="Support SpeakCoach development">${STITCH_ICON.coffee}Buy Me a Coffee</a>
       </div>
       <p class="card-subtitle settings-about-disclaimer">AI-generated feedback is for learning and practice only. It is not an official IELTS score or a substitute for a certified examiner.</p>
     </section>
-        <section class="card settings-diagnostics-card" aria-labelledby="settings-diagnostics-title">
-      <div class="card-header">
-        <div>
-          <h2 class="card-title" id="settings-diagnostics-title">System Diagnostics</h2>
-          <p class="card-subtitle">Connection checks, permissions and session logs</p>
-        </div>
-      </div>
-      <p class="card-subtitle">Open the detailed diagnostics screen.</p>
-      <div class="btn-row">
-        <button type="button" class="btn btn-secondary" id="settings-open-diagnostics-btn">Open Diagnostics</button>
-      </div>
-    </section>`;
+    <section class="card settings-diagnostics-card" aria-labelledby="settings-diagnostics-title">
+      <button type="button" class="settings-diagnostics-row" id="settings-open-diagnostics-btn">
+        <span class="settings-diagnostics-copy">
+          <span class="card-title" id="settings-diagnostics-title">System Diagnostics</span>
+          <span class="card-subtitle">Connection checks, permissions and session logs</span>
+          <span class="stitch-sr-only">Open Diagnostics</span>
+        </span>
+        <span class="stitch-chevron stitch-chevron-end" aria-hidden="true"></span>
+      </button>
+    </section></div>`;
 
-
+  enhanceKeyInputs(container);
+  bindSegmentedControl(container, 'app-theme');
+  bindSegmentedControl(container, 'app-language');
 
   const quickSetupToggle = container.querySelector<HTMLButtonElement>('#quick-setup-toggle');
   const quickSetupPanel = container.querySelector<HTMLElement>('#quick-setup-panel');
@@ -1750,6 +1827,19 @@ export async function renderSettingsView(
         Number(Boolean(secondary && secondary.tier !== 3 && (!secondary.requiresKey || !!secondaryKeysBySlot[slotId].trim())));
     }, 0);
 
+    const progressList = container.querySelector<HTMLElement>('#test-all-progress');
+    const setProgress = (slotId: SlotId, state: 'queued' | 'testing' | 'pass' | 'warn' | 'fail' | 'skipped' | 'cancelled', label: string): void => {
+      const row = progressList?.querySelector<HTMLElement>(`[data-progress-slot="${slotId}"]`);
+      const status = row?.querySelector<HTMLElement>('.test-all-progress-state');
+      if (!row || !status) return;
+      row.dataset.state = state;
+      status.textContent = label;
+    };
+    if (progressList) {
+      progressList.hidden = false;
+      for (const slotId of SLOT_ORDER) setProgress(slotId, 'queued', 'Queued');
+    }
+
     try {
       backupStatus.className = 'status-box info';
       backupStatus.textContent = 'Preparing sequential connection tests…';
@@ -1774,6 +1864,7 @@ export async function renderSettingsView(
         } else skippedAccounts.push('API 2 skipped — not configured');
         if (!accounts.length) {
           skippedSlots += 1;
+          setProgress(slotId, 'skipped', 'Nothing to test');
           for (const account of ['primary', 'secondary'] as const) {
             const statusBox = container.querySelector<HTMLElement>(account === 'primary' ? `#status-${slotId}` : `#secondary-status-${slotId}`);
             if (statusBox) {
@@ -1786,6 +1877,7 @@ export async function renderSettingsView(
           continue;
         }
 
+        setProgress(slotId, 'testing', 'Testing…');
         const batch = await testSlotAccountsSequentially(
           accounts.map(item => ({ account: item.account, config: item.config, apiKeyOverride: item.key })),
           {
@@ -1799,10 +1891,16 @@ export async function renderSettingsView(
         );
         const tested = batch.results;
         if (batch.cancelled || cancelTestAllApis) {
+          setProgress(slotId, 'cancelled', 'Cancelled');
           reports.push(`<li><strong>${escapeHtml(slotTitle)}</strong>: Cancelled before all configured accounts finished; previous verification preserved.</li>`);
           break;
         }
         const failed = tested.filter(item => !item.result.ok || item.result.tier === 3);
+        setProgress(
+          slotId,
+          failed.length ? (failed.length < tested.length ? 'warn' : 'fail') : 'pass',
+          failed.length ? (failed.length < tested.length ? 'Partial' : 'FAIL') : 'PASS'
+        );
         if (tested.length === accounts.length) {
           const previousPrimary = await loadSlotConnectionTestResult(slotId);
           const previousSecondary = configs[slotId].secondary;
@@ -1837,6 +1935,7 @@ export async function renderSettingsView(
               // Preserve the original storage failure in the report; rollback is best effort.
             }
             notSavedSlots += 1;
+            setProgress(slotId, 'fail', 'Not saved');
             reports.push(`<li class="fail"><strong>${escapeHtml(slotTitle)}</strong>: At least one API passed, but verification could not be saved: ${escapeHtml(saveError instanceof Error ? saveError.message : String(saveError))}. Previous verification was restored where storage allowed.</li>`);
           }
         } else {
@@ -1901,6 +2000,11 @@ export async function renderSettingsView(
       backupStatus.className = 'status-box fail';
       backupStatus.textContent = `Test all APIs stopped: ${redactKeys(error instanceof Error ? error.message : String(error))}`;
     } finally {
+      progressList?.querySelectorAll<HTMLElement>('[data-state="queued"], [data-state="testing"]').forEach((row) => {
+        row.dataset.state = 'cancelled';
+        const label = row.querySelector<HTMLElement>('.test-all-progress-state');
+        if (label) label.textContent = 'Not run';
+      });
       testAllApisRunning = false;
       settingsProviderTestRunning = false;
       testAllButton.textContent = 'Test all APIs';
