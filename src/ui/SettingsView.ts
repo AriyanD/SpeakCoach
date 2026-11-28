@@ -817,7 +817,10 @@ export async function renderSettingsView(
         <p><a href="https://github.com/AriyanD" target="_blank" rel="noopener noreferrer">GitHub profile — github.com/AriyanD</a></p>
         <p><a href="https://github.com/AriyanD/SpeakCoach" target="_blank" rel="noopener noreferrer">Project repository</a></p>
       </div>
-      <div class="btn-row"><button type="button" class="btn btn-secondary" id="settings-open-setup-guide">Open setup guide / راهنمای شروع</button></div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary" id="settings-open-setup-guide">Open setup guide / راهنمای شروع</button>
+        <a class="btn btn-secondary" id="settings-buy-me-coffee" href="https://www.coffeebede.com/ariyand" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
+      </div>
       <p class="card-subtitle settings-about-disclaimer">AI-generated feedback is for learning and practice only. It is not an official IELTS score or a substitute for a certified examiner.</p>
     </section>
         <section class="card settings-diagnostics-card" aria-labelledby="settings-diagnostics-title">
