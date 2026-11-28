@@ -8,6 +8,7 @@ on:
       - tts
       - chore/architecture-performance-maintenance
       - fix/generation-variety-review
+      - fix/settings-stitch-width
     tags:
       - 'v*'
   pull_request:
