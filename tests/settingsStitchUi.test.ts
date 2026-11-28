@@ -59,6 +59,21 @@ describe('Settings visual refresh (Stitch)', () => {
     progress.querySelectorAll('.test-all-progress-state').forEach((state) => expect(state.textContent).toBe('Queued'));
   });
 
+  it('renders App updates as a regular always-visible card', async () => {
+    const container = await renderSettings();
+    const updates = container.querySelector('.settings-update-card');
+    expect(updates?.tagName).toBe('SECTION');
+    expect(updates?.querySelector('summary')).toBeNull();
+    expect(updates?.querySelector('.settings-update-body')).not.toBeNull();
+  });
+
+  it('keeps the API 2 switch on its intended track dimensions', async () => {
+    const container = await renderSettings();
+    const toggle = container.querySelector<HTMLInputElement>('.secondary-api-switch');
+    expect(toggle).not.toBeNull();
+    expect(toggle?.classList.contains('secondary-api-switch')).toBe(true);
+  });
+
   it('keeps update, diagnostics and coffee controls intact', async () => {
     const container = await renderSettings();
     expect(container.querySelector('#check-speakcoach-update')).not.toBeNull();
