@@ -38,6 +38,9 @@ html[data-theme="dark"]:has(.stitch-scope) body { background-color:#121316; }
 html .stitch-scope {
   display:flex; flex-direction:column; flex:1 0 auto; gap:12px;
   margin:-16px; padding:8px 8px 16px; min-width:0;
+  /* .view-container > * applies max-width:100%; that cap prevents this
+     negative-margin shell from expanding symmetrically into the parent padding. */
+  max-width:none;
   background:var(--bg-primary); color:var(--text-primary);
   font-size:14px; line-height:1.5;
 }
