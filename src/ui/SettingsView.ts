@@ -864,12 +864,11 @@ export async function renderSettingsView(
         <div id="shadowing-prefetch-status" class="appearance-status" role="status" aria-live="polite">This preference is saved on this device.</div>
       </div>
     </section>
-    <details class="card settings-update-card stitch-collapsible" open>
-      <summary class="stitch-collapsible-summary">
-        <span class="stitch-head"><span class="stitch-head-icon">${STITCH_ICON.update}</span><h2 class="card-title" id="settings-update-title">App updates</h2><span class="stitch-version-tag">v${escapeHtml(APP_VERSION)}</span></span>
-        <span class="stitch-chevron" aria-hidden="true"></span>
-      </summary>
-      <div class="stitch-collapsible-body">
+    <section class="card settings-update-card" aria-labelledby="settings-update-title">
+      <div class="card-header stitch-card-header settings-update-header">
+        <span class="stitch-head-icon">${STITCH_ICON.update}</span><h2 class="card-title" id="settings-update-title">App updates</h2><span class="stitch-version-tag">v${escapeHtml(APP_VERSION)}</span>
+      </div>
+      <div class="settings-update-body">
       <p class="card-subtitle">Installed version: <strong>${escapeHtml(APP_VERSION)}</strong>. Check the official SpeakCoach GitHub releases for a newer version.</p>
       <div class="btn-row">
         <button type="button" class="btn btn-secondary" id="check-speakcoach-update">Check for updates</button>
@@ -885,7 +884,7 @@ export async function renderSettingsView(
         </div>
       </div>
       </div>
-    </details>
+    </section>
     <section class="card settings-about-card" aria-labelledby="settings-about-title">
       <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.info}</span><h2 class="card-title" id="settings-about-title">About</h2><span class="stitch-version-tag">Version ${escapeHtml(APP_VERSION)}</span></div>
       <p class="card-subtitle">SpeakCoach is a personal practice app for English shadowing and IELTS Speaking. It brings together speech practice, AI-assisted feedback and test history in one place.</p>
