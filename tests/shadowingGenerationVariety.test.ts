@@ -150,9 +150,17 @@ describe('Shadowing generation variety', () => {
     const candidates = Array.from({ length: 22 }, (_, index) =>
       `A learner explained a completely separate situation number ${index} while travelling across town.`
     );
-    const started = performance.now();
-    for (const candidate of candidates) for (const previous of memory) sentenceSimilarity(candidate, previous, 'en');
-    expect(performance.now() - started).toBeLessThan(100);
+    const compareBatch = (): number => {
+      const started = performance.now();
+      for (const candidate of candidates) for (const previous of memory) sentenceSimilarity(candidate, previous, 'en');
+      return performance.now() - started;
+    };
+
+    // Warm up the JS engine before measuring so first-run JIT work does not
+    // make this performance guard flaky on shared CI runners.
+    compareBatch();
+    const samples = [compareBatch(), compareBatch(), compareBatch()].sort((a, b) => a - b);
+    expect(samples[1]).toBeLessThan(100);
   });
 
   it('builds a compact profile-aware prompt for all 15 languages and four levels', async () => {
