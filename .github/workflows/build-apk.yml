@@ -9,6 +9,7 @@ on:
       - chore/architecture-performance-maintenance
       - fix/generation-variety-review
       - fix/settings-stitch-width
+      - setting+questiongeneration
     tags:
       - 'v*'
   pull_request:
