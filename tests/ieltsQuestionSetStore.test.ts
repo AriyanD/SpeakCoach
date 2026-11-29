@@ -10,7 +10,8 @@ import {
   exportIeltsQuestionSetSnapshot,
   importIeltsQuestionSetSnapshot,
   getIeltsQuestionStoreRecoveryNotices,
-  addIeltsQuestionSets
+  addIeltsQuestionSets,
+  markIeltsQuestionSetPartCompleted
 } from '../src/services/ieltsQuestionSetStore';
 
 function batch(prefix: string) {
@@ -69,7 +70,6 @@ describe('IELTS question-set generations', () => {
   it('preserves completed and partially completed parts independently', () => {
     const added = addIeltsQuestionSets(batch('parts'));
     const target = added[0];
-    const { markIeltsQuestionSetPartCompleted } = require('../src/services/ieltsQuestionSetStore') as typeof import('../src/services/ieltsQuestionSetStore');
     markIeltsQuestionSetPartCompleted(target.id, 'part1');
     const saved = getIeltsQuestionSets().find(set => set.id === target.id)!;
     expect(saved.status).toBe('new');
@@ -91,9 +91,10 @@ describe('IELTS generated question library backup', () => {
     localStorage.clear();
     importIeltsQuestionSetSnapshot(snapshot);
 
-    expect(getIeltsQuestionSets().map(set => set.id)).toEqual(second.map(item => item.plan.id));
+    expect(getIeltsQuestionSets().map(set => set.id)).toEqual([...first, ...second].map(item => item.plan.id));
     expect(getPreviousIeltsQuestionSetGenerationCount()).toBe(1);
     expect(restorePreviousIeltsQuestionSets()?.map(set => set.id)).toEqual(first.map(item => item.plan.id));
+    expect(getSelectedIeltsQuestionGeneration()?.sets.map(set => set.id)).toEqual(first.map(item => item.plan.id));
   });
 
   it('rejects malformed snapshots without changing existing sets', () => {
