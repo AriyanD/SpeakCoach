@@ -585,7 +585,7 @@ describe('IeltsResultView Component (Stage 4.3)', () => {
     ])('falls back to the lowest-criterion sentence for %s', (_name, priorities) => {
       const record: IeltsTestRecord = {
         ...mockTestRecord,
-        evaluation: { ...mockTestRecord.evaluation!, topPriorities: priorities as unknown as string[] }
+        evaluation: { ...mockTestRecord.evaluation!, topPriorities: priorities as unknown as [string, string, string] }
       };
       renderIeltsResultView(container, record, noop);
       expect(container.querySelector('#result-next-focus-advice')).toBeNull();
