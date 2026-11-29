@@ -1,0 +1,66 @@
+import { escapeHtml } from './html';
+
+export interface ApiHealthLampItem {
+  name: string;
+  connected: boolean;
+}
+
+export type ApiHealthLampState = 'connected' | 'partial' | 'disconnected';
+
+export function getApiHealthLampState(items: ApiHealthLampItem[]): ApiHealthLampState {
+  const connected = items.filter(item => item.connected).length;
+  if (connected === items.length && items.length > 0) return 'connected';
+  if (connected > 0) return 'partial';
+  return 'disconnected';
+}
+
+export function renderApiHealthLamp(id: string, items: ApiHealthLampItem[]): string {
+  const state = getApiHealthLampState(items);
+  const details = encodeURIComponent(JSON.stringify(items));
+  const label = state === 'connected' ? 'Connected' : state === 'partial' ? 'Partially connected' : 'Disconnected';
+  return `<button type="button" class="api-health-lamp is-${state}" data-api-health-lamp="${escapeHtml(id)}" data-api-health-details="${details}" aria-label="${escapeHtml(id)}: ${label}" aria-expanded="false"><span aria-hidden="true"></span></button>`;
+}
+
+const handlers = new WeakMap<HTMLElement, (event: Event) => void>();
+
+export function bindApiHealthLamps(root: HTMLElement): void {
+  const previous = handlers.get(root);
+  if (previous) root.removeEventListener('click', previous);
+  const handler = (event: Event): void => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const button = target.closest<HTMLButtonElement>('[data-api-health-lamp]');
+    if (!button || !root.contains(button)) {
+      root.querySelectorAll<HTMLElement>('.api-health-lamp-popover').forEach(node => node.remove());
+      root.querySelectorAll<HTMLButtonElement>('[data-api-health-lamp]').forEach(node => node.setAttribute('aria-expanded', 'false'));
+      return;
+    }
+    const existing = button.parentElement?.querySelector<HTMLElement>('.api-health-lamp-popover');
+    root.querySelectorAll<HTMLElement>('.api-health-lamp-popover').forEach(node => node.remove());
+    root.querySelectorAll<HTMLButtonElement>('[data-api-health-lamp]').forEach(node => node.setAttribute('aria-expanded', 'false'));
+    if (existing) return;
+    let items: ApiHealthLampItem[] = [];
+    try { items = JSON.parse(decodeURIComponent(button.dataset.apiHealthDetails ?? '[]')) as ApiHealthLampItem[]; } catch { /* ignore malformed UI data */ }
+    const popover = document.createElement('div');
+    popover.className = 'api-health-lamp-popover';
+    popover.setAttribute('role', 'status');
+    const heading = document.createElement('strong');
+    heading.textContent = button.dataset.apiHealthLamp ?? 'API status';
+    popover.appendChild(heading);
+    items.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'api-health-lamp-row';
+      const name = document.createElement('span');
+      name.textContent = item.name;
+      const status = document.createElement('span');
+      status.className = item.connected ? 'is-connected' : 'is-disconnected';
+      status.textContent = item.connected ? 'Connected' : 'Needs connection / test';
+      row.append(name, status);
+      popover.appendChild(row);
+    });
+    button.insertAdjacentElement('afterend', popover);
+    button.setAttribute('aria-expanded', 'true');
+  };
+  root.addEventListener('click', handler);
+  handlers.set(root, handler);
+}
