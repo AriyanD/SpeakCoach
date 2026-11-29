@@ -65,6 +65,12 @@
 .sc-ui.sc-ielts.sc-home .ielts-loading-spinner { display: inline-block; width: 16px; height: 16px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: sc-spin .8s linear infinite; }
 .sc-ui.sc-ielts.sc-home .ielts-loading-copy { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
 .sc-ui.sc-ielts.sc-home .ielts-loading-hint { font-size: 12px; line-height: 16px; font-weight: 500; opacity: .85; }
+.sc-ui.sc-ielts.sc-home .ielts-refresh-btn.ielts-attention { animation: ielts-generate-attention 1.8s ease-in-out infinite; }
+@keyframes ielts-generate-attention {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sc-accent) 0%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--sc-accent) 24%, transparent), 0 0 12px color-mix(in srgb, var(--sc-accent) 20%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { .sc-ui.sc-ielts.sc-home .ielts-refresh-btn.ielts-attention { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--sc-accent) 24%, transparent); } }
 
 /* Test mode segmented control */
 .sc-ui.sc-ielts.sc-home .ielts-set-mode-row { all: unset; display: block; }
