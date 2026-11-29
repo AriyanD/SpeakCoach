@@ -30,8 +30,8 @@
 .sc-ui.sc-ielts.sc-home .ielts-library-heading .api-health-lamp-popover { top:calc(100% + 8px); }
 /* Set stepper: visually identical to the Shadowing sentence-set stepper — [<  3/12  >], counter badge centred over the divider. */
 .sc-ui.sc-ielts.sc-home .ielts-library-actions.ielts-generation-nav {
-  all: unset; box-sizing: border-box; position: relative; grid-column: 2; justify-self: end; align-self: center;
-  display: flex; align-items: stretch; width: 88px; min-height: 44px; height: 44px; overflow: hidden;
+  all: unset; box-sizing: border-box; position: relative; grid-column: 2; justify-self: stretch; align-self: center;
+  display: flex; align-items: stretch; width: 100%; min-height: 44px; height: 44px; overflow: hidden;
   border-radius: 12px; border: 1px solid color-mix(in srgb, var(--sc-accent) 50%, transparent); background: var(--sc-accent-soft);
 }
 .sc-ui.sc-ielts.sc-home .ielts-library-actions.ielts-generation-nav > button.btn {
