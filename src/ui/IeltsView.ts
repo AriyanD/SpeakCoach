@@ -50,6 +50,7 @@ export function renderIeltsView(
   let activeDraft: IeltsSessionDraft | null = null;
   let handledCompletedSessionId: string | null = null;
   let isRegeneratingQuestions = false;
+  let generationNavigationNotice: string | null = null;
   let requestedTopicInput = '';
   let preTestCheckDone = false;
   let evaluatorWarningText: string | null = null;
@@ -274,14 +275,14 @@ export function renderIeltsView(
               <button type="button" class="btn btn-secondary" id="ielts-random-topic-btn">Random topic</button>
             </div>
             <div class="ielts-topic-generate-action">
-              <button type="button" class="btn btn-primary ielts-refresh-btn" id="ielts-refresh-sets-btn" ${isRegeneratingQuestions ? 'disabled aria-busy="true"' : 'aria-busy="false"'}>${isRegeneratingQuestions ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>0 of 5 ready</span></span>' : 'Get new question sets'}</button>
+              <button type="button" class="btn btn-primary ielts-refresh-btn ${generationNavigationNotice ? 'ielts-attention' : ''}" id="ielts-refresh-sets-btn" ${isRegeneratingQuestions ? 'disabled aria-busy="true"' : 'aria-busy="false"'}>${isRegeneratingQuestions ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>0 of 5 ready</span></span>' : 'Get new question sets'}</button>
             </div>
             <div class="ielts-library-actions ielts-generation-nav">
               <button type="button" class="btn btn-secondary" id="ielts-generation-prev-btn" aria-label="Previous set" ${generationIndex <= 0 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronLeft')}</button>
               <span class="ielts-generation-position"><span class="sc-sr">Set </span>${generationPosition}/${generationTotal}</span>
-              <button type="button" class="btn btn-secondary" id="ielts-generation-next-btn" aria-label="Next set" ${generationIndex >= generations.length - 1 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronRight')}</button>
+              <button type="button" class="btn btn-secondary" id="ielts-generation-next-btn" aria-label="Next set" ${generations.length === 0 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronRight')}</button>
             </div>
-            <div id="ielts-set-notice" class="ielts-library-notice" role="status" aria-live="polite" hidden></div>
+            <div id="ielts-set-notice" class="ielts-library-notice" role="status" aria-live="polite" ${generationNavigationNotice ? '' : 'hidden'}>${escapeHtml(generationNavigationNotice || '')}</div>
           </div>
           </section>
           <div class="ielts-set-mode-row">
@@ -419,14 +420,27 @@ export function renderIeltsView(
         const current = getSelectedIeltsQuestionGeneration();
         const index = currentGenerations.findIndex(item => item.id === current?.id);
         const target = currentGenerations[index + direction];
-        if (target && selectIeltsQuestionGeneration(target.id)) render(ieltsSessionEngine.getState());
+        if (target && selectIeltsQuestionGeneration(target.id)) {
+          generationNavigationNotice = null;
+          render(ieltsSessionEngine.getState());
+          return;
+        }
+        if (direction === 1 && currentGenerations.length > 0 && index >= currentGenerations.length - 1) {
+          generationNavigationNotice = "You've reached the end of your saved question sets. Generate a new set to continue.";
+          render(ieltsSessionEngine.getState());
+          const generate = container.querySelector<HTMLButtonElement>('#ielts-refresh-sets-btn');
+          generate?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+        }
       };
       container.querySelector<HTMLButtonElement>('#ielts-generation-prev-btn')?.addEventListener('click', () => moveGeneration(-1));
       container.querySelector<HTMLButtonElement>('#ielts-generation-next-btn')?.addEventListener('click', () => moveGeneration(1));
 
       container.querySelector<HTMLButtonElement>('#ielts-refresh-sets-btn')?.addEventListener('click', async () => {
         if (isRegeneratingQuestions) return;
+        generationNavigationNotice = null;
+        container.querySelector<HTMLButtonElement>('#ielts-refresh-sets-btn')?.classList.remove('ielts-attention');
         const notice = container.querySelector<HTMLElement>('#ielts-set-notice');
+        if (notice) { notice.hidden = true; notice.textContent = ''; }
         const emptyState = container.querySelector<HTMLElement>('#ielts-library-empty');
         if (summary.slots.llm_generator.label !== 'Online AI') {
           const message = 'AI is not connected. Open AI Settings, configure a provider for “Question & Sentence Generator”, then tap Test API 1.';
