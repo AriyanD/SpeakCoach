@@ -45,7 +45,7 @@
 .sc-ui.sc-ielts.sc-home .ielts-library-heading .card-title { display: flex; align-items: center; gap: 8px; }
 .sc-ui.sc-ielts.sc-home .ielts-library-heading .card-title .sc-icon { color: var(--sc-accent); }
 .sc-ui.sc-ielts.sc-home .ielts-library-heading .card-subtitle { margin-top: 2px; }
-.sc-ui.sc-ielts.sc-home .ielts-topic-field { all: unset; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.sc-ui.sc-ielts.sc-home .ielts-topic-field { all: unset; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .sc-ui.sc-ielts.sc-home .ielts-topic-field > .form-label { grid-column: 1 / -1; margin: 0; }
 .sc-ui.sc-ielts.sc-home .ielts-topic-input-row { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 0; }
 .sc-ui.sc-ielts.sc-home .ielts-topic-input { min-width: 0; }

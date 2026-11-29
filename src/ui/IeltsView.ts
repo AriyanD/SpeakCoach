@@ -274,7 +274,7 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
             </div>
             <div class="ielts-library-actions ielts-generation-nav">
               <button type="button" class="btn btn-secondary" id="ielts-generation-prev-btn" aria-label="Previous set" ${generationIndex <= 0 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronLeft')}</button>
-              <span class="ielts-generation-position">Set ${generationIndex + 1} / ${Math.max(1, generations.length)}</span>
+              <span class="ielts-generation-position"><span class="sc-sr">Set </span>${generationIndex + 1}/${Math.max(1, generations.length)}</span>
               <button type="button" class="btn btn-secondary" id="ielts-generation-next-btn" aria-label="Next set" ${generationIndex >= generations.length - 1 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronRight')}</button>
             </div>
             <div id="ielts-set-notice" class="ielts-library-notice" role="status" aria-live="polite" hidden></div>
