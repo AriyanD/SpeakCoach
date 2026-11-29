@@ -94,7 +94,7 @@ function shuffle<T>(values: readonly T[]): T[] {
   return out;
 }
 function read<T>(key: string, fallback: T): T {
-  try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback; } catch { return fallback; }
+  try { const raw = localStorage.getItem(key); if (!raw) return fallback; const parsed: unknown = JSON.parse(raw); return parsed === null ? fallback : parsed as T; } catch { return fallback; }
 }
 function write(key: string, value: unknown): void { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* local variety is best effort */ } }
 function deckKey(name: string): string { return DECK_PREFIX + name; }
