@@ -223,7 +223,7 @@ export function renderIeltsView(
         return `
         <article class="ielts-set-row">
           <div class="ielts-set-copy" data-preview-part1="${escapeHtml(previewPart1)}" data-preview-part2="${escapeHtml(previewPart2)}" data-preview-part3="${escapeHtml(previewPart3)}">
-            <div class="ielts-set-title">${escapeHtml(set.title)}</div>
+            <div class="ielts-set-title">${escapeHtml(set.plan.part1Topics[0] || set.title)}</div>
             <p class="ielts-set-preview">${escapeHtml(previewPart1)}</p>
             ${statusLabel ? `<span class="ielts-set-status ${completedParts.length === 3 ? 'completed' : 'partial'}">${escapeHtml(statusLabel)}</span>` : ''}
           </div>
