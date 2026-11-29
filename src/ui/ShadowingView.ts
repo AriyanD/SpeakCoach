@@ -1,6 +1,7 @@
 import type { ShadowingDifficulty, ShadowingSentence } from '../data/shadowingBank';
 import { getTranslationLanguageLabel, renderTranslationLanguageOptions } from './shadowing/translationOptions';
 import { escapeHtml } from './shared/html';
+import { bindApiHealthLamps, renderApiHealthLamp } from './shared/apiHealthLamp';
 import {
   appendShadowingSet,
   getActiveShadowingSet,
@@ -592,10 +593,7 @@ export function renderShadowingView(
         <div class="page-heading-title">
           <h1 class="card-title shadowing-page-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v3m-4 0h8"/></svg>Shadowing Trainer</h1>
         </div>
-        <span class="tier-badge ${scoringTier.label === 'Online AI' ? 'online' : 'offline'}">
-          <span class="tier-dot"></span>
-          ${scoringTier.label}
-        </span>
+
       </div>
       ${ttsTier.reason ? `<p class="sh-provider-notice" role="status">Voice: <strong>${escapeHtml(ttsTier.label)}</strong> · ${escapeHtml(ttsTier.reason)}</p>` : ''}
       <div class="sh-language-picker-field">
@@ -612,7 +610,7 @@ export function renderShadowingView(
         <select class="form-select sh-language-select" id="sh-translation-language-global" aria-label="Translation language" ${isCaptureBusy || state.isGeneratingAi ? 'disabled' : ''}>${renderTranslationLanguageOptions(state.translationTargetLanguage)}</select>
       </div>
       <section class="sh-sentence-set-details" aria-labelledby="sh-sentence-set-title">
-        <div class="sh-sentence-set-heading section-heading"><h2 id="sh-sentence-set-title">Sentence set</h2><span class="sh-sentence-set-summary">${state.difficulty[0].toUpperCase()+state.difficulty.slice(1)} · Set ${activeSet ? activeHistory.sets.findIndex(set => set.id === activeSet.id)+1 : 0} of ${activeHistory.sets.length} · Change${state.isGeneratingAi ? " · Generating…" : state.aiGenerationError ? " · Error" : ""}</span></div>
+        <div class="sh-sentence-set-heading section-heading"><h2 id="sh-sentence-set-title">Sentence set</h2>${renderApiHealthLamp('Question & Sentence Generator', [{ name: 'Question & Sentence Generator', connected: summary.slots.llm_generator.label === 'Online AI' }])}<span class="sh-sentence-set-summary">${state.difficulty[0].toUpperCase()+state.difficulty.slice(1)} · Set ${activeSet ? activeHistory.sets.findIndex(set => set.id === activeSet.id)+1 : 0} of ${activeHistory.sets.length} · Change${state.isGeneratingAi ? " · Generating…" : state.aiGenerationError ? " · Error" : ""}</span></div>
       <div class="pill-tabs shadowing-difficulty-tabs" aria-label="Sentence difficulty">
         <button type="button" class="pill-btn ${state.difficulty === 'easy' ? 'active' : ''}" data-diff="easy" aria-pressed="${state.difficulty === 'easy'}" ${isRec || isStopping ? 'disabled' : ''}>Easy</button>
         <button type="button" class="pill-btn ${state.difficulty === 'medium' ? 'active' : ''}" data-diff="medium" aria-pressed="${state.difficulty === 'medium'}" ${isRec || isStopping ? 'disabled' : ''}>Medium</button>
@@ -658,7 +656,7 @@ export function renderShadowingView(
 
 
       <section class="sc-exercise-card" aria-labelledby="sh-exercise-title">
-      <div class="sh-sentence-set-heading section-heading sh-exercise-heading"><h2 id="sh-exercise-title">Exercise</h2></div>
+      <div class="sh-sentence-set-heading section-heading sh-exercise-heading"><h2 id="sh-exercise-title">Exercise</h2>${renderApiHealthLamp('Exercise', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'Pronunciation / STT', connected: summary.slots.pronunciation_scoring.label === 'Online AI' }])}</div>
       <p class="card-subtitle sh-ai-sentence-count shadowing-topic-label">${state.customDrillText ? 'Weak-word drill' : `<span class="sh-topic-caption" dir="auto">${escapeHtml(sentence?.topic ?? 'Offline practice')}</span><span class="sh-sentence-count">${hasLanguageSentenceSet ? `<span class="sc-sr">Sentence </span>${state.index + 1} / ${activeSet?.sentences.length ?? 0}` : 'No sentence set yet'}</span>`}</p>
       <div class="sentence-box" id="sh-target-text">${escapeHtml(targetText)}</div>
       <p class="card-subtitle sh-focus-copy">
@@ -718,11 +716,12 @@ export function renderShadowingView(
     </div>
 
     <section class="card sh-translation-card sc-ui sc-shadowing" id="sh-translation-card">
-      <div class="card-header">
+      <div class="card-header sh-translation-card-header">
         <div>
           <h2 class="card-title">${stitchIcon('translate')}<span>Translation &amp; Grammar</span></h2>
           <p class="card-subtitle">Edit the sentence or enter a single word, then translate or explore its grammar.</p>
         </div>
+        ${renderApiHealthLamp('Translation & Grammar', [{ name: 'Translation & Grammar API', connected: summary.slots.llm_translation.label === 'Online AI' }])}
       </div>
       <div class="form-field">
         <label class="form-label" for="sh-translation-input">Text to translate</label>
@@ -754,6 +753,7 @@ export function renderShadowingView(
       </div>
   `;
 
+  bindApiHealthLamps(container);
   const grammarChatScrollOnRender = container.querySelector<HTMLElement>('#sh-grammar-chat-messages');
   if (grammarChatScrollOnRender) grammarChatScrollOnRender.scrollTop = state.grammarChatScrollTop;
   const grammarScrollOnRender = container.querySelector<HTMLElement>('#sh-grammar-scroll-body');
