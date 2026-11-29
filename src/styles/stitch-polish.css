@@ -21,8 +21,8 @@
 .api-health-lamp-row { display:flex; justify-content:space-between; gap:12px; padding:4px 0; border-top:1px solid color-mix(in srgb, var(--sc-border, var(--border)) 65%, transparent); }
 .api-health-lamp-row .is-connected { color:var(--success, #5aaf7c); }
 .api-health-lamp-row .is-disconnected { color:var(--warning, #c99a4b); text-align:end; }
-.sc-ui.sc-shadowing .sh-sentence-set-heading, .sc-ui.sc-shadowing .sh-translation-card-header { position:relative; }
-.sc-ui.sc-shadowing .sh-translation-card-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.sc-ui.sc-shadowing .sh-sentence-set-heading, .sc-ui.sc-ielts .page-heading, .sc-ui.sc-ielts .ielts-session-topbar, #sh-translation-card.sc-ui.sc-shadowing .sh-translation-card-header { position:relative; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-translation-card-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .sc-ui.sc-shadowing .sh-sentence-set-heading .api-health-lamp { margin-inline-start:auto; }
 .sc-ui.sc-shadowing .sh-exercise-heading .api-health-lamp { margin-inline-start:auto; }
 .settings-test-attention { animation: settings-test-attention 1.6s ease-in-out infinite; }
