@@ -1672,6 +1672,15 @@ export async function renderSettingsView(
           : 'Test history and practice data restored.';
       }
       await _onSettingsUpdated();
+      if (kind === 'ai-settings') {
+        requestAnimationFrame(() => {
+          const testButton = container.querySelector<HTMLButtonElement>('#test-all-apis-btn');
+          const testCard = container.querySelector<HTMLElement>('.test-all-box');
+          testCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          testButton?.classList.add('settings-test-attention');
+          if (testButton) window.setTimeout(() => testButton.classList.remove('settings-test-attention'), 7000);
+        });
+      }
     } catch (error) {
       if (operationStatus) {
         operationStatus.hidden = false;
