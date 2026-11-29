@@ -16,7 +16,7 @@ import type { GlobalTierSummary } from '../services/tierManager';
 import { stopAllTts } from '../services/ttsService';
 import { generateIeltsQuestionSets } from '../services/ieltsQuestionGenerator';
 import { compareIeltsAttempts } from '../services/ieltsLlmEvaluator';
-import { getIeltsQuestionSets, markIeltsQuestionSetCompleted, getPreviousIeltsQuestionSetGenerationCount, restorePreviousIeltsQuestionSets } from '../services/ieltsQuestionSetStore';
+import { getIeltsQuestionSets, getIeltsQuestionGenerations, getSelectedIeltsQuestionGeneration, selectIeltsQuestionGeneration, markIeltsQuestionSetPartCompleted } from '../services/ieltsQuestionSetStore';
 import { confirmInApp } from './confirmDialog';
 import { stitchIcon } from './shared/stitchIcons';
 import { bindApiHealthLamps, renderApiHealthLamp } from './shared/apiHealthLamp';
@@ -110,7 +110,7 @@ export function renderIeltsView(
       }));
 
       try {
-        markIeltsQuestionSetCompleted(state.plan.id);
+        markIeltsQuestionSetPartCompleted(state.plan.id, state.mode);
       } catch (error) {
         // A question-set status write must never prevent the actual test result
         // from being saved to history.
@@ -206,18 +206,24 @@ export function renderIeltsView(
 
     if (state.status === 'idle') {
       const allSets = getIeltsQuestionSets();
-      // Completed sets live in Test History only; keep the active library limited
-      // to the current five pending sets (or fewer if the user has not refreshed).
-      const sets = allSets.filter((set) => set.status === 'new' && set.plan.id.includes('llm'));
-      const setRows = sets.map((set) => `
+      const generations = getIeltsQuestionGenerations();
+      const selectedGeneration = getSelectedIeltsQuestionGeneration();
+      const generationIndex = Math.max(0, generations.findIndex(item => item.id === selectedGeneration?.id));
+      const sets = (selectedGeneration?.sets ?? []).filter(set => set.plan.id.includes('llm'));
+      const setRows = sets.map((set) => {
+        const parts = set.partStatus ?? { part1: set.status === 'completed' ? 'completed' : 'not_started', part2: set.status === 'completed' ? 'completed' : 'not_started', part3: set.status === 'completed' ? 'completed' : 'not_started' };
+        const completedParts = (['part1', 'part2', 'part3'] as const).filter(part => parts[part] === 'completed');
+        const statusLabel = completedParts.length === 3 ? 'Fully completed' : completedParts.length ? completedParts.map(part => part.replace('part', 'Part ')).join(' + ') + ' completed' : '';
+        return `
         <article class="ielts-set-row">
           <div class="ielts-set-copy">
             <div class="ielts-set-title">${escapeHtml(set.title)}</div>
+            ${statusLabel ? `<span class="ielts-set-status ${completedParts.length === 3 ? 'completed' : 'partial'}">${escapeHtml(statusLabel)}</span>` : ''}
           </div>
-          ${set.status === 'completed' ? '<span class="ielts-set-status completed">Completed</span>' : ''}
           <button type="button" class="btn btn-primary ielts-set-start" data-start-set="${escapeHtml(set.id)}" aria-label="Start practice: ${escapeHtml(set.title)}">Start</button>
         </article>
-      `).join('');
+      `;
+      }).join('');
 
       container.innerHTML = `
         <div class="ielts-library-page ielts-library-card sc-ui sc-ielts sc-home">
@@ -253,7 +259,7 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
           <div class="ielts-library-heading">
             <div>
               <h2 class="card-title" id="ielts-sets-title">${stitchIcon('sparkle')}<span>Your question sets</span></h2>
-              <p class="card-subtitle">${sets.length} available · ${allSets.filter((set) => set.status === 'completed').length} completed in history</p>
+              <p class="card-subtitle">Generation ${generationIndex + 1} of ${Math.max(1, generations.length)} · ${sets.length}/5 sets · ${allSets.filter((set) => set.status === 'completed').length} fully completed</p>
             </div>
             ${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }])}
           </div>
@@ -266,9 +272,11 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
             <div class="ielts-topic-generate-action">
               <button type="button" class="btn btn-primary ielts-refresh-btn" id="ielts-refresh-sets-btn" ${isRegeneratingQuestions ? 'disabled aria-busy="true"' : 'aria-busy="false"'}>${isRegeneratingQuestions ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>0 of 5 ready</span></span>' : 'Get new question sets'}</button>
             </div>
-            <div class="ielts-library-actions">
-              <button type="button" class="btn btn-secondary" id="ielts-restore-sets-btn" ${getPreviousIeltsQuestionSetGenerationCount() === 0 || isRegeneratingQuestions ? 'disabled' : ''}>Restore previous sets</button>
-            </div>
+            <div class="ielts-library-actions ielts-generation-nav">
+              <button type="button" class="btn btn-secondary" id="ielts-generation-prev-btn" aria-label="Previous question generation" ${generationIndex <= 0 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronLeft')}</button>
+              <span class="ielts-generation-position">Generation ${generationIndex + 1} / ${Math.max(1, generations.length)}</span>
+              <button type="button" class="btn btn-secondary" id="ielts-generation-next-btn" aria-label="Next question generation" ${generationIndex >= generations.length - 1 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronRight')}</button>
+            </div>      </div>
             <div id="ielts-set-notice" class="ielts-library-notice" role="status" aria-live="polite" hidden></div>
           </div>
           </section>
@@ -356,7 +364,7 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
 
       container.querySelectorAll<HTMLButtonElement>('[data-start-set]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const set = getIeltsQuestionSets().find((item) => item.id === btn.dataset.startSet && item.status === 'new');
+          const set = getIeltsQuestionSets().find((item) => item.id === btn.dataset.startSet);
           if (!set) return;
           const mode = (container.querySelector<HTMLSelectElement>('#ielts-set-mode')?.value || 'full') as IeltsTestMode;
           btn.disabled = true;
@@ -378,17 +386,15 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
         if (input) input.value = requestedTopicInput;
       });
 
-      container.querySelector<HTMLButtonElement>('#ielts-restore-sets-btn')?.addEventListener('click', () => {
-        const restored = restorePreviousIeltsQuestionSets();
-        render(ieltsSessionEngine.getState());
-        const notice = container.querySelector<HTMLElement>('#ielts-set-notice');
-        if (notice) {
-          notice.textContent = restored?.length
-            ? `Restored ${restored.length} previous question sets. The set batch you replaced is now available as the previous generation.`
-            : 'No previous question-set generation is available.';
-          notice.classList.toggle('error', !restored);
-        }
-      });
+      const moveGeneration = (direction: -1 | 1): void => {
+        const currentGenerations = getIeltsQuestionGenerations();
+        const current = getSelectedIeltsQuestionGeneration();
+        const index = currentGenerations.findIndex(item => item.id === current?.id);
+        const target = currentGenerations[index + direction];
+        if (target && selectIeltsQuestionGeneration(target.id)) render(ieltsSessionEngine.getState());
+      };
+      container.querySelector<HTMLButtonElement>('#ielts-generation-prev-btn')?.addEventListener('click', () => moveGeneration(-1));
+      container.querySelector<HTMLButtonElement>('#ielts-generation-next-btn')?.addEventListener('click', () => moveGeneration(1));
 
       container.querySelector<HTMLButtonElement>('#ielts-refresh-sets-btn')?.addEventListener('click', async () => {
         if (isRegeneratingQuestions) return;
@@ -417,7 +423,7 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
           button.setAttribute('aria-busy', 'true');
           button.innerHTML = '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>0 of 5 ready</span></span>';
         }
-        if (notice) { notice.hidden = false; notice.textContent = 'Preparing five new AI question sets. Each completed set is saved immediately; your existing unfinished sets remain available until the new batch is complete.'; notice.classList.remove('error', 'is-visible'); }
+        if (notice) { notice.hidden = false; notice.textContent = 'Filling the current generation to five sets. Successfully generated sets are saved immediately; tap Generate again to fill any remaining spaces.'; notice.classList.remove('error', 'is-visible'); }
         try {
           const requestedTopic = requestedTopicInput.trim();
           const added = await generateIeltsQuestionSets(5, {
@@ -426,17 +432,15 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
               const progressText = completed + ' of ' + total + ' sets ready';
               if (notice) {
                 notice.hidden = false;
-                notice.textContent = progressText + '. Generating the remaining sets; completed sets are already saved and your previous unfinished sets remain available.';
+                notice.textContent = progressText + '. Generated sets are saved immediately; the next click will resume any remaining spaces.';
               }
               if (button) {
                 const copy = button.querySelector<HTMLElement>('.ielts-loading-copy > span');
                 if (copy) copy.textContent = progressText;
-                const detail = button.querySelector<HTMLElement>('.ielts-loading-hint');
-                if (detail) detail.textContent = completed + ' of ' + total + ' ready';
               }
             }
           });
-          if (notice) notice.textContent = `${added.length} new set(s) ready. Previous unfinished sets were replaced; completed sets remain in history.`;
+          if (notice) notice.textContent = `${added.length} set(s) generated. The current generation now contains ${getSelectedIeltsQuestionGeneration()?.sets.length ?? 0} of 5 sets.`;
         } catch (err: any) {
           if (notice) { notice.textContent = err?.message || 'Question generation failed.'; notice.classList.add('error'); }
         } finally {
@@ -627,10 +631,8 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
         `;
       }
 
-      const examinerVoiceNoticeHtml = state.activeVoiceTier
-        ? state.activeVoiceTier.tier >= 3
-          ? `<div class="status-box info ielts-voice-tier-notice" role="status">Using the basic Android voice. Online TTS was unavailable for this question.${state.activeVoiceTier.reason ? `<p class="card-subtitle">Reason: ${escapeHtml(state.activeVoiceTier.reason)}</p>` : ''}</div>`
-          : `<div class="tier-badge online ielts-voice-tier-notice" role="status">Examiner voice ready</div>`
+      const examinerVoiceNoticeHtml = state.activeVoiceTier?.tier >= 3
+        ? `<div class="status-box info ielts-voice-tier-notice" role="status">Using the basic Android voice. Online TTS was unavailable for this question.${state.activeVoiceTier.reason ? `<p class="card-subtitle">Reason: ${escapeHtml(state.activeVoiceTier.reason)}</p>` : ''}</div>`
         : '';
 
       let mainHtml = examinerStatusHtml + examinerVoiceNoticeHtml + questionDisclosureHtml + cueCardHtml;
