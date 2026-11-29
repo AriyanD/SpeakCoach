@@ -125,8 +125,11 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     expect(container.querySelectorAll('.ielts-set-start.btn-primary')).toHaveLength(1);
     expect(container.innerHTML).toContain('Get new question sets');
     const libraryActions = container.querySelector('.ielts-library-actions');
-    expect(libraryActions?.querySelectorAll('button')).toHaveLength(1);
-    expect(libraryActions?.querySelector('button')?.id).toBe('ielts-restore-sets-btn');
+    expect(libraryActions?.querySelectorAll('button')).toHaveLength(2);
+    expect(libraryActions?.querySelector('#ielts-generation-prev-btn')).not.toBeNull();
+    expect(libraryActions?.querySelector('#ielts-generation-next-btn')).not.toBeNull();
+    expect(container.querySelector('.ielts-library-heading .api-health-lamp')).not.toBeNull();
+    expect(container.querySelector('.page-heading .api-health-lamp')).toBeNull();
     const topicInput = container.querySelector<HTMLInputElement>('#ielts-topic-input');
     expect(topicInput?.placeholder).toBe('Leave blank for fully random topics.');
     expect(container.querySelector('#ielts-random-topic-btn')?.textContent).toContain('Random topic');
@@ -171,7 +174,7 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     cleanup();
   });
 
-  it('keeps completed question sets out of the active library and counts them as history only', () => {
+  it('shows completed question sets and counts them in their saved generation', () => {
     const existing = JSON.parse(localStorage.getItem('speakcoach_ielts_question_sets_v1') || '[]');
     const completedPlan = generateIeltsSessionPlan({ preferUnseen: false });
     completedPlan.id = 'completed-session-fixture';
@@ -191,9 +194,10 @@ describe('IeltsView UI Component (Question Set Library)', () => {
       onViewHistory: vi.fn()
     });
 
-    expect(container.querySelectorAll('.ielts-set-row')).toHaveLength(1);
-    expect(container.textContent).toContain('1 available · 1 completed in history');
-    expect(container.textContent).not.toContain('Completed fixture — must stay in history');
+    expect(container.querySelectorAll('.ielts-set-row')).toHaveLength(2);
+    expect(container.textContent).toContain('2/5 sets');
+    expect(container.textContent).toContain('Completed fixture — must stay in history');
+    expect(container.textContent).toContain('Fully completed');
 
     cleanup();
   });
@@ -232,7 +236,7 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     });
     startQuestionSet(container, 'part1');
 
-    await vi.waitFor(() => expect(ieltsSessionEngine.getState().status).not.toBe('preparing'));
+    await vi.waitFor(() => expect(ieltsSessionEngine.getState().status).toBe('recording'));
     await vi.waitFor(() => expect(container.querySelector('.ielts-question-text-disclosure')).not.toBeNull());
 
     const disclosure = container.querySelector<HTMLDetailsElement>('.ielts-question-text-disclosure');
