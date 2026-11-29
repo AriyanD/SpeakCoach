@@ -550,17 +550,6 @@ export function renderShadowingView(
   const ttsTier = summary.slots.voice_tts;
   const hasLanguageSentenceSet = activeHistory.sets.length > 0;
 
-  const altsHtml =
-    state.recognizedAlternatives.length > 0
-      ? state.recognizedAlternatives
-          .map((a) => `"${escapeHtml(a.transcript)}" (${Math.round(a.confidence * 100)}%)`)
-          .join(' · ')
-      : state.recognizedTranscript
-        ? `"${escapeHtml(state.recognizedTranscript)}" (${Math.round(
-            state.recognizedConfidence * 100
-          )}%)`
-        : 'None yet (starts empty on every attempt)';
-
   const drillMode = Boolean(state.customDrillText);
   const drillWords = state.lastReport?.words.filter(word => word.referenceWord) ?? [];
   const drillCorrect = drillWords.filter(word => word.status === 'match').length;
