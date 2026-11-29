@@ -53,15 +53,15 @@ describe('Stitch stylesheets stay scoped to the IELTS and Shadowing views', () =
   const dir = join(process.cwd(), 'src', 'styles');
   const files = readdirSync(dir).filter((name) => /^stitch-.*\.css$/.test(name));
 
-  it('ships the three Stitch stylesheets', () => {
-    expect(files.sort()).toEqual(['stitch-ielts.css', 'stitch-shadowing.css', 'stitch-ui.css']);
+  it('ships the three view stylesheets alongside the preserved Settings stylesheet', () => {
+    expect(files.sort()).toEqual(['stitch-ielts.css', 'stitch-settings.css', 'stitch-shadowing.css', 'stitch-ui.css']);
   });
 
   it.each(files)('%s only styles scoped selectors, with no external URLs', (name) => {
     const css = readFileSync(join(dir, name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     expect(css).not.toMatch(/url\(\s*['"]?https?:\/\//i);
     expect(css).not.toMatch(/@import/);
-    const allowed = /^(\.sc-ui\b|#sh-translation-card\.sc-ui\b|\.card\.ielts-saving-state\b)/;
+    const allowed = /^(\.sc-ui\b|#sh-translation-card\.sc-ui\b|\.card\.ielts-saving-state\b|html \.stitch-scope\b)/;
     const keyframeStep = /^(from|to|[\d.]+%)(\s*,\s*(from|to|[\d.]+%))*$/;
     for (const match of css.matchAll(/([^{}]+)\{/g)) {
       const prelude = match[1].trim();
