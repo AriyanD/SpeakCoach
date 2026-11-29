@@ -28,6 +28,12 @@
 .sc-ui.sc-ielts .ielts-library-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .sc-ui.sc-ielts .ielts-library-heading .api-health-lamp { margin-inline-start:auto; }
 .sc-ui.sc-ielts .ielts-library-heading .api-health-lamp-popover { top:calc(100% + 8px); }
+.sc-ui.sc-ielts .ielts-generation-nav { display:flex; align-items:stretch; justify-content:center; gap:0; width:100%; }
+.sc-ui.sc-ielts .ielts-generation-nav > button { min-width:44px; width:44px; padding:0; border-radius:0; display:flex; align-items:center; justify-content:center; }
+.sc-ui.sc-ielts #ielts-generation-prev-btn { border-radius:12px 0 0 12px; }
+.sc-ui.sc-ielts #ielts-generation-next-btn { border-radius:0 12px 12px 0; border-left:0; }
+.sc-ui.sc-ielts .ielts-generation-position { display:flex; align-items:center; justify-content:center; min-width:118px; padding:0 14px; border-top:1px solid var(--sc-border); border-bottom:1px solid var(--sc-border); color:var(--sc-text); font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
+
 html .stitch-scope .settings-test-attention { animation: settings-test-attention 1.05s ease-in-out infinite; filter:brightness(1.16); transform:translateZ(0); }
 @keyframes settings-test-attention { 0%,100% { box-shadow:0 0 0 0 transparent, 0 0 0 transparent; filter:brightness(1); } 50% { box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent), 0 0 22px 7px color-mix(in srgb, var(--accent) 48%, transparent); filter:brightness(1.28); } }
 @media (prefers-reduced-motion: reduce) { html .stitch-scope .settings-test-attention { animation:none; box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 34%, transparent), 0 0 18px 5px color-mix(in srgb, var(--accent) 35%, transparent); filter:brightness(1.18); } }
