@@ -44,7 +44,8 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(guidance?.querySelector('#sh-guidance-move-bottom-btn')).not.toBeNull();
     expect(language && sentenceSet && language.compareDocumentPosition(sentenceSet) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(language?.parentElement?.nextElementSibling).toBe(translationLanguage?.parentElement);
-    expect(translationLanguage?.parentElement?.nextElementSibling).toBe(sentenceSet);
+    expect(translationLanguage?.parentElement?.nextElementSibling).toBe(guidance);
+    expect(guidance?.nextElementSibling).toBe(sentenceSet);
     expect(sentenceSet && target && sentenceSet.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(trainer?.contains(sentenceSet)).toBe(true);
     expect(trainer?.contains(target)).toBe(true);
@@ -59,11 +60,13 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(transcript).toBeNull();
     expect(root.querySelector('#sh-record-btn')?.classList.contains('btn-record')).toBe(true);
     expect(root.querySelector('#sh-translate-btn')?.classList.contains('btn-secondary')).toBe(true);
-    const notice = root.querySelector<HTMLDetailsElement>('#sh-guidance-panel');
-    expect(notice?.hidden).toBe(false);
-    expect(notice).not.toBeNull();
-    notice!.open = true;
-    expect(notice?.open).toBe(true);
+    expect(guidance?.hidden).toBe(false);
+    expect(guidance).not.toBeNull();
+    guidance!.open = true;
+    expect(guidance?.open).toBe(true);
+    guidance?.querySelector<HTMLButtonElement>('#sh-guidance-move-bottom-btn')?.click();
+    expect(guidance?.open).toBe(false);
+    expect(trainer?.lastElementChild).toBe(guidance);
   });
 
   it('persists the Shadowing auto-play and auto-translation toggles', async () => {
