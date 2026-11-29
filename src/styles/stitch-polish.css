@@ -112,3 +112,5 @@ html .stitch-scope .settings-test-attention { animation: settings-test-attention
 .sc-ui.sc-ielts.sc-home .ielts-set-row:not(:first-child) .ielts-set-start:hover {
   background: var(--sc-accent-strong); filter: none;
 }
+
+@media (max-width:360px) { .sc-ui.sc-ielts.sc-home .ielts-library-actions.ielts-generation-nav { grid-column:1; } }
