@@ -68,7 +68,15 @@
   .sc-ui.sc-ielts.sc-home .ielts-topic-field { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
 }
 
-/* 2. Every "Start" button uses the accent colour of the first one. */
+/* 2. Gentle halo pulse draws attention to the New set action when the user reaches the end of history. */
+.sc-ui.sc-shadowing #sh-generate-ai-btn.sh-attention-pulse { animation: sh-new-set-attention 1.8s ease-in-out infinite; }
+@keyframes sh-new-set-attention {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sc-accent) 0%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--sc-accent) 24%, transparent), 0 0 12px color-mix(in srgb, var(--sc-accent) 20%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { .sc-ui.sc-shadowing #sh-generate-ai-btn.sh-attention-pulse { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--sc-accent) 24%, transparent); } }
+
+/* 3. Every "Start" button uses the accent colour of the first one. */
 .sc-ui.sc-ielts.sc-home .ielts-set-row .ielts-set-start,
 .sc-ui.sc-ielts.sc-home .ielts-set-row:not(:first-child) .ielts-set-start {
   background: var(--sc-accent); border-color: transparent; color: var(--sc-on-accent); filter: none;
