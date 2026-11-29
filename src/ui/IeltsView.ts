@@ -18,6 +18,7 @@ import { generateIeltsQuestionSets } from '../services/ieltsQuestionGenerator';
 import { compareIeltsAttempts } from '../services/ieltsLlmEvaluator';
 import { getIeltsQuestionSets, markIeltsQuestionSetCompleted, getPreviousIeltsQuestionSetGenerationCount, restorePreviousIeltsQuestionSets } from '../services/ieltsQuestionSetStore';
 import { confirmInApp } from './confirmDialog';
+import { stitchIcon } from './shared/stitchIcons';
 
 function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;');
@@ -176,7 +177,7 @@ export function renderIeltsView(
 
     if (state.status === 'preparing') {
       container.innerHTML = `
-        <section class="card">
+        <section class="card sc-ui sc-ielts sc-session">
           <div class="card-header">
             <div class="ielts-session-heading">${state.mode.toUpperCase()} TEST SESSION</div>
             <button type="button" class="btn btn-secondary ielts-quit-button" id="ielts-cancel-test-btn">Cancel</button>
@@ -214,12 +215,12 @@ export function renderIeltsView(
             <div class="ielts-set-title">${escapeHtml(set.title)}</div>
           </div>
           ${set.status === 'completed' ? '<span class="ielts-set-status completed">Completed</span>' : ''}
-          <button type="button" class="btn btn-primary ielts-set-start" data-start-set="${escapeHtml(set.id)}">Start practice</button>
+          <button type="button" class="btn btn-primary ielts-set-start" data-start-set="${escapeHtml(set.id)}" aria-label="Start practice: ${escapeHtml(set.title)}">Start</button>
         </article>
       `).join('');
 
       container.innerHTML = `
-        <div class="ielts-library-page ielts-library-card">
+        <div class="ielts-library-page ielts-library-card sc-ui sc-ielts sc-home">
           <div class="page-heading">
             <div class="page-heading-title">
               <h1 class="card-title">IELTS Speaking</h1>
@@ -234,7 +235,7 @@ export function renderIeltsView(
             </div>
             <button type="button" class="btn btn-secondary" id="ielts-open-settings-btn">Review Settings</button>
           </div>
-${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="status">An AI API is required for IELTS evaluation. Your answers are saved if evaluation cannot be completed; reconnect and retry from Test History.</div>` : ''}
+${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callout sc-callout-warning" role="status">${stitchIcon('info')}<span>An AI API is required for IELTS evaluation. Your answers are saved if evaluation cannot be completed; reconnect and retry from Test History.</span></div>` : ''}
           ${summary.slots.ielts_stt.tier === 3 ? `<details class="offline-quality-notice" aria-label="Offline transcription accuracy notice">
             <summary><strong>Transcription accuracy notice</strong><span class="offline-quality-learn-more">Learn more</span></summary>
             <p>Answers are currently transcribed with the device's system speech recognizer. Depending on your Android speech service and device settings, it may use online services. Accuracy may vary, especially with accents or background noise; a tested AI speech-to-text provider may offer more consistent results.</p>
@@ -249,13 +250,11 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
             </div>
           </div>
 
+          <section class="sc-sets-card" aria-labelledby="ielts-sets-title">
           <div class="ielts-library-heading">
             <div>
-              <h2 class="card-title">Question sets</h2>
+              <h2 class="card-title" id="ielts-sets-title">${stitchIcon('sparkle')}<span>Your question sets</span></h2>
               <p class="card-subtitle">${sets.length} available · ${allSets.filter((set) => set.status === 'completed').length} completed in history</p>
-            </div>
-            <div class="ielts-library-actions">
-              <button type="button" class="btn btn-secondary" id="ielts-restore-sets-btn" ${getPreviousIeltsQuestionSetGenerationCount() === 0 || isRegeneratingQuestions ? 'disabled' : ''}>Restore previous sets</button>
             </div>
           </div>
           <div class="form-field ielts-topic-field">
@@ -267,13 +266,17 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
             <div class="ielts-topic-generate-action">
               <button type="button" class="btn btn-primary ielts-refresh-btn" id="ielts-refresh-sets-btn" ${isRegeneratingQuestions ? 'disabled aria-busy="true"' : 'aria-busy="false"'}>${isRegeneratingQuestions ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>Preparing five sets…</span><small class="ielts-loading-hint">0 of 5 ready</small></span>' : 'Get new question sets'}</button>
             </div>
+            <div class="ielts-library-actions">
+              <button type="button" class="btn btn-secondary" id="ielts-restore-sets-btn" ${getPreviousIeltsQuestionSetGenerationCount() === 0 || isRegeneratingQuestions ? 'disabled' : ''}>Restore previous sets</button>
+            </div>
             <div id="ielts-set-notice" class="ielts-library-notice" role="status" aria-live="polite" hidden></div>
           </div>
+          </section>
           <div class="ielts-set-mode-row">
             <span class="form-label" id="ielts-mode-label">Test mode</span>
             <div class="ielts-mode-control">
               <div class="ielts-mode-segmented" role="radiogroup" aria-labelledby="ielts-mode-label">
-                <button type="button" class="active" role="radio" aria-checked="true" tabindex="0" data-mode-choice="full">Full</button>
+                <button type="button" class="active" role="radio" aria-checked="true" tabindex="0" data-mode-choice="full">Full test</button>
                 <button type="button" role="radio" aria-checked="false" tabindex="-1" data-mode-choice="part1">Part 1</button>
                 <button type="button" role="radio" aria-checked="false" tabindex="-1" data-mode-choice="part2">Part 2</button>
                 <button type="button" role="radio" aria-checked="false" tabindex="-1" data-mode-choice="part3">Part 3</button>
@@ -289,7 +292,7 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
           <div id="ielts-set-list" class="ielts-set-list">
             ${setRows || '<div class="ielts-library-empty" id="ielts-library-empty" aria-live="polite"><strong>No saved question sets yet</strong><p>Connect and successfully test an AI Question &amp; Sentence Generator in Settings, then tap “Get new question sets” to create your first IELTS practice sets.</p><button type="button" class="btn btn-secondary ielts-empty-settings-btn" id="ielts-empty-settings-btn">Open AI settings</button></div>'}
           </div>
-          <button type="button" class="btn btn-secondary ielts-history-link" id="ielts-history-btn">View past results &amp; trends</button>
+          <button type="button" class="btn btn-secondary ielts-history-link" id="ielts-history-btn">${stitchIcon('trendingUp')}<span>View past results &amp; trends</span></button>
         </div>
       `;
 
@@ -485,13 +488,37 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
     const totalQ = state.totalSteps || 1;
     const currentQNum = state.currentStepIndex + 1;
     const currentStep = state.currentStep;
-    const partLabel = currentStep
-      ? currentStep.part === 1
-        ? 'Part 1: Interview'
-        : currentStep.part === 2
-          ? 'Part 2: Long Turn'
-          : 'Part 3: Discussion'
-      : 'IELTS';
+    const partNumber = currentStep?.part;
+    const partName = partNumber === 1
+      ? 'Part 1 · Interview'
+      : partNumber === 2
+        ? 'Part 2 · Long turn'
+        : partNumber === 3
+          ? 'Part 3 · Discussion'
+          : 'IELTS';
+    const modeName = state.mode === 'full' ? 'Full test' : `Part ${state.mode.slice(-1)}`;
+    // The badge reflects the real engine state; the "paused" label is shown for the
+    // existing error/retry state because the session is waiting for the user.
+    const badge: { label: string; tone: 'accent' | 'success' | 'warning'; live: boolean } =
+      state.status === 'error'
+        ? { label: 'Session paused', tone: 'warning', live: false }
+        : state.status === 'evaluating'
+          ? { label: `${modeName} · Complete`, tone: 'accent', live: false }
+          : state.status === 'prep_countdown'
+            ? { label: 'Part 2 · Preparation', tone: 'warning', live: false }
+            : state.status === 'cue_tone' || state.status === 'recording'
+              ? { label: `${partNumber ? `Part ${partNumber}` : 'IELTS'} · Speaking`, tone: 'success', live: true }
+              : { label: partName, tone: 'accent', live: false };
+    const progressPercent = Math.min(100, Math.max(0, Math.round((currentQNum / totalQ) * 100)));
+    const progressLabel = partNumber === 2 ? 'Part 2 · Long turn' : `Question ${currentQNum} of ${totalQ}`;
+    const progressHtml = `
+      <div class="sc-session-progress">
+        <div class="ielts-progress-track" role="progressbar" aria-label="Test progress" aria-valuemin="0" aria-valuemax="${totalQ}" aria-valuenow="${currentQNum}" aria-valuetext="${progressLabel}">
+          <span class="ielts-progress-fill" style="width: ${progressPercent}%"></span>
+        </div>
+        <span class="ielts-question-count">${progressLabel}</span>
+      </div>
+    `;
 
     let contentHtml = '';
 
@@ -514,13 +541,17 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
       `;
     } else if (state.status === 'evaluating') {
       contentHtml = `
-        <div class="ielts-processing-state" role="status" aria-live="polite">
-          <div class="ielts-state-icon is-animated"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9m5 10V5m5 14v-7m5 7V3"/></svg></div>
+        <div class="sc-session-center">
+        <div class="ielts-processing-state sc-state-card" role="status" aria-live="polite">
+          <span class="sc-spinner" aria-hidden="true"></span>
           <h2 class="ielts-state-title">Evaluating your test…</h2>
           <p class="ielts-state-copy">
             Analyzing fluency, pauses, grammar accuracy, and vocabulary complexity against IELTS speaking criteria. Pronunciation is reported separately when a supported pronunciation assessment is available.
           </p>
         </div>
+        <div class="sc-callout sc-callout-warning" role="note">${stitchIcon('info')}<span>Back is ignored while your test is being evaluated.</span></div>
+        </div>
+        <p class="sc-session-footnote">Practice estimates, not official IELTS scores.</p>
       `;
     } else if (state.status === 'transcribing') {
       contentHtml = `
@@ -567,19 +598,30 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
         `;
       }
 
+      const waveBars = '<span class="sc-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>';
+      const dangerWaveBars = '<span class="sc-wave sc-wave-danger" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>';
+      const questionDisclosureHtml = !isPart2
+        ? `<details class="ielts-question-text-disclosure">
+            <summary><span class="sc-disclosure-label">${stitchIcon('eye')}<span>Show question text</span></span>${stitchIcon('chevronDown', 'sc-chevron')}</summary>
+            <div class="ielts-question-text">
+              ${escapeHtml(String(currentStep?.canonicalQuestion?.text || currentStep?.questionText || ''))}
+            </div>
+          </details>`
+        : '';
+
       let examinerStatusHtml = '';
       if (state.status === 'examiner_speaking') {
         examinerStatusHtml = `
-          <div class="ielts-live-wave" role="status" aria-live="polite">
-            <span class="ielts-speaker-indicator" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path class="speaker-wave speaker-wave-one" d="M17 9a5 5 0 0 1 0 6"/><path class="speaker-wave speaker-wave-two" d="M19.5 6.5a9 9 0 0 1 0 11"/></svg></span>
-            <span>${state.examinerAudioStarted ? 'Examiner speaking. Please listen carefully.' : 'Please wait for the examiner’s question. Audio will start shortly.'}</span>
+          <div class="ielts-live-wave sc-status-block" role="status" aria-live="polite">
+            ${waveBars}
+            <span class="sc-status-text">${state.examinerAudioStarted ? 'Examiner speaking. Please listen carefully.' : 'Please wait for the examiner’s question. Audio will start shortly.'}</span>
           </div>
         `;
       } else if (state.status === 'cue_tone') {
         examinerStatusHtml = `
-          <div class="ielts-live-wave is-candidate-turn" role="status" aria-live="polite">
-            <span class="ielts-turn-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v3m-4 0h8"/></svg></span>
-            <span>Your turn. Speak clearly into the microphone.</span>
+          <div class="ielts-live-wave is-candidate-turn sc-status-block" role="status" aria-live="polite">
+            <span class="sc-turn-icon" aria-hidden="true">${stitchIcon('mic')}</span>
+            <span class="sc-status-text">Your turn. Speak clearly into the microphone.</span>
           </div>
         `;
       }
@@ -590,88 +632,70 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
           : `<div class="tier-badge online ielts-voice-tier-notice" role="status">Examiner voice ready</div>`
         : '';
 
-      let actionAreaHtml = '';
+      let mainHtml = examinerStatusHtml + examinerVoiceNoticeHtml + questionDisclosureHtml + cueCardHtml;
+      let primaryActionHtml = '';
       if (state.status === 'prep_countdown') {
-        actionAreaHtml = `
-          <div class="ielts-timer-banner">
-            <div>
-              <div class="ielts-timer-label">PREPARATION TIME</div>
-              <div class="ielts-timer-clock">${formatTime(state.prepSecondsRemaining)}</div>
-            </div>
-            <button type="button" class="btn btn-primary" id="ielts-skip-prep-btn">
-              Start speaking now
-            </button>
+        mainHtml = `
+          <div class="sc-prep-timer">
+            <div class="ielts-timer-label">Preparation time</div>
+            <div class="ielts-timer-clock">${formatTime(state.prepSecondsRemaining)}</div>
           </div>
-          <div>
-            <label class="ielts-notes-label">
+          ${cueCardHtml}
+          <div class="sc-notes">
+            <label class="ielts-notes-label" for="ielts-prep-notes">
               Notes (optional):
             </label>
             <textarea class="ielts-notes-area" id="ielts-prep-notes" placeholder="Jot down keywords, bullet points, or ideas for your 2-minute talk...">${escapeHtml(state.candidateNotes)}</textarea>
           </div>
+          ${examinerVoiceNoticeHtml}
         `;
+        primaryActionHtml = `<button type="button" class="btn btn-primary sc-primary-action" id="ielts-skip-prep-btn">${stitchIcon('mic')}<span>Start speaking now</span></button>`;
       } else if (state.status === 'recording') {
         const isTimedGuidancePart = currentStep?.part === 1 || currentStep?.part === 3;
         const speakingGuidance = currentStep?.part === 1
           ? 'Aim to speak for around 10–20 seconds. Recording stops automatically after 45 seconds, or you can tap Stop whenever you\'re ready.'
           : 'Aim to speak for around 30–60 seconds. Recording stops automatically after 70 seconds, or you can tap Stop whenever you\'re ready.';
-        actionAreaHtml = `
-          <div class="ielts-timer-banner">
-            <div class="ielts-recording-copy">
-              <div class="ielts-recording-label">
-                <span class="recording-led"></span> Recording in progress
-              </div>
-              ${isTimedGuidancePart
-                ? `<div class="ielts-speaking-guidance-wrap"><p class="ielts-speaking-guidance">${speakingGuidance}</p><div class="ielts-final-countdown" role="timer" aria-live="off" hidden>${Math.max(0, state.talkSecondsRemaining)}</div></div>`
-                : `<div class="ielts-timer-clock recording">${formatTime(state.talkSecondsRemaining)}</div>`}
+        mainHtml = `
+          <div class="sc-status-block sc-recording-block">
+            ${dangerWaveBars}
+            <div class="ielts-recording-label">
+              <span class="recording-led"></span> Recording in progress
             </div>
-            <button type="button" class="btn btn-primary" id="ielts-done-speaking-btn">
-              Done speaking
-            </button>
+            ${isTimedGuidancePart
+              ? `<div class="ielts-speaking-guidance-wrap"><p class="ielts-speaking-guidance">${speakingGuidance}</p><div class="ielts-final-countdown" role="timer" aria-live="off" hidden>${Math.max(0, state.talkSecondsRemaining)}</div></div>`
+              : `<div class="ielts-timer-clock recording">${formatTime(state.talkSecondsRemaining)}</div>`}
           </div>
+          ${examinerVoiceNoticeHtml}
           ${isPart2 && state.candidateNotes ? `
             <div class="ielts-candidate-notes">
               <strong>Your Notes:</strong>
               <p class="ielts-candidate-notes-copy">${escapeHtml(state.candidateNotes)}</p>
             </div>
           ` : ''}
+          ${questionDisclosureHtml}
+          ${cueCardHtml}
         `;
+        primaryActionHtml = `<button type="button" class="btn btn-primary sc-primary-action sc-danger-action" id="ielts-done-speaking-btn">${stitchIcon('stop')}<span>Stop</span></button>`;
       }
 
       contentHtml = `
-        <div class="ielts-question-meta">
-          <span class="ielts-badge-part">${partLabel}</span>
-          <span class="ielts-question-count">Question ${currentQNum} of ${totalQ}</span>
+        <div class="sc-session-main">
+          ${mainHtml}
         </div>
-        <div class="ielts-progress-track" role="progressbar" aria-label="Test progress" aria-valuemin="0" aria-valuemax="${totalQ}" aria-valuenow="${currentQNum}">
-          <span class="ielts-progress-fill" style="width: ${Math.min(100, Math.max(0, Math.round((currentQNum / totalQ) * 100)))}%"></span>
+        <div class="sc-session-footer">
+          ${primaryActionHtml}
+          <button type="button" class="btn btn-secondary ielts-skip-active-question sc-skip-action" id="ielts-skip-active-question-btn"><span>Skip question</span>${stitchIcon('skipNext')}</button>
         </div>
-        <div class="ielts-question-area">
-${!isPart2
-            ? `<details class="ielts-question-text-disclosure">
-                <summary>Show question text</summary>
-                <div class="ielts-question-text">
-                  ${escapeHtml(String(currentStep?.canonicalQuestion?.text || currentStep?.questionText || ''))}
-                </div>
-              </details>`
-            : ''}
-          ${cueCardHtml}
-        </div>
-        <div class="ielts-action-area">
-          ${examinerStatusHtml}
-          ${examinerVoiceNoticeHtml}
-          ${actionAreaHtml}
-          <button type="button" class="btn btn-secondary ielts-skip-active-question" id="ielts-skip-active-question-btn">Skip question</button>
-        </div>
-
       `;
     }
 
     container.innerHTML = `
-      <section class="card ielts-session-card">
+      <section class="card ielts-session-card sc-ui sc-ielts sc-session">
         <div class="ielts-session-topbar">
-          ${state.status !== 'evaluating' ? `<button type="button" class="ielts-session-close" id="ielts-cancel-test-btn" aria-label="Quit test" title="Quit test">×</button>` : '<span class="ielts-session-close-placeholder"></span>'}
-          <strong>${partLabel} · ${currentQNum} of ${totalQ}</strong>
+          <span class="ielts-badge-part sc-badge sc-badge-${badge.tone}">${badge.live ? '<span class="sc-live-dot" aria-hidden="true"></span>' : ''}<span>${badge.label}</span></span>
+          ${state.status !== 'evaluating' ? `<button type="button" class="ielts-session-close" id="ielts-cancel-test-btn" aria-label="Quit test" title="Quit test">${stitchIcon('close')}</button>` : '<span class="ielts-session-close-placeholder"></span>'}
         </div>
+        ${state.status === 'evaluating' ? '' : progressHtml}
         ${contentHtml}
       </section>
     `;
