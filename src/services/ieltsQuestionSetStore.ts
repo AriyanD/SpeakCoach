@@ -274,9 +274,11 @@ export function importIeltsQuestionSetSnapshot(snapshot: unknown): void {
       const id = makeGenerationId(number);
       return (generation as StoredIeltsQuestionSet[]).map(set => ({ ...set, generationId: id, generationNumber: number, partStatus: defaultPartStatus(set) }));
     });
+    const currentGenerationNumber = legacyPrevious.length + 1;
+    const currentGenerationId = makeGenerationId(currentGenerationNumber);
     const imported = (raw.sets as StoredIeltsQuestionSet[]).map(set => ({
       ...set,
-      generationId: set.generationId || (migratedPrevious.length ? makeGenerationId(Math.max(1, legacyPrevious.length + 1)) : 'ielts-generation-1'),
+      generationId: set.generationId || (migratedPrevious.length ? currentGenerationId : 'ielts-generation-1'),
       generationNumber: set.generationNumber || (migratedPrevious.length ? legacyPrevious.length + 1 : 1),
       partStatus: defaultPartStatus(set)
     }));
