@@ -21,7 +21,7 @@ import { markQuestionsSeen, markLlmTopicsSeen, markLlmQuestionsSeen, markLlmTitl
 import { CUE_CARD_SEEDS, IELTS_PART1_FORMS, IELTS_PART3_FORMS, takePersistedIeltsDeck } from './ieltsGenerationQuality';
 import { sharedTextSimilarity, lemmatizedTokenJaccard, lemmaToken } from './generationVariety';
 import type { IeltsTestMode } from './ieltsSessionEngine';
-import { addIeltsQuestionSets, getIeltsQuestionSets, getCurrentIeltsQuestionGeneration, type StoredIeltsQuestionSet } from './ieltsQuestionSetStore';
+import { addIeltsQuestionSets, getCurrentIeltsQuestionGeneration, type StoredIeltsQuestionSet } from './ieltsQuestionSetStore';
 
 export class LlmQuestionGenerationError extends Error {
   constructor(
@@ -777,5 +777,6 @@ export async function generateIeltsQuestionSets(
       ' Tap Generate again to fill the remaining sets.'
     );
   }
-  return completed;
+  const generatedIds = new Set(completed.map(item => item.plan.id));
+  return getCurrentIeltsQuestionGeneration()?.sets.filter(set => generatedIds.has(set.id)) ?? [];
 }

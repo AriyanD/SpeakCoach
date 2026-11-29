@@ -631,7 +631,7 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
         `;
       }
 
-      const examinerVoiceNoticeHtml = state.activeVoiceTier?.tier >= 3
+      const examinerVoiceNoticeHtml = state.activeVoiceTier && state.activeVoiceTier.tier >= 3
         ? `<div class="status-box info ielts-voice-tier-notice" role="status">Using the basic Android voice. Online TTS was unavailable for this question.${state.activeVoiceTier.reason ? `<p class="card-subtitle">Reason: ${escapeHtml(state.activeVoiceTier.reason)}</p>` : ''}</div>`
         : '';
 
