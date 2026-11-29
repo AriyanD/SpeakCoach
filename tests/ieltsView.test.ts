@@ -419,7 +419,7 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     const warningBanner = container.querySelector<HTMLElement>('#ielts-eval-warning-text');
     expect(warningBanner).not.toBeNull();
     expect(warningBanner?.style.display).not.toBe('none');
-    expect(container.innerHTML.toLowerCase()).toContain('evaluator connection warning');
+    expect(container.innerHTML.toLowerCase()).toContain('evaluator pre-test warning');
     expect(container.innerHTML).toContain('API key is empty');
     expect(warningBanner?.textContent).toContain('Evaluator pre-test warning');
     expect(container.querySelector('#ielts-guidance-panel')).not.toBeNull();
