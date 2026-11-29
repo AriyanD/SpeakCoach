@@ -259,7 +259,7 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
           <div class="ielts-library-heading">
             <div>
               <h2 class="card-title" id="ielts-sets-title">${stitchIcon('sparkle')}<span>Your question sets</span></h2>
-              <p class="card-subtitle">Generation ${generationIndex + 1} of ${Math.max(1, generations.length)} · ${sets.length}/5 sets · ${allSets.filter((set) => set.status === 'completed').length} fully completed</p>
+              <p class="card-subtitle">Set ${generationIndex + 1} of ${Math.max(1, generations.length)} · ${sets.length}/5 question sets · ${allSets.filter((set) => set.status === 'completed').length} fully completed</p>
             </div>
             ${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }])}
           </div>
@@ -273,9 +273,9 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
               <button type="button" class="btn btn-primary ielts-refresh-btn" id="ielts-refresh-sets-btn" ${isRegeneratingQuestions ? 'disabled aria-busy="true"' : 'aria-busy="false"'}>${isRegeneratingQuestions ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>0 of 5 ready</span></span>' : 'Get new question sets'}</button>
             </div>
             <div class="ielts-library-actions ielts-generation-nav">
-              <button type="button" class="btn btn-secondary" id="ielts-generation-prev-btn" aria-label="Previous question generation" ${generationIndex <= 0 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronLeft')}</button>
-              <span class="ielts-generation-position">Generation ${generationIndex + 1} / ${Math.max(1, generations.length)}</span>
-              <button type="button" class="btn btn-secondary" id="ielts-generation-next-btn" aria-label="Next question generation" ${generationIndex >= generations.length - 1 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronRight')}</button>
+              <button type="button" class="btn btn-secondary" id="ielts-generation-prev-btn" aria-label="Previous set" ${generationIndex <= 0 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronLeft')}</button>
+              <span class="ielts-generation-position">Set ${generationIndex + 1} / ${Math.max(1, generations.length)}</span>
+              <button type="button" class="btn btn-secondary" id="ielts-generation-next-btn" aria-label="Next set" ${generationIndex >= generations.length - 1 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronRight')}</button>
             </div>
             <div id="ielts-set-notice" class="ielts-library-notice" role="status" aria-live="polite" hidden></div>
           </div>

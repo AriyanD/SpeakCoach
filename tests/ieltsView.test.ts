@@ -195,7 +195,7 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     });
 
     expect(container.querySelectorAll('.ielts-set-row')).toHaveLength(2);
-    expect(container.textContent).toContain('2/5 sets');
+    expect(container.textContent).toContain('2/5 question sets');
     expect(container.textContent).toContain('Completed fixture — must stay in history');
     expect(container.textContent).toContain('Fully completed');
 
