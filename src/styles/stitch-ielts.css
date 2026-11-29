@@ -217,3 +217,13 @@
   .sc-ui.sc-ielts.sc-home .ielts-topic-generate-action, .sc-ui.sc-ielts.sc-home .ielts-library-actions { grid-column: 1; }
   .sc-ui.sc-ielts.sc-home .ielts-mode-segmented { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* IELTS library guidance groups conditional warnings in one compact disclosure. */
+.sc-ui.sc-ielts.sc-home .ielts-guidance-panel { box-sizing: border-box; padding: 12px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--sc-warning) 48%, transparent); background: var(--sc-warning-soft); color: var(--sc-text); }
+.sc-ui.sc-ielts.sc-home .ielts-guidance-panel > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; font-size: 14px; line-height: 19px; font-weight: 600; }
+.sc-ui.sc-ielts.sc-home .ielts-guidance-hint { color: var(--sc-text-2); font-size: 12px; font-weight: 500; }
+.sc-ui.sc-ielts.sc-home .ielts-guidance-content { display: grid; gap: 10px; padding-top: 12px; }
+.sc-ui.sc-ielts.sc-home .ielts-guidance-content section { display: grid; gap: 6px; }
+.sc-ui.sc-ielts.sc-home .ielts-guidance-content h3 { margin: 0; font-size: 13px; line-height: 18px; font-weight: 700; }
+.sc-ui.sc-ielts.sc-home .ielts-guidance-content p { margin: 0; color: var(--sc-text-2); font-size: 13px; line-height: 19px; }
+.sc-ui.sc-ielts.sc-home .ielts-set-preview { margin: 3px 0 0; color: var(--sc-text-2); font-size: 12px; line-height: 17px; }

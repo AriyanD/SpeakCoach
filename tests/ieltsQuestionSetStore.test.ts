@@ -38,7 +38,18 @@ function batch(prefix: string) {
 }
 
 describe('IELTS question-set generations', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => { localStorage.clear(); localStorage.setItem('speakcoach_ielts_question_sets_v1', '[]'); });
+
+  it('seeds five complete offline starter sets only on a fresh install', () => {
+    localStorage.removeItem('speakcoach_ielts_question_sets_v1');
+    const first = getIeltsQuestionSets();
+    expect(first).toHaveLength(5);
+    expect(getIeltsQuestionGenerations()).toHaveLength(1);
+    expect(first.every(set => set.plan.part1Questions.length > 0 && set.plan.part2CueCard.prompt && set.plan.part3Questions.length > 0)).toBe(true);
+    first[0].status = 'completed';
+    localStorage.setItem('speakcoach_ielts_question_sets_v1', JSON.stringify(first));
+    expect(getIeltsQuestionSets()[0].status).toBe('completed');
+  });
 
   it('keeps each completed five-set generation and navigates without replacing it', () => {
     const first = replaceUncompletedIeltsQuestionSets(batch('first'));

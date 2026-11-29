@@ -38,8 +38,10 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(sentenceSet?.querySelector('.sh-history-arrows')).not.toBeNull();
     expect(sentenceSet?.querySelector('.sh-history-caption')?.nextElementSibling?.id).toBe('sh-history-position');
     expect(root.querySelector('.sh-sentence-set-heading')).not.toBeNull();
-    expect(root.querySelector('#sh-api-notice-toggle-btn')?.parentElement?.lastElementChild?.id).toBe('sh-api-notice-toggle-btn');
-    expect(root.querySelector('.sh-api-capability-notice')?.nextElementSibling?.id).toBe('sh-api-notice-toggle-btn');
+    const guidance = root.querySelector<HTMLDetailsElement>('#sh-guidance-panel');
+    expect(guidance).not.toBeNull();
+    expect(guidance?.open).toBe(false);
+    expect(guidance?.querySelector('#sh-guidance-move-bottom-btn')).not.toBeNull();
     expect(language && sentenceSet && language.compareDocumentPosition(sentenceSet) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(language?.parentElement?.nextElementSibling).toBe(translationLanguage?.parentElement);
     expect(translationLanguage?.parentElement?.nextElementSibling).toBe(sentenceSet);
@@ -57,10 +59,10 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(transcript).toBeNull();
     expect(root.querySelector('#sh-record-btn')?.classList.contains('btn-record')).toBe(true);
     expect(root.querySelector('#sh-translate-btn')?.classList.contains('btn-secondary')).toBe(true);
-    const notice = root.querySelector<HTMLDetailsElement>('.sh-api-capability-notice');
-    expect(notice?.hidden).toBe(true);
-    root.querySelector<HTMLButtonElement>('#sh-api-notice-toggle-btn')?.click();
+    const notice = root.querySelector<HTMLDetailsElement>('#sh-guidance-panel');
     expect(notice?.hidden).toBe(false);
+    expect(notice).not.toBeNull();
+    notice!.open = true;
     expect(notice?.open).toBe(true);
   });
 
@@ -303,7 +305,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(root.querySelector('.ielts-library-card')?.classList.contains('card')).toBe(false);
   });
 
-  it('loads offline starter sentences after switching languages, keeps IELTS available, and lets users dismiss the speech API notice', async () => {
+  it('loads offline starter sentences after switching languages, keeps IELTS available, and keeps guidance available', async () => {
     const root = document.createElement('div');
     // ShadowingView updates the shared bottom-navigation element through
     // document.querySelector, so mount the app as it is mounted in production.
@@ -311,12 +313,9 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     await bootstrapApp(root, 'shadowing');
     await new Promise((resolve) => setTimeout(resolve, 50));
 
-    const notice = root.querySelector<HTMLDetailsElement>('.sh-api-capability-notice');
+    const notice = root.querySelector<HTMLDetailsElement>('#sh-guidance-panel');
     expect(notice).not.toBeNull();
-    expect(notice?.querySelector('#sh-api-notice-dismiss-btn')).not.toBeNull();
-    notice?.querySelector<HTMLButtonElement>('#sh-api-notice-dismiss-btn')?.click();
-    expect(root.querySelector('.sh-api-capability-notice')?.hasAttribute('hidden')).toBe(true);
-    expect(localStorage.getItem('speakcoach_speech_api_notice_dismissed_v1')).toBe('true');
+    expect(notice?.querySelector('#sh-guidance-move-bottom-btn')).not.toBeNull();
 
     const languageSelect = root.querySelector<HTMLSelectElement>('#sh-language-select');
     expect(languageSelect).not.toBeNull();
@@ -326,7 +325,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
 
     expect(root.querySelector('#sh-target-text')?.textContent).toBe('Jag brukar ta en kort promenad efter frukosten.');
     expect(root.querySelector('.sh-empty-language-history')).toBeNull();
-    expect(root.querySelector('.sh-api-capability-notice')?.hasAttribute('hidden')).toBe(true);
+    expect(root.querySelector('#sh-guidance-panel')).not.toBeNull();
 
     const ieltsButton = root.querySelector<HTMLButtonElement>('#nav-ielts');
     expect(ieltsButton).not.toBeNull();

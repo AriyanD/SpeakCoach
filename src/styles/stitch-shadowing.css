@@ -619,3 +619,20 @@
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-compose:focus-within { border: 0; box-shadow: none; }
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-send { flex: 0 0 48px; width: 48px; min-width: 48px; height: 48px; min-height: 48px; border-radius: 12px; background: var(--sc-accent); color: var(--sc-on-accent); }
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-send:disabled { background: var(--sc-elevated); color: var(--sc-muted); border: 1px solid var(--sc-border); }
+
+/* Consolidated, persistent Shadowing guidance panel. */
+.sc-ui.sc-shadowing .sh-guidance-panel { box-sizing: border-box; width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--sc-warning) 48%, transparent); background: var(--sc-warning-soft); color: var(--sc-text); }
+.sc-ui.sc-shadowing .sh-guidance-panel > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; cursor: pointer; font-size: 14px; line-height: 19px; font-weight: 600; }
+.sc-ui.sc-shadowing .sh-guidance-hint { color: var(--sc-text-2); font-size: 12px; font-weight: 500; text-align: right; }
+.sc-ui.sc-shadowing .sh-guidance-content { display: grid; gap: 12px; padding-top: 12px; }
+.sc-ui.sc-shadowing .sh-guidance-content section { display: grid; gap: 5px; }
+.sc-ui.sc-shadowing .sh-guidance-content h3 { margin: 0; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--sc-text); }
+.sc-ui.sc-shadowing .sh-guidance-content p { margin: 0; color: var(--sc-text-2); font-size: 12px; line-height: 18px; }
+.sc-ui.sc-shadowing .sh-guidance-content code { overflow-wrap: anywhere; }
+.sc-ui.sc-shadowing .sh-guidance-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sc-ui.sc-shadowing .sh-guidance-actions .btn { flex: 1 1 140px; }
+.sc-ui.sc-shadowing .sh-language-picker-field:has(#sh-language-select) .sh-language-picker-label { width: 100%; }
+.sc-ui.sc-shadowing .sh-language-picker-field:has(#sh-language-select) .sh-language-picker-label span { order: 0; }
+.sc-ui.sc-shadowing .sh-language-picker-field:has(#sh-language-select) .sh-language-picker-label svg { order: 1; margin-left: auto; }
+.sc-ui.sc-shadowing #sh-play-normal-btn .sh-inline-icon { width: 16px; height: 16px; color: var(--sc-text-2); stroke-width: 2.4; }
+.sc-ui.sc-shadowing #sh-play-normal-btn .sh-inline-icon path { fill: none; }

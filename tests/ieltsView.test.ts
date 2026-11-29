@@ -578,4 +578,21 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     cleanup();
     ieltsSessionEngine.reset();
   });
+  it('updates the IELTS set preview for Part 2 and Part 3 while full and Part 1 use Part 1', () => {
+    const cleanup = renderIeltsView(container, mockGlobalTierSummary, { onComplete: vi.fn(), onViewHistory: vi.fn() });
+    const first = container.querySelector('.ielts-set-preview')?.textContent;
+    expect(first).toBeTruthy();
+    expect(container.querySelector('.ielts-generation-position')?.textContent).toContain('1/1');
+    container.querySelector<HTMLButtonElement>('[data-mode-choice="part2"]')?.click();
+    const part2 = container.querySelector('.ielts-set-preview')?.textContent;
+    expect(part2).not.toBe(first);
+    container.querySelector<HTMLButtonElement>('[data-mode-choice="part3"]')?.click();
+    const part3 = container.querySelector('.ielts-set-preview')?.textContent;
+    expect(part3).not.toBe(part2);
+    container.querySelector<HTMLButtonElement>('[data-mode-choice="part1"]')?.click();
+    expect(container.querySelector('.ielts-set-preview')?.textContent).toBe(first);
+    expect(container.querySelector('#ielts-guidance-panel')).not.toBeNull();
+    cleanup();
+  });
+
 });

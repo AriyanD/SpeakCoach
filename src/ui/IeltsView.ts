@@ -208,16 +208,23 @@ export function renderIeltsView(
       const generations = getIeltsQuestionGenerations();
       const allSets = getIeltsQuestionSets();
       const selectedGeneration = getSelectedIeltsQuestionGeneration();
-      const generationIndex = Math.max(0, generations.findIndex(item => item.id === selectedGeneration?.id));
-      const sets = (selectedGeneration?.sets ?? []).filter(set => set.plan.id.includes('llm'));
+      const selectedGenerationIndex = generations.findIndex(item => item.id === selectedGeneration?.id);
+      const generationIndex = Math.max(0, selectedGenerationIndex);
+      const generationPosition = generations.length ? generationIndex + 1 : 0;
+      const generationTotal = generations.length;
+      const sets = (selectedGeneration?.sets ?? []).filter(set => set.plan.id.includes('llm') || set.id.startsWith('offline-starter-'));
       const setRows = sets.map((set) => {
         const parts = set.partStatus ?? { part1: set.status === 'completed' ? 'completed' : 'not_started', part2: set.status === 'completed' ? 'completed' : 'not_started', part3: set.status === 'completed' ? 'completed' : 'not_started' };
         const completedParts = (['part1', 'part2', 'part3'] as const).filter(part => parts[part] === 'completed');
         const statusLabel = completedParts.length === 3 ? 'Fully completed' : completedParts.length ? completedParts.map(part => part.replace('part', 'Part ')).join(' + ') + ' completed' : '';
+        const previewPart1 = set.plan.part1Questions[0]?.question ?? set.title;
+        const previewPart2 = set.plan.part2CueCard.prompt || set.plan.part2CueCard.title;
+        const previewPart3 = set.plan.part3Questions[0]?.question ?? previewPart1;
         return `
         <article class="ielts-set-row">
-          <div class="ielts-set-copy">
+          <div class="ielts-set-copy" data-preview-part1="${escapeHtml(previewPart1)}" data-preview-part2="${escapeHtml(previewPart2)}" data-preview-part3="${escapeHtml(previewPart3)}">
             <div class="ielts-set-title">${escapeHtml(set.title)}</div>
+            <p class="ielts-set-preview">${escapeHtml(previewPart1)}</p>
             ${statusLabel ? `<span class="ielts-set-status ${completedParts.length === 3 ? 'completed' : 'partial'}">${escapeHtml(statusLabel)}</span>` : ''}
           </div>
           <button type="button" class="btn btn-primary ielts-set-start" data-start-set="${escapeHtml(set.id)}" aria-label="Start practice: ${escapeHtml(set.title)}">Start</button>
@@ -233,18 +240,13 @@ export function renderIeltsView(
             </div>
           </div>
 
-          <div id="ielts-eval-warning-banner" class="ielts-evaluator-chip" style="display:${evaluatorWarningText ? 'flex' : 'none'};">
-            <div class="ielts-evaluator-copy">
-              <strong>Evaluator connection warning</strong>
-              <p id="ielts-eval-warning-text" class="card-subtitle">${escapeHtml(evaluatorWarningText || 'Your answers are saved even if evaluation is unavailable.')}</p>
+          <details class="ielts-guidance-panel" id="ielts-guidance-panel">
+            <summary><span>Read before use</span><span class="ielts-guidance-hint">Important information</span></summary>
+            <div class="ielts-guidance-content">
+              ${summary.slots.llm_evaluator.tier === 3 || evaluatorWarningText ? `<section><h3>AI evaluation</h3><p id="ielts-eval-warning-text">${escapeHtml(evaluatorWarningText || 'An AI API is required for IELTS evaluation. Your answers are saved if evaluation cannot be completed. Reconnect your evaluator and retry from Test History.')}</p><button type="button" class="btn btn-secondary" id="ielts-open-settings-btn">Review Settings</button></section>` : ''}
+              ${summary.slots.ielts_stt.tier === 3 ? `<section><h3>Speech recognition accuracy</h3><p>Answers are currently transcribed with the device's system speech recognizer. Depending on your Android speech service and device settings, it may use online services. Accuracy can vary, especially with accents or background noise; a tested AI speech-to-text provider may offer more consistent results.</p></section>` : ''}
             </div>
-            <button type="button" class="btn btn-secondary" id="ielts-open-settings-btn">Review Settings</button>
-          </div>
-${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callout sc-callout-warning" role="status">${stitchIcon('info')}<span>An AI API is required for IELTS evaluation. Your answers are saved if evaluation cannot be completed; reconnect and retry from Test History.</span></div>` : ''}
-          ${summary.slots.ielts_stt.tier === 3 ? `<details class="offline-quality-notice" aria-label="Offline transcription accuracy notice">
-            <summary><strong>Transcription accuracy notice</strong><span class="offline-quality-learn-more">Learn more</span></summary>
-            <p>Answers are currently transcribed with the device's system speech recognizer. Depending on your Android speech service and device settings, it may use online services. Accuracy may vary, especially with accents or background noise; a tested AI speech-to-text provider may offer more consistent results.</p>
-          </details>` : ''}
+          </details>
 
           <div id="ielts-draft-banner" class="ielts-draft-banner" style="${activeDraft ? 'display:block;' : 'display:none;'}">
             <strong class="ielts-draft-title">A saved session is waiting</strong>
@@ -259,7 +261,7 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
           <div class="ielts-library-heading">
             <div>
               <h2 class="card-title" id="ielts-sets-title">${stitchIcon('sparkle')}<span>Your question sets</span></h2>
-              <p class="card-subtitle">Set ${generationIndex + 1} of ${Math.max(1, generations.length)} · ${sets.length}/5 question sets · ${allSets.filter((set) => set.status === 'completed').length} fully completed</p>
+              <p class="card-subtitle">Set ${generationPosition} of ${generationTotal} · ${sets.length}/5 question sets · ${allSets.filter((set) => set.status === 'completed').length} fully completed</p>
             </div>
             ${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }])}
           </div>
@@ -274,7 +276,7 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
             </div>
             <div class="ielts-library-actions ielts-generation-nav">
               <button type="button" class="btn btn-secondary" id="ielts-generation-prev-btn" aria-label="Previous set" ${generationIndex <= 0 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronLeft')}</button>
-              <span class="ielts-generation-position"><span class="sc-sr">Set </span>${generationIndex + 1}/${Math.max(1, generations.length)}</span>
+              <span class="ielts-generation-position"><span class="sc-sr">Set </span>${generationPosition}/${generationTotal}</span>
               <button type="button" class="btn btn-secondary" id="ielts-generation-next-btn" aria-label="Next set" ${generationIndex >= generations.length - 1 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronRight')}</button>
             </div>
             <div id="ielts-set-notice" class="ielts-library-notice" role="status" aria-live="polite" hidden></div>
@@ -311,9 +313,18 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
           const testRes = await testSlotConnection(allConfigs.llm_evaluator, { recordRuntimeFailure: false });
           if (!testRes.ok) {
             evaluatorWarningText = `Evaluator pre-test warning (${testRes.message}). Your answers are still saved if evaluation fails.`;
-            const warning = container.querySelector<HTMLElement>('#ielts-eval-warning-banner');
-            const warningText = container.querySelector<HTMLElement>('#ielts-eval-warning-text');
-            if (warning && warningText) { warning.style.display = 'flex'; warningText.textContent = evaluatorWarningText; }
+            const guidance = container.querySelector<HTMLElement>('.ielts-guidance-content');
+            if (guidance) {
+              let warningText = guidance.querySelector<HTMLElement>('#ielts-eval-warning-text');
+              if (!warningText) {
+                const section = document.createElement('section');
+                section.innerHTML = '<h3>AI evaluation</h3><p id="ielts-eval-warning-text"></p><button type="button" class="btn btn-secondary" id="ielts-open-settings-btn">Review Settings</button>';
+                guidance.prepend(section);
+                warningText = section.querySelector<HTMLElement>('#ielts-eval-warning-text');
+                section.querySelector<HTMLButtonElement>('#ielts-open-settings-btn')?.addEventListener('click', () => callbacks.onOpenSettings?.());
+              }
+              if (warningText) warningText.textContent = evaluatorWarningText;
+            }
           }
         }).catch(() => {});
       }
@@ -346,10 +357,20 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
           button.tabIndex = active ? 0 : -1;
         });
       };
+      const syncSetPreviews = (selectedMode: string): void => {
+        const part = selectedMode === 'part2' ? 'part2' : selectedMode === 'part3' ? 'part3' : 'part1';
+        container.querySelectorAll<HTMLElement>('.ielts-set-copy').forEach(copy => {
+          const preview = copy.querySelector<HTMLElement>('.ielts-set-preview');
+          const text = copy.getAttribute(`data-preview-${part}`);
+          if (preview && text) preview.textContent = text;
+        });
+      };
       modeButtons.forEach((button, index) => {
         button.addEventListener('click', () => {
           if (modeSelect && button.dataset.modeChoice) modeSelect.value = button.dataset.modeChoice;
-          syncModeButtons(button.dataset.modeChoice || 'full');
+          const selectedMode = button.dataset.modeChoice || 'full';
+          syncModeButtons(selectedMode);
+          syncSetPreviews(selectedMode);
         });
         button.addEventListener('keydown', (event) => {
           if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -360,7 +381,7 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
           next?.focus();
         });
       });
-      if (modeSelect) syncModeButtons(modeSelect.value);
+      if (modeSelect) { syncModeButtons(modeSelect.value); syncSetPreviews(modeSelect.value); }
 
       container.querySelectorAll<HTMLButtonElement>('[data-start-set]').forEach((btn) => {
         btn.addEventListener('click', () => {

@@ -890,7 +890,7 @@ export async function renderSettingsView(
       </div>
     </section>
     <section class="card settings-about-card" aria-labelledby="settings-about-title">
-      <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.info}</span><h2 class="card-title" id="settings-about-title">About</h2><span class="stitch-version-tag">Version ${escapeHtml(APP_VERSION)}</span></div>
+      <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.info}</span><h2 class="card-title" id="settings-about-title">About</h2></div>
       <p class="card-subtitle">SpeakCoach is a personal practice app for English shadowing and IELTS Speaking. It brings together speech practice, AI-assisted feedback and test history in one place.</p>
       <div class="settings-about-meta">
         <p><strong>Developed by</strong> AriyanD</p>

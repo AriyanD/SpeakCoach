@@ -131,7 +131,6 @@ const state: ShadowingState = {
 let sentenceSetHistory: ShadowingSetHistory | null = null;
 let sentenceSetHistoryPromise: Promise<ShadowingSetHistory> | null = null;
 let sentenceLanguageHistories: ShadowingLanguageHistories = {};
-const SPEECH_API_NOTICE_DISMISSED_KEY = 'speakcoach_speech_api_notice_dismissed_v1';
 const AUTOPLAY_NOTICE_DISMISSED_KEY = 'speakcoach_shadowing_autoplay_notice_dismissed_v1';
 let autoPlayNoticeDismissedInSession = false;
 function isAutoPlayNoticeDismissed(): boolean {
@@ -142,10 +141,6 @@ function isAutoPlayNoticeDismissed(): boolean {
 function dismissAutoPlayNotice(): void {
   autoPlayNoticeDismissedInSession = true;
   try { localStorage.setItem(AUTOPLAY_NOTICE_DISMISSED_KEY, 'true'); } catch { /* Keep it dismissed for this session if storage is unavailable. */ }
-}
-function isSpeechApiNoticeDismissed(): boolean {
-  try { return localStorage.getItem(SPEECH_API_NOTICE_DISMISSED_KEY) === 'true'; }
-  catch { return false; }
 }
 function isSpeechApiRelatedError(error: unknown): boolean {
   const message = (error instanceof Error ? error.message : String(error ?? '')).replace(/[_-]+/g, ' ');
@@ -584,7 +579,6 @@ export function renderShadowingView(
         </div>
 
       </div>
-      ${ttsTier.reason ? `<p class="sh-provider-notice" role="status">Voice: <strong>${escapeHtml(ttsTier.label)}</strong> · ${escapeHtml(ttsTier.reason)}</p>` : ''}
       <div class="sh-language-picker-field">
         <label class="sh-language-picker-label" for="sh-language-select">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
@@ -598,6 +592,22 @@ export function renderShadowingView(
         <label class="sh-language-picker-label" for="sh-translation-language-global"><svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h9M7.5 3.5V6"/><path d="M5.2 6c.5 2.9 2.2 5 5 6.3"/><path d="M10 6c-.6 3-2.4 5.3-5.6 6.7"/><path d="m12.2 20.5 3.8-9 3.8 9"/><path d="M13.6 17.5h4.8"/></svg><span>Translation language</span></label>
         <select class="form-select sh-language-select" id="sh-translation-language-global" aria-label="Translation language" ${isCaptureBusy || state.isGeneratingAi ? 'disabled' : ''}>${renderTranslationLanguageOptions(state.translationTargetLanguage)}</select>
       </div>
+      <details class="sh-guidance-panel" id="sh-guidance-panel" ${state.forceSpeechApiNotice ? 'open' : ''}>
+        <summary><span>Read before use</span><span class="sh-guidance-hint">Voice &amp; pronunciation guidance</span></summary>
+        <div class="sh-guidance-content">
+          ${ttsTier.reason ? `<section><h3>Voice playback</h3><p>Voice: <strong>${escapeHtml(ttsTier.label)}</strong> · ${escapeHtml(ttsTier.reason)} Open Settings → Voice (Text-to-Speech), select a provider, and enter its API key. Then tap “Test API 1” and wait for a successful PASS result before using AI. If you configured a secondary provider, test it separately with “Test API 2”.</p></section>` : ''}
+          <section><h3>Speech API compatibility</h3>
+            <p><strong>Important:</strong> text-to-speech (TTS: text → audio) and speech-to-text (STT: audio → text) are independent services. An API configured for one does not automatically provide the other. If your selected API or model does not offer the required audio capability, that is a limitation of the selected API—not a Shadowing bug, and SpeakCoach cannot add it.</p>
+            <p>API 2 is a backup or rotation account; it may use the same provider, model, or endpoint as API 1, so it is not necessarily an independent fallback. If playback or transcription fails, check the provider, exact model name, endpoint path, and whether the API supports that operation. A successful connection test alone may not prove both directions work.</p>
+            <p>For custom OpenAI-compatible APIs, enter the exact model name supported by your gateway. Suggested models are only a convenience. Your gateway must expose the matching <code>/audio/speech</code> or <code>/audio/transcriptions</code> endpoint.</p>
+          </section>
+          ${scoringTier.tier === 3 ? `<section><h3>Pronunciation accuracy</h3><p>Offline feedback uses the device or browser speech recognizer and approximate word/timing checks. It is useful for practising repetition, fluency and matching the target sentence, but it is not a precise pronunciation score. For more dependable transcription and word-level timing, connect and test an online speech-to-text provider in Slot 2 (for example, Groq Whisper when available for your account). This improves the information available to the practice feedback, but true phoneme-level pronunciation assessment requires a dedicated pronunciation-assessment service.</p></section>` : ''}
+          <div class="btn-row sh-guidance-actions">
+            <button type="button" class="btn btn-primary" id="sh-api-open-settings-btn">Open API Settings</button>
+            <button type="button" class="btn btn-secondary" id="sh-guidance-move-bottom-btn">Move to bottom</button>
+          </div>
+        </div>
+      </details>
       <section class="sh-sentence-set-details" aria-labelledby="sh-sentence-set-title">
         <div class="sh-sentence-set-heading section-heading"><h2 id="sh-sentence-set-title">Sentence set</h2>${renderApiHealthLamp('Question & Sentence Generator', [{ name: 'Question & Sentence Generator', connected: summary.slots.llm_generator.label === 'Online AI' }])}<span class="sh-sentence-set-summary">${state.difficulty[0].toUpperCase()+state.difficulty.slice(1)} · Set ${activeSet ? activeHistory.sets.findIndex(set => set.id === activeSet.id)+1 : 0} of ${activeHistory.sets.length} · Change${state.isGeneratingAi ? " · Generating…" : state.aiGenerationError ? " · Error" : ""}</span></div>
       <div class="pill-tabs shadowing-difficulty-tabs" aria-label="Sentence difficulty">
@@ -637,12 +647,6 @@ export function renderShadowingView(
 
       
       ${!hasLanguageSentenceSet ? `<div class="status-box info sh-empty-language-history" role="status">There are no saved ${escapeHtml(selectedLanguage.label)} sentences yet. Generate a sentence set in this language to begin. Your English sentence history remains separate. <button type="button" class="btn btn-primary" id="sh-empty-generate-btn">Generate now</button></div>` : ''}
-
-      ${scoringTier.tier === 3 ? `<details class="offline-quality-notice shadowing-offline-notice" aria-label="Offline pronunciation accuracy notice">
-        <summary><strong>Pronunciation accuracy notice</strong><span class="offline-quality-learn-more">Learn more</span></summary>
-        <p>Offline feedback uses the device or browser speech recognizer and approximate word/timing checks. It is still useful for practising repetition, fluency and matching the target sentence, but it is not a precise pronunciation score. For more dependable transcription and word-level timing, connect and test an online speech-to-text provider in Slot 2 (for example, Groq Whisper when available for your account). This improves the information available to the practice feedback, but true phoneme-level pronunciation assessment requires a dedicated pronunciation-assessment service.</p>
-      </details>` : ''}
-
 
       <section class="sc-exercise-card" aria-labelledby="sh-exercise-title">
       <div class="sh-sentence-set-heading section-heading sh-exercise-heading"><h2 id="sh-exercise-title">Exercise</h2>${renderApiHealthLamp('Exercise', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'Pronunciation / STT', connected: summary.slots.pronunciation_scoring.label === 'Online AI' }])}</div>
@@ -730,16 +734,7 @@ export function renderShadowingView(
       <div class="sh-grammar-chat" id="sh-grammar-chat"><div class="sh-grammar-chat-heading"><strong>Ask a follow-up</strong><span>Continue the conversation about this explanation</span></div><div class="sh-scroll-field sh-grammar-chat-scroll-field"><div class="sh-grammar-chat-messages sh-scroll-body" id="sh-grammar-chat-messages" role="log" aria-live="polite" aria-relevant="additions">${state.grammarChatMessages.map(message => `<div class="sh-grammar-chat-message ${message.role}" dir="auto">${escapeHtml(message.content)}</div>`).join('')}${state.grammarChatBusy ? '<div class="sh-grammar-chat-thinking" role="status" aria-label="AI is responding"><span></span><span></span><span></span></div>' : ''}${state.grammarChatError ? `<div class="status-box fail" role="alert">${escapeHtml(state.grammarChatError)}</div>` : ''}</div><div class="sh-scroll-rail"><button type="button" class="sh-scroll-arrow is-up" id="sh-grammar-chat-scroll-up" aria-label="Scroll follow-up messages up" title="Scroll up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button><div class="sh-scroll-track" id="sh-grammar-chat-scroll-track" role="scrollbar" aria-label="Follow-up messages scroll position" aria-controls="sh-grammar-chat-messages" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div class="sh-scroll-thumb"></div></div><button type="button" class="sh-scroll-arrow is-down" id="sh-grammar-chat-scroll-down" aria-label="Scroll follow-up messages down" title="Scroll down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg></button></div></div><div class="sh-grammar-chat-compose"><textarea class="form-input" id="sh-grammar-chat-input" aria-label="Ask a follow-up question" rows="1" maxlength="500" placeholder="Ask a follow-up question…" ${state.grammarChatBusy ? 'disabled' : ''}>${escapeHtml(state.grammarChatDraft)}</textarea><button type="button" class="sh-grammar-chat-send" id="sh-grammar-chat-send" aria-label="Send message" title="Send message" ${state.grammarChatBusy || !state.grammarChatDraft.trim() ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button></div></div>` : ''}
       ${state.translationStatus ? `<div class="status-box ${state.translationStatusType}" id="sh-translation-status" role="status" aria-live="polite">${escapeHtml(state.translationStatus)}</div>` : ''}
     </section>
-      <div class="sc-troubleshoot sc-ui sc-shadowing">
-      <details class="offline-quality-notice sh-api-capability-notice" id="sh-api-capability-notice" aria-label="Speech API capability notice" ${state.forceSpeechApiNotice ? '' : 'hidden'} ${state.forceSpeechApiNotice ? 'open' : ''}>
-        <summary><strong>Speech API compatibility &amp; troubleshooting</strong></summary>
-        <strong>Important: speech APIs have separate capabilities</strong>
-        <p>Text-to-speech (TTS: text → audio) and speech-to-text (STT: audio → text) are independent services. An API configured for one does not automatically provide the other. If your selected API/model does not offer text-to-speech or speech-to-text, that missing capability is a limitation of the selected API—not a Shadowing bug, and SpeakCoach cannot add it. API 2 is only a backup/rotation account; it may use the same provider, model, or endpoint as API 1, so it is not necessarily a different capability or an independent fallback. If playback or transcription fails, check the selected provider, exact model name, endpoint path, and whether that API actually supports the required audio operation. A successful connection test alone may not prove both directions work.</p>
-        <p>For custom OpenAI-compatible APIs, enter the exact model name supported by your gateway. The suggested model list is only a convenience, not a restriction. Your gateway must expose the matching <code>/audio/speech</code> or <code>/audio/transcriptions</code> endpoint.</p>
-        <div class="btn-row"><button type="button" class="btn btn-primary" id="sh-api-open-settings-btn">Open API Settings</button><button type="button" class="btn btn-secondary sh-api-notice-dismiss" id="sh-api-notice-dismiss-btn">I understand</button></div>
-      </details>
-      <button type="button" class="btn btn-secondary sh-api-notice-toggle" id="sh-api-notice-toggle-btn" aria-controls="sh-api-capability-notice">${stitchIcon('info')}<span>Troubleshooting</span>${stitchIcon('chevronDown', 'sc-chevron')}</button>
-      </div>
+
   `;
 
   bindApiHealthLamps(container);
@@ -806,27 +801,18 @@ export function renderShadowingView(
     });
   }
 
-  if (isSpeechApiNoticeDismissed() && !state.forceSpeechApiNotice) {
-    const notice = container.querySelector<HTMLDetailsElement>('.sh-api-capability-notice');
-    if (notice) { notice.hidden = true; notice.open = false; }
-    container.querySelector<HTMLButtonElement>('#sh-api-notice-toggle-btn')?.remove();
-  }
-
   container.querySelector<HTMLButtonElement>('#sh-empty-generate-btn')?.addEventListener('click', () => {
     container.querySelector<HTMLButtonElement>('#sh-generate-ai-btn')?.click();
   });
-    container.querySelector<HTMLButtonElement>('#sh-api-notice-toggle-btn')?.addEventListener('click', () => {
-    const notice = container.querySelector<HTMLDetailsElement>('.sh-api-capability-notice');
-    if (notice) { notice.hidden = false; notice.open = !notice.open; }
-  });
-    container.querySelector<HTMLButtonElement>('#sh-api-open-settings-btn')?.addEventListener('click', () => {
+  container.querySelector<HTMLButtonElement>('#sh-api-open-settings-btn')?.addEventListener('click', () => {
     window.dispatchEvent(new Event('speakcoach:open-settings'));
   });
-  container.querySelector<HTMLDetailsElement>('.sh-api-capability-notice')?.querySelector<HTMLButtonElement>('#sh-api-notice-dismiss-btn')?.addEventListener('click', () => {
-    try { localStorage.setItem(SPEECH_API_NOTICE_DISMISSED_KEY, 'true'); } catch { /* Dismiss for this render even if storage is unavailable. */ }
-    state.forceSpeechApiNotice = false;
-    container.querySelector('.sh-api-capability-notice')?.setAttribute('hidden', '');
-    container.querySelector<HTMLButtonElement>('#sh-api-notice-toggle-btn')?.remove();
+  container.querySelector<HTMLButtonElement>('#sh-guidance-move-bottom-btn')?.addEventListener('click', () => {
+    const panel = container.querySelector<HTMLDetailsElement>('#sh-guidance-panel');
+    const page = container.querySelector<HTMLElement>('.shadowing-main-card');
+    if (!panel || !page) return;
+    panel.open = false;
+    page.append(panel);
   });
 
   container.querySelector<HTMLSelectElement>('#sh-language-select')?.addEventListener('change', async event => {
