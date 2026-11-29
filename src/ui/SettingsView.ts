@@ -790,6 +790,17 @@ export async function renderSettingsView(
         ${cardsHtml}
       </div>
     </section>
+    <section class="card test-all-api-card">
+      <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.bolt}</span><h2 class="card-title">Test all APIs</h2></div>
+      <div class="test-all-box">
+        ${hasConfiguredOnlineAccount ? '<button type="button" class="btn btn-primary" id="test-all-apis-btn">Test all APIs</button>' : ''}
+        <p class="card-subtitle">Tests run sequentially and may use a small amount of API quota. API 1 and API 2 are checked independently; a passing account remains available even if the alternate fails. Failed accounts keep their own re-test or cooldown status.</p>
+        <ul class="test-all-progress" id="test-all-progress" aria-live="polite" hidden>
+          ${SLOT_ORDER.map((slotId) => `<li data-progress-slot="${slotId}" data-state="queued"><span>${escapeHtml(slotDisplayCopy[slotId].title)}</span><span class="test-all-progress-state">Queued</span></li>`).join('')}
+        </ul>
+      </div>
+      <div id="backup-status" class="status-box info" role="status" aria-live="polite">AI settings can be exported with API keys for device migration, or without keys for safer sharing. Importing a no-key backup leaves the API keys already stored on this device unchanged.</div>
+    </section>
     <section class="card backup-card">
       <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.backup}</span><h2 class="card-title">Backup &amp; Restore</h2></div>
       <div class="backup-section">
@@ -802,14 +813,6 @@ export async function renderSettingsView(
           <button type="button" class="btn btn-secondary" id="import-ai-backup">Import AI settings</button>
           <input type="file" id="import-ai-file" accept="application/json,.json" hidden />
         </div>
-        <div class="test-all-box">
-          ${hasConfiguredOnlineAccount ? '<button type="button" class="btn btn-primary" id="test-all-apis-btn">Test all APIs</button>' : ''}
-          <p class="card-subtitle">Tests run sequentially and may use a small amount of API quota. API 1 and API 2 are checked independently; a passing account remains available even if the alternate fails. Failed accounts keep their own re-test or cooldown status.</p>
-          <ul class="test-all-progress" id="test-all-progress" aria-live="polite" hidden>
-            ${SLOT_ORDER.map((slotId) => `<li data-progress-slot="${slotId}" data-state="queued"><span>${escapeHtml(slotDisplayCopy[slotId].title)}</span><span class="test-all-progress-state">Queued</span></li>`).join('')}
-          </ul>
-        </div>
-        <div id="backup-status" class="status-box info" role="status" aria-live="polite">AI settings can be exported with API keys for device migration, or without keys for safer sharing. Importing a no-key backup leaves the API keys already stored on this device unchanged.</div>
       </div>
       <div class="backup-section">
         <h3 class="section-heading">Test data &amp; practice history</h3>
