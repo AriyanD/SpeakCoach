@@ -468,10 +468,10 @@ describe('IELTS LLM Evaluator Engine (Stage 3.4 · Tier 1 & Fallback)', () => {
       }
     });
 
-    // Score is NOT produced
-    const bandEl = container.querySelector('#result-overall-band');
-    expect(bandEl?.textContent?.trim()).toBe('—');
-    expect(container.textContent).toContain('No band score this time');
+    // The redesigned failure state deliberately omits the band ring; no score is produced.
+    expect(container.querySelector('#result-overall-band')).toBeNull();
+    expect(container.querySelector('#result-evaluation-failed')).not.toBeNull();
+    expect(container.textContent).toContain('Evaluation failed - your answers and transcript are saved');
 
     // Exact reason is displayed
     const reasonEl = container.querySelector('#result-failure-reason');
@@ -729,7 +729,9 @@ describe('IELTS LLM Evaluator Engine (Stage 3.4 · Tier 1 & Fallback)', () => {
       onBackToHistory: () => {}
     });
 
-    expect(container.querySelector('#result-overall-band')?.textContent?.trim()).toBe('—');
+    // The redesigned failure state deliberately omits the band ring; no score is produced.
+    expect(container.querySelector('#result-overall-band')).toBeNull();
+    expect(container.querySelector('#result-evaluation-failed')).not.toBeNull();
     expect(container.querySelector('#result-failure-reason')?.textContent).toContain(
       'lexicalResourceBand'
     );
