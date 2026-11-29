@@ -342,6 +342,26 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     cleanup();
   });
 
+  it('prompts to generate a new question set when navigating past the last saved generation', () => {
+    const cleanup = renderIeltsView(container, mockGlobalTierSummary, {
+      onComplete: vi.fn(),
+      onViewHistory: vi.fn()
+    });
+
+    const nextButton = container.querySelector<HTMLButtonElement>('#ielts-generation-next-btn');
+    expect(nextButton).not.toBeNull();
+    expect(nextButton?.disabled).toBe(false);
+    nextButton?.click();
+
+    const notice = container.querySelector<HTMLElement>('#ielts-set-notice');
+    const generateButton = container.querySelector<HTMLButtonElement>('#ielts-refresh-sets-btn');
+    expect(notice?.hidden).toBe(false);
+    expect(notice?.textContent).toContain('Generate a new set to continue');
+    expect(generateButton?.classList.contains('ielts-attention')).toBe(true);
+
+    cleanup();
+  });
+
   it('updates one generation progress label as sets are saved', async () => {
     const onlineSummary: GlobalTierSummary = {
       ...mockGlobalTierSummary,
