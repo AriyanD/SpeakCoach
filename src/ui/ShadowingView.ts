@@ -31,6 +31,7 @@ import { getCachedModelWordTimings } from '../services/modelTimingService';
 import { generateAiShadowingSentenceBatch } from '../services/shadowingAiGenerator';
 import { ShadowingPrefetchScheduler, runShadowingPrefetchBatch } from '../services/shadowingPrefetch';
 import { attachScrollRail } from './scrollRail';
+import { stitchIcon } from './shared/stitchIcons';
 import { SHADOWING_LANGUAGES, getShadowingLanguage, countShadowingLanguageUnits, type ShadowingLanguageCode } from '../data/shadowingLanguages';
 import { loadShadowingLanguageHistories, saveShadowingLanguageHistories, getShadowingHistoryForLanguage, createShadowingHistoryForLanguage, setShadowingHistoryForLanguage, loadSelectedShadowingLanguage, saveSelectedShadowingLanguage, type ShadowingLanguageHistories } from '../services/shadowingLanguageHistory';
 
@@ -77,6 +78,7 @@ interface ShadowingState {
   translationStatusType: 'info' | 'pass' | 'fail';
   isTranslating: boolean;
   forceSpeechApiNotice: boolean;
+  reportDetailsOpen: boolean;
 }
 
 const state: ShadowingState = {
@@ -121,7 +123,8 @@ const state: ShadowingState = {
   translationStatus: null,
   translationStatusType: 'info',
   isTranslating: false,
-  forceSpeechApiNotice: false
+  forceSpeechApiNotice: false,
+  reportDetailsOpen: false
 };
 
 let sentenceSetHistory: ShadowingSetHistory | null = null;
@@ -227,6 +230,19 @@ function clearAttemptState(): void {
   state.emptyAttemptError = null;
   state.lastRecording = null;
   state.lastReport = null;
+}
+
+function renderReplayButtons(hasRecording: boolean, audioBusy: boolean, playbackActive: boolean): string {
+  return hasRecording
+    ? `<button type="button" class="btn btn-secondary" id="sh-replay-my-audio-btn" ${audioBusy || (playbackActive && state.audioActivity !== 'playingMine(normal)') ? 'disabled' : ''}>
+         <svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg> Replay My Recording
+       </button>
+       <button type="button" class="btn btn-secondary" id="sh-replay-my-slow-btn" ${audioBusy || (playbackActive && state.audioActivity !== 'playingMine(slow)') ? 'disabled' : ''}>
+         <svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Replay My Recording Slow (0.75x)
+       </button>`
+    : `<button type="button" class="btn btn-secondary" id="sh-replay-my-audio-btn" disabled title="No audio kept in System SpeechRecognizer mode">
+         <svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Zm13-1 4 6m0-6-4 6"/></svg> Replay My Recording (Disabled in Offline Mode)
+       </button>`;
 }
 
 function renderVadWaveformSection(vad?: WavVadAnalysisResult): string {
@@ -349,33 +365,22 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
            .join('')}
        </div>`;
 
-  const replayRecBtn = hasRecording
-    ? `<button type="button" class="btn btn-secondary" id="sh-replay-my-audio-btn" ${audioBusy || (playbackActive && state.audioActivity !== 'playingMine(normal)') ? 'disabled' : ''}>
-         <svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg> Replay My Recording
-       </button>
-       <button type="button" class="btn btn-secondary" id="sh-replay-my-slow-btn" ${audioBusy || (playbackActive && state.audioActivity !== 'playingMine(slow)') ? 'disabled' : ''}>
-         <svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> My Recording Slow (0.75x)
-       </button>`
-    : `<button type="button" class="btn btn-secondary" id="sh-replay-my-audio-btn" disabled title="No audio kept in System SpeechRecognizer mode">
-         <svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Zm13-1 4 6m0-6-4 6"/></svg> Replay My Recording (Disabled in Offline Mode)
-       </button>`;
-
   return `
-    <div id="sh-score-card" class="sh-score-card">
-      <div class="sh-score-heading section-heading">
-        <div>
-          <h2 class="card-title">Shadowing Score Report</h2>
-          <p class="card-subtitle">
-            Scored via <strong>${escapeHtml(report.activeTier.detailLabel)}</strong> · Overall Pace: <strong>${Math.round(
-              report.overallPaceRatio * 100
-            )}% (${report.overallPaceLabel})</strong>
-          </p>
-        </div>
+    <details id="sh-score-card" class="sh-score-card sh-detailed-report" data-has-recording="${hasRecording}" ${state.reportDetailsOpen ? 'open' : ''}>
+      <summary class="sh-detailed-report-summary">
+        <h2 class="card-title">Detailed Report</h2>
+        <span class="card-subtitle sh-report-subtitle">
+          Scored via <strong>${escapeHtml(report.activeTier.detailLabel)}</strong> · Overall Pace: <strong>${Math.round(
+            report.overallPaceRatio * 100
+          )}% (${report.overallPaceLabel})</strong>
+        </span>
         <span class="tier-badge ${report.activeTier.label === 'Online AI' ? 'online' : 'offline'}">
           <span class="tier-dot"></span>
           ${report.activeTier.label}
         </span>
-      </div>
+        ${stitchIcon('chevronDown', 'sc-chevron')}
+      </summary>
+      <div class="sh-detailed-report-body">
 
       ${
         report.approximateNotice
@@ -403,9 +408,6 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
         ${chipsHtml}
       </div>
 
-      <div class="btn-row sh-report-playback-actions">
-        ${replayRecBtn}
-      </div>
 
       ${drillMode ? '' : isOfflineMode
         ? `${renderVadWaveformSection(report.vadAnalysis)}${timingSectionHtml}`
@@ -414,7 +416,8 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
             ${renderVadWaveformSection(report.vadAnalysis)}
             ${timingSectionHtml}
           </details>`}
-    </div>
+      </div>
+    </details>
   `;
 }
 
@@ -576,14 +579,15 @@ export function renderShadowingView(
       </div>
       <div class="sh-result-strip-words">${state.lastReport.words.map((word, wordIndex) => { const replayWord = (word.referenceWord || word.spokenWord || '').trim(); const mark = word.status === 'match' ? '✓' : word.status === 'mispronounced' ? '!' : word.status === 'missing' ? '−' : '+'; const activeWord = state.wordPlayback?.index === wordIndex; return `<button type="button" class="sh-result-chip ${word.status} ${activeWord ? 'sh-word-pending' : ''}" data-word-index="${wordIndex}" data-word-replay="${escapeHtml(replayWord)}" ${activeWord && state.wordPlayback?.phase === 'loading' ? 'aria-busy="true"' : ''} aria-label="Play pronunciation of ${escapeHtml(replayWord)}" ${replayWord && !isCaptureBusy && (!isPlaybackActive || (isWordPlayback && activeWord)) ? '' : 'disabled'}>${drillMode ? mark + ' ' : ''}${escapeHtml(replayWord)}${activeWord && state.wordPlayback?.phase === 'loading' ? '<span class="sh-word-spinner" aria-hidden="true"></span>' : ''}</button>`; }).join('')}</div>
       ${weakActionHtml}
-      <p class="sh-result-replay-help">${drillMode ? 'Each chip shows the latest result for that target word.' : 'Tap a word to hear it. For more details and practice with difficult words, see Shadowing Score Report below.'}</p>
+      <p class="sh-result-replay-help">${drillMode ? 'Each chip shows the latest result for that target word.' : 'Tap a word to hear it. For more details and practice with difficult words, see Detailed Report below.'}</p>
+      <div class="sh-report-playback-actions">${renderReplayButtons(Boolean(state.lastRecording?.wavBase64), isCaptureBusy, isPlaybackActive)}</div>
     </div>` : '';
   const focusedControlId = container.contains(document.activeElement) ? (document.activeElement as HTMLElement | null)?.id : undefined;
   const focusedSelectionStart = document.activeElement instanceof HTMLTextAreaElement || document.activeElement instanceof HTMLInputElement ? document.activeElement.selectionStart : null;
   const focusedSelectionEnd = document.activeElement instanceof HTMLTextAreaElement || document.activeElement instanceof HTMLInputElement ? document.activeElement.selectionEnd : null;
   clearShadowingScrollRails(container);
   container.innerHTML = `
-    <div class="shadowing-page shadowing-main-card">
+    <div class="shadowing-page shadowing-main-card sc-ui sc-shadowing">
       <div class="page-heading shadowing-main-header">
         <div class="page-heading-title">
           <h1 class="card-title shadowing-page-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v3m-4 0h8"/></svg>Shadowing Trainer</h1>
@@ -617,24 +621,28 @@ export function renderShadowingView(
         ${state.languageCode === 'en' ? `<button type="button" class="pill-btn ${state.difficulty === 'ielts' ? 'active' : ''}" data-diff="ielts" aria-pressed="${state.difficulty === 'ielts'}" ${isRec || isStopping ? 'disabled' : ''}>IELTS</button>` : ''}
       </div>
 
+      ${state.languageCode !== 'en' ? '<p class="sh-difficulty-note">IELTS difficulty is available for English only.</p>' : ''}
       <div class="sh-sentence-set-controls">
+        ${state.navigationNotice ? `<div class="status-box notice sh-end-notice" role="status" aria-live="polite">${escapeHtml(state.navigationNotice)}</div>` : ''}
         <div class="form-field sh-topic-field">
-          <label class="form-label" for="sh-topic-input">Optional topic</label>
+          <label class="form-label" for="sh-topic-input">Topic (optional)</label>
           <input type="text" class="form-input sh-topic-input" id="sh-topic-input" maxlength="100" placeholder="Leave blank for a mix of topics." value="${escapeHtml(state.topicInput)}" />
         </div>
+        <div class="sc-set-actions">
         <div class="btn-row sh-generate-actions">
           <button type="button" class="btn ${hasLanguageSentenceSet ? 'btn-secondary' : 'btn-primary'}" id="sh-generate-ai-btn" ${state.isGeneratingAi || isRec || isStopping ? 'disabled' : ''} aria-busy="${state.isGeneratingAi}">
-            ${state.isGeneratingAi ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span>Generating sentence set…</span>' : 'Get new sentence set'}
+            ${state.isGeneratingAi ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span>Generating sentence set…</span>' : `${stitchIcon('sparkle')}<span>New set</span>`}
           </button>
           <button type="button" class="btn btn-secondary sh-translation-toggle ${state.autoTranslateSentenceSets ? 'is-on' : 'is-off'}" id="sh-auto-translate-toggle" aria-label="Translate new sentence sets automatically" title="Translate new sentence sets automatically" aria-pressed="${state.autoTranslateSentenceSets}" ${isRec || isStopping || state.isGeneratingAi ? 'disabled' : ''}><svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h9M7.5 3.5V6"/><path d="M5.2 6c.5 2.9 2.2 5 5 6.3"/><path d="M10 6c-.6 3-2.4 5.3-5.6 6.7"/><path d="m12.2 20.5 3.8-9 3.8 9"/><path d="M13.6 17.5h4.8"/></svg></button>
         </div>
         <div class="sh-history-controls" aria-label="Sentence set history">
           <span class="sh-history-caption">From history</span>
-          <span id="sh-history-position" class="card-subtitle sh-history-position">Set ${activeSet ? activeHistory.sets.findIndex(set => set.id === activeSet.id) + 1 : 0} of ${activeHistory.sets.length}</span>
+          <span id="sh-history-position" class="card-subtitle sh-history-position"><span class="sc-sr">Set </span><span>${activeSet ? activeHistory.sets.findIndex(set => set.id === activeSet.id) + 1 : 0}</span><span class="sc-sr"> of </span><span>${activeHistory.sets.length}</span></span>
           <div class="sh-history-arrows">
             <button type="button" class="btn btn-secondary sh-history-arrow" id="sh-history-prev-btn" aria-label="Older sentence set" title="Older sentence set" ${isRec || isStopping ? 'disabled' : ''} ${!activeSet || activeHistory.sets.findIndex(set => set.id === activeSet.id) <= 0 ? 'disabled' : ''}>←</button>
             <button type="button" class="btn btn-secondary sh-history-arrow" id="sh-history-next-btn" aria-label="Newer sentence set" title="Newer sentence set" ${isRec || isStopping ? 'disabled' : ''}  >→</button>
           </div>
+        </div>
         </div>
         
         ${state.aiGenerationError ? `<div class="status-box fail ai-generation-error" id="sh-ai-generation-error" role="alert"><p>Could not generate a new sentence set. Check your connection and Question &amp; Sentence Generator API settings, then try again.</p><details><summary>Technical details</summary><p>${escapeHtml(state.aiGenerationError)}</p></details></div>` : ''}
@@ -650,6 +658,7 @@ export function renderShadowingView(
       </details>` : ''}
 
 
+      <section class="sc-exercise-card" aria-labelledby="sh-exercise-title">
       <div class="sh-sentence-set-heading section-heading sh-exercise-heading"><h2 id="sh-exercise-title">Exercise</h2></div>
       <p class="card-subtitle sh-ai-sentence-count shadowing-topic-label">${state.customDrillText ? 'Weak-word drill' : `<span class="sh-topic-caption" dir="auto">Topic: ${escapeHtml(sentence?.topic ?? 'Offline practice')}</span><span class="sh-sentence-count">${hasLanguageSentenceSet ? `Sentence ${state.index + 1} of ${activeSet?.sentences.length ?? 0}` : 'No sentence set yet'}</span>`}</p>
       <div class="sentence-box" id="sh-target-text">${escapeHtml(targetText)}</div>
@@ -680,7 +689,7 @@ export function renderShadowingView(
   </svg>
 </button>
         <button type="button" class="btn btn-secondary sh-player-icon-btn sh-slow-btn model-play-btn ${state.activeModelPlayback === 'slow' ? 'is-playing' : ''}" id="sh-play-slow-btn" ${hasSentence && (!state.activeModelPlayback || state.activeModelPlayback === 'slow') && !isCaptureBusy && (!isPlaybackActive || state.audioActivity === 'playingModel(slow)') ? '' : 'disabled'} aria-label="Slow playback at 0.72 speed" title="Slow playback (0.72×)" aria-busy="${state.activeModelPlayback === 'slow'}">
-          ${state.activeModelPlayback === 'slow' ? '<span class="model-play-spinner" aria-hidden="true"></span>' : '<span aria-hidden="true">0.72×</span>'}
+          ${state.activeModelPlayback === 'slow' ? '<span class="model-play-spinner" aria-hidden="true"></span>' : stitchIcon('turtle')}
         </button>
       </div>
       ${!isAutoPlayNoticeDismissed() ? "<p class='sh-autoplay-notice' id='sh-autoplay-notice' role='note'>When Auto-play is on, the next sentence plays automatically as soon as you move to it. Tap the Auto-play button to dismiss this tip.</p>" : ''}
@@ -688,7 +697,7 @@ export function renderShadowingView(
 
       <div class="btn-row sh-record-controls">
         <button type="button" class="btn btn-record sh-record-action ${isRec ? 'is-recording' : ''} ${isStopping ? 'is-stopping' : ''}" id="sh-record-btn" ${hasSentence && !isStopping && !isPlaybackActive ? '' : 'disabled'} aria-label="${isStopping ? 'Finishing recording' : isRec ? 'Stop recording and score repetition' : 'Start recording repetition'}" aria-pressed="${isRec ? 'true' : 'false'}">
-          ${isStopping ? 'Wait…' : isRec ? '<span class="recording-led" aria-hidden="true"></span> Stop &amp; Score <span class="recording-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>' : 'Record Repetition'}
+          ${isStopping ? 'Wait…' : isRec ? '<span class="recording-led" aria-hidden="true"></span> Stop &amp; Score <span class="recording-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>' : `${stitchIcon('mic')} Record Repetition`}
         </button>
         <button type="button" class="sh-record-action" id="sh-stop-score-btn" hidden aria-hidden="true" tabindex="-1" aria-label="Finish recording and score repetition"></button>
       </div>
@@ -699,7 +708,7 @@ export function renderShadowingView(
           ? `<div class="status-box fail" id="sh-empty-error" role="alert">${escapeHtml(
               state.emptyAttemptError
             )}</div>`
-          : `${state.navigationNotice ? '<div class="status-box notice" role="status" aria-live="polite">' + escapeHtml(state.navigationNotice) + '</div>' : '<div class="status-box info" id="sh-status-msg" role="status" aria-live="polite">' + escapeHtml(state.statusMessage) + '</div>'}`
+          : `<div class="status-box info" id="sh-status-msg" role="status" aria-live="polite">${escapeHtml(state.statusMessage)}</div>`
       }
 
       ${resultStripHtml}
@@ -724,12 +733,13 @@ export function renderShadowingView(
         </div>
       </details>
     </section>
+    </section>
     </div>
 
-    <section class="card sh-translation-card" id="sh-translation-card">
+    <section class="card sh-translation-card sc-ui sc-shadowing" id="sh-translation-card">
       <div class="card-header">
         <div>
-          <h2 class="card-title">Translation &amp; Grammar</h2>
+          <h2 class="card-title">${stitchIcon('translate')}<span>Translation &amp; Grammar</span></h2>
           <p class="card-subtitle">Edit the sentence or enter a single word, then translate or explore its grammar.</p>
         </div>
       </div>
@@ -751,6 +761,7 @@ export function renderShadowingView(
       <div class="sh-grammar-chat" id="sh-grammar-chat"><div class="sh-grammar-chat-heading"><strong>Ask a follow-up</strong><span>Continue the conversation about this explanation</span></div><div class="sh-scroll-field sh-grammar-chat-scroll-field"><div class="sh-grammar-chat-messages sh-scroll-body" id="sh-grammar-chat-messages" role="log" aria-live="polite" aria-relevant="additions">${state.grammarChatMessages.map(message => `<div class="sh-grammar-chat-message ${message.role}" dir="auto">${escapeHtml(message.content)}</div>`).join('')}${state.grammarChatBusy ? '<div class="sh-grammar-chat-thinking" role="status" aria-label="AI is responding"><span></span><span></span><span></span></div>' : ''}${state.grammarChatError ? `<div class="status-box fail" role="alert">${escapeHtml(state.grammarChatError)}</div>` : ''}</div><div class="sh-scroll-rail"><button type="button" class="sh-scroll-arrow is-up" id="sh-grammar-chat-scroll-up" aria-label="Scroll follow-up messages up" title="Scroll up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button><div class="sh-scroll-track" id="sh-grammar-chat-scroll-track" role="scrollbar" aria-label="Follow-up messages scroll position" aria-controls="sh-grammar-chat-messages" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div class="sh-scroll-thumb"></div></div><button type="button" class="sh-scroll-arrow is-down" id="sh-grammar-chat-scroll-down" aria-label="Scroll follow-up messages down" title="Scroll down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg></button></div></div><div class="sh-grammar-chat-compose"><textarea class="form-input" id="sh-grammar-chat-input" aria-label="Ask a follow-up question" rows="1" maxlength="500" placeholder="Ask a follow-up question…" ${state.grammarChatBusy ? 'disabled' : ''}>${escapeHtml(state.grammarChatDraft)}</textarea><button type="button" class="sh-grammar-chat-send" id="sh-grammar-chat-send" aria-label="Send message" title="Send message" ${state.grammarChatBusy || !state.grammarChatDraft.trim() ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div></div>` : ''}
       ${state.translationStatus ? `<div class="status-box ${state.translationStatusType}" id="sh-translation-status" role="status" aria-live="polite">${escapeHtml(state.translationStatus)}</div>` : ''}
     </section>
+      <div class="sc-troubleshoot sc-ui sc-shadowing">
       <details class="offline-quality-notice sh-api-capability-notice" id="sh-api-capability-notice" aria-label="Speech API capability notice" ${state.forceSpeechApiNotice ? '' : 'hidden'} ${state.forceSpeechApiNotice ? 'open' : ''}>
         <summary><strong>Speech API compatibility &amp; troubleshooting</strong></summary>
         <strong>Important: speech APIs have separate capabilities</strong>
@@ -758,7 +769,8 @@ export function renderShadowingView(
         <p>For custom OpenAI-compatible APIs, enter the exact model name supported by your gateway. The suggested model list is only a convenience, not a restriction. Your gateway must expose the matching <code>/audio/speech</code> or <code>/audio/transcriptions</code> endpoint.</p>
         <div class="btn-row"><button type="button" class="btn btn-primary" id="sh-api-open-settings-btn">Open API Settings</button><button type="button" class="btn btn-secondary sh-api-notice-dismiss" id="sh-api-notice-dismiss-btn">I understand</button></div>
       </details>
-      <button type="button" class="btn btn-secondary sh-api-notice-toggle" id="sh-api-notice-toggle-btn" aria-controls="sh-api-capability-notice">ⓘ Troubleshooting</button>
+      <button type="button" class="btn btn-secondary sh-api-notice-toggle" id="sh-api-notice-toggle-btn" aria-controls="sh-api-capability-notice">${stitchIcon('info')}<span>Troubleshooting</span>${stitchIcon('chevronDown', 'sc-chevron')}</button>
+      </div>
   `;
 
   const grammarChatScrollOnRender = container.querySelector<HTMLElement>('#sh-grammar-chat-messages');
@@ -805,6 +817,9 @@ export function renderShadowingView(
     shadowingTranslationFailures.delete(`${activeSet.id}:${sentence.id}:${state.translationTargetLanguage}`);
     state.autoTranslationError = null;
     renderShadowingView(container, summary);
+  });
+  container.querySelector<HTMLDetailsElement>('#sh-score-card')?.addEventListener('toggle', event => {
+    state.reportDetailsOpen = (event.currentTarget as HTMLDetailsElement).open;
   });
   if (focusedControlId) {
     const focusedControl = Array.from(container.querySelectorAll<HTMLElement>('[id]')).find(element => element.id === focusedControlId);
