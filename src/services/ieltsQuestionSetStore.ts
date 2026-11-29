@@ -174,8 +174,8 @@ export function restorePreviousIeltsQuestionSets(): StoredIeltsQuestionSet[] | n
 export function addIeltsQuestionSets(
   incoming: Array<{ plan: IeltsTestSessionPlan; providerName?: string; modelName?: string }>
 ): StoredIeltsQuestionSet[] {
-  const existing = readRawSets();
   const generations = getIeltsQuestionGenerations();
+  const existing = readRawSets();
   const latest = generations[generations.length - 1];
   const generationNumber = latest ? latest.number + (latest.sets.length >= SETS_PER_GENERATION ? 1 : 0) : 1;
   const generationId = latest && latest.sets.length < SETS_PER_GENERATION ? latest.id : makeGenerationId(generationNumber);
@@ -265,15 +265,16 @@ export function importIeltsQuestionSetSnapshot(snapshot: unknown): void {
   const oldPrevious = localStorage.getItem(PREVIOUS_GENERATIONS_KEY);
   const oldSelected = localStorage.getItem(SELECTED_GENERATION_KEY);
   try {
-    const migratedPrevious = (raw.previousGenerations ?? []).flatMap((generation, index) => {
+    const legacyPrevious = Array.isArray(raw.previousGenerations) ? raw.previousGenerations : [];
+    const migratedPrevious = legacyPrevious.flatMap((generation, index) => {
       const number = index + 1;
       const id = makeGenerationId(number);
       return (generation as StoredIeltsQuestionSet[]).map(set => ({ ...set, generationId: id, generationNumber: number, partStatus: defaultPartStatus(set) }));
     });
     const imported = (raw.sets as StoredIeltsQuestionSet[]).map(set => ({
       ...set,
-      generationId: set.generationId || (migratedPrevious.length ? makeGenerationId(Math.max(1, raw.previousGenerations!.length as number + 1)) : 'ielts-generation-1'),
-      generationNumber: set.generationNumber || (migratedPrevious.length ? (raw.previousGenerations!.length as number) + 1 : 1),
+      generationId: set.generationId || (migratedPrevious.length ? makeGenerationId(Math.max(1, legacyPrevious.length + 1)) : 'ielts-generation-1'),
+      generationNumber: set.generationNumber || (migratedPrevious.length ? legacyPrevious.length + 1 : 1),
       partStatus: defaultPartStatus(set)
     }));
     const all = [...migratedPrevious, ...imported];
