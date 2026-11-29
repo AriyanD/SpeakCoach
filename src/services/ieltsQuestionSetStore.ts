@@ -279,7 +279,7 @@ export function importIeltsQuestionSetSnapshot(snapshot: unknown): void {
     const imported = (raw.sets as StoredIeltsQuestionSet[]).map(set => ({
       ...set,
       generationId: set.generationId || (migratedPrevious.length ? currentGenerationId : 'ielts-generation-1'),
-      generationNumber: set.generationNumber || (migratedPrevious.length ? legacyPrevious.length + 1 : 1),
+      generationNumber: set.generationNumber || (migratedPrevious.length ? currentGenerationNumber : 1),
       partStatus: defaultPartStatus(set)
     }));
     const all = [...migratedPrevious, ...imported];
