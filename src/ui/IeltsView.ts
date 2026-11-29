@@ -416,7 +416,7 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
           button.setAttribute('aria-busy', 'true');
           button.innerHTML = '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>Preparing five sets…</span><small class="ielts-loading-hint">0 of 5 ready</small></span>';
         }
-        if (notice) { notice.hidden = false; notice.textContent = 'Preparing five new AI question sets (0 of 5 ready). Each completed set is saved immediately; your existing unfinished sets remain available until the new batch is complete.'; notice.classList.remove('error', 'is-visible'); }
+        if (notice) { notice.hidden = false; notice.textContent = 'Preparing five new AI question sets. Each completed set is saved immediately; your existing unfinished sets remain available until the new batch is complete.'; notice.classList.remove('error', 'is-visible'); }
         try {
           const requestedTopic = requestedTopicInput.trim();
           const added = await generateIeltsQuestionSets(5, {
@@ -665,7 +665,6 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
               ? `<div class="ielts-speaking-guidance-wrap"><p class="ielts-speaking-guidance">${speakingGuidance}</p><div class="ielts-final-countdown" role="timer" aria-live="off" hidden>${Math.max(0, state.talkSecondsRemaining)}</div></div>`
               : `<div class="ielts-timer-clock recording">${formatTime(state.talkSecondsRemaining)}</div>`}
           </div>
-          ${examinerVoiceNoticeHtml}
           ${isPart2 && state.candidateNotes ? `
             <div class="ielts-candidate-notes">
               <strong>Your Notes:</strong>
