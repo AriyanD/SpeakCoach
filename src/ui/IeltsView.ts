@@ -225,7 +225,6 @@ export function renderIeltsView(
             <div class="page-heading-title">
               <h1 class="card-title">IELTS Speaking</h1>
             </div>
-            ${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }])}
           </div>
 
           <div id="ielts-eval-warning-banner" class="ielts-evaluator-chip" style="display:${evaluatorWarningText ? 'flex' : 'none'};">
@@ -256,6 +255,7 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
               <h2 class="card-title" id="ielts-sets-title">${stitchIcon('sparkle')}<span>Your question sets</span></h2>
               <p class="card-subtitle">${sets.length} available · ${allSets.filter((set) => set.status === 'completed').length} completed in history</p>
             </div>
+            ${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }])}
           </div>
           <div class="form-field ielts-topic-field">
             <label for="ielts-topic-input" class="form-label">Optional topic for Parts 2 &amp; 3</label>
@@ -264,7 +264,7 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
               <button type="button" class="btn btn-secondary" id="ielts-random-topic-btn">Random topic</button>
             </div>
             <div class="ielts-topic-generate-action">
-              <button type="button" class="btn btn-primary ielts-refresh-btn" id="ielts-refresh-sets-btn" ${isRegeneratingQuestions ? 'disabled aria-busy="true"' : 'aria-busy="false"'}>${isRegeneratingQuestions ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>Preparing five sets…</span><small class="ielts-loading-hint">0 of 5 ready</small></span>' : 'Get new question sets'}</button>
+              <button type="button" class="btn btn-primary ielts-refresh-btn" id="ielts-refresh-sets-btn" ${isRegeneratingQuestions ? 'disabled aria-busy="true"' : 'aria-busy="false"'}>${isRegeneratingQuestions ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>0 of 5 ready</span></span>' : 'Get new question sets'}</button>
             </div>
             <div class="ielts-library-actions">
               <button type="button" class="btn btn-secondary" id="ielts-restore-sets-btn" ${getPreviousIeltsQuestionSetGenerationCount() === 0 || isRegeneratingQuestions ? 'disabled' : ''}>Restore previous sets</button>
@@ -415,7 +415,7 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
         if (button) {
           button.disabled = true;
           button.setAttribute('aria-busy', 'true');
-          button.innerHTML = '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>Preparing five sets…</span><small class="ielts-loading-hint">0 of 5 ready</small></span>';
+          button.innerHTML = '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>0 of 5 ready</span></span>';
         }
         if (notice) { notice.hidden = false; notice.textContent = 'Preparing five new AI question sets. Each completed set is saved immediately; your existing unfinished sets remain available until the new batch is complete.'; notice.classList.remove('error', 'is-visible'); }
         try {
@@ -684,7 +684,7 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
         </div>
         <div class="sc-session-footer">
           ${primaryActionHtml}
-          <button type="button" class="btn btn-secondary ielts-skip-active-question sc-skip-action" id="ielts-skip-active-question-btn"><span>Skip question</span>${stitchIcon('skipNext')}</button>
+          ${state.status === 'recording' ? `<button type="button" class="btn btn-secondary ielts-skip-active-question sc-skip-action" id="ielts-skip-active-question-btn"><span>Skip question</span>${stitchIcon('skipNext')}</button>` : ''}
         </div>
       `;
     }
