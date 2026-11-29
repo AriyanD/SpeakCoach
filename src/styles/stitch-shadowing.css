@@ -532,7 +532,7 @@
 
 /* Player glyphs: solid like the reference (Material play_arrow / skip_*) instead of 2px outlines */
 .sc-ui.sc-shadowing svg.sh-player-symbol { width: 24px; height: 24px; fill: currentColor; stroke: currentColor; stroke-width: 1.6; }
-.sc-ui.sc-shadowing .sh-play-main-btn svg.sh-inline-icon { width: 24px; height: 24px; fill: currentColor; stroke: none; }
+.sc-ui.sc-shadowing .sh-play-main-btn svg.sh-inline-icon { width: 26px; height: 26px; fill: color-mix(in srgb, var(--sc-elevated) 78%, var(--sc-accent)); color: color-mix(in srgb, var(--sc-elevated) 78%, var(--sc-accent)); stroke: none; }
 
 /* Word tiles: no "OK" badge on fine words (reference shows badges only for too fast / too slow) */
 .sc-ui.sc-shadowing .word-chip .speed-tag.OK { display: none; }
