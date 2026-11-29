@@ -1641,7 +1641,7 @@ export async function renderSettingsView(
   ): Promise<void> => {
     const warning = kind === 'ai-settings'
       ? 'Import AI provider settings AND API keys? This will replace the current provider settings and keys with the values in the backup. Only import a file you trust. All providers must pass test again.'
-      : 'Import test data? Existing IELTS history, generated question sets, undo history and practice tracking data will be replaced by the backup.';
+      : 'Import test data? Existing IELTS history, generated question-set generations and practice tracking data will be replaced by the backup.';
     const confirmed = await confirmInApp({
       title: kind === 'ai-settings' ? 'Replace AI settings and keys?' : 'Replace practice data?',
       message: warning,
