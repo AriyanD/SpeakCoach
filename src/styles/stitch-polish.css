@@ -42,6 +42,7 @@ html .stitch-scope .settings-test-attention { animation: settings-test-attention
 }
 /* The divider above replaces the old left border of the "next" arrow (avoids a double line). */
 .sc-ui.sc-shadowing #sh-history-next-btn { border-left: 0; }
+.sc-ui.sc-shadowing .sh-history-position { position:relative; z-index:1; background:var(--sc-elevated); }
 
 /* 2. Player row: bigger turtle, slightly smaller play / stop glyph (button sizes unchanged). */
 .sc-ui.sc-shadowing .sh-play-main-btn svg.sh-inline-icon { width: 20px; height: 20px; }
