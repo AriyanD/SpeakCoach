@@ -11,6 +11,7 @@ on:
       - fix/settings-stitch-width
       - setting+questiongeneration
       - jadid
+      - jadid-backup-5
     tags:
       - 'v*'
   pull_request:

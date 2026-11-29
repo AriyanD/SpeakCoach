@@ -205,7 +205,9 @@ describe('IeltsView UI Component (Question Set Library)', () => {
 
     expect(container.querySelectorAll('.ielts-set-row')).toHaveLength(2);
     expect(container.textContent).toContain('2/5 question sets');
-    expect(container.textContent).toContain('Completed fixture — must stay in history');
+    const completedRow = Array.from(container.querySelectorAll<HTMLElement>('.ielts-set-row')).find(row => row.querySelector('.ielts-set-status.completed'));
+    expect(completedRow).not.toBeNull();
+    expect(completedRow?.querySelector('.ielts-set-title')?.textContent).toBe(completedPlan.part1Topics[0]);
     expect(container.textContent).toContain('Fully completed');
 
     cleanup();
