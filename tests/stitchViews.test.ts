@@ -54,7 +54,7 @@ describe('Stitch stylesheets stay scoped to the IELTS and Shadowing views', () =
   const files = readdirSync(dir).filter((name) => /^stitch-.*\.css$/.test(name));
 
   it('ships the three view stylesheets alongside the preserved Settings stylesheet', () => {
-    expect(files.sort()).toEqual(['stitch-ielts.css', 'stitch-settings.css', 'stitch-shadowing.css', 'stitch-ui.css']);
+    expect(files.sort()).toEqual(['stitch-ielts.css', 'stitch-polish.css', 'stitch-settings.css', 'stitch-shadowing.css', 'stitch-ui.css']);
   });
 
   it.each(files)('%s only styles scoped selectors, with no external URLs', (name) => {
