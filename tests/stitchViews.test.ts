@@ -61,7 +61,7 @@ describe('Stitch stylesheets stay scoped to the IELTS and Shadowing views', () =
     const css = readFileSync(join(dir, name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     expect(css).not.toMatch(/url\(\s*['"]?https?:\/\//i);
     expect(css).not.toMatch(/@import/);
-    const allowed = /^(\.sc-ui\b|#sh-translation-card\.sc-ui\b|\.card\.ielts-saving-state\b|html \.stitch-scope\b)/;
+    const allowed = /^(\.sc-ui\b|#sh-translation-card\.sc-ui\b|\.card\.ielts-saving-state\b|html(?:\[[^\]]+\])*\s+\.stitch-scope\b)/;
     const keyframeStep = /^(from|to|[\d.]+%)(\s*,\s*(from|to|[\d.]+%))*$/;
     for (const match of css.matchAll(/([^{}]+)\{/g)) {
       const prelude = match[1].trim();
