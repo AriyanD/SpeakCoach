@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { generateIeltsSessionPlan } from './fixtures/legacyIeltsQuestionBank';
 import {
+  ensureOfflineIeltsStarterSets,
   getIeltsQuestionSets,
   getIeltsQuestionGenerations,
   getSelectedIeltsQuestionGeneration,
@@ -42,6 +43,7 @@ describe('IELTS question-set generations', () => {
 
   it('seeds five complete offline starter sets only on a fresh install', () => {
     localStorage.removeItem('speakcoach_ielts_question_sets_v1');
+    ensureOfflineIeltsStarterSets();
     const first = getIeltsQuestionSets();
     expect(first).toHaveLength(5);
     expect(getIeltsQuestionGenerations()).toHaveLength(1);

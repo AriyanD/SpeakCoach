@@ -16,7 +16,7 @@ import type { GlobalTierSummary } from '../services/tierManager';
 import { stopAllTts } from '../services/ttsService';
 import { generateIeltsQuestionSets } from '../services/ieltsQuestionGenerator';
 import { compareIeltsAttempts } from '../services/ieltsLlmEvaluator';
-import { getIeltsQuestionSets, getIeltsQuestionGenerations, getSelectedIeltsQuestionGeneration, selectIeltsQuestionGeneration, markIeltsQuestionSetPartCompleted } from '../services/ieltsQuestionSetStore';
+import { ensureOfflineIeltsStarterSets, getIeltsQuestionSets, getIeltsQuestionGenerations, getSelectedIeltsQuestionGeneration, selectIeltsQuestionGeneration, markIeltsQuestionSetPartCompleted } from '../services/ieltsQuestionSetStore';
 import { confirmInApp } from './confirmDialog';
 import { stitchIcon } from './shared/stitchIcons';
 import { bindApiHealthLamps, renderApiHealthLamp } from './shared/apiHealthLamp';
@@ -205,6 +205,7 @@ export function renderIeltsView(
     }
 
     if (state.status === 'idle') {
+      ensureOfflineIeltsStarterSets();
       const generations = getIeltsQuestionGenerations();
       const allSets = getIeltsQuestionSets();
       const selectedGeneration = getSelectedIeltsQuestionGeneration();
@@ -245,6 +246,7 @@ export function renderIeltsView(
             <div class="ielts-guidance-content">
               ${summary.slots.llm_evaluator.tier === 3 || evaluatorWarningText ? `<section><h3>AI evaluation</h3><p id="ielts-eval-warning-text">${escapeHtml(evaluatorWarningText || 'An AI API is required for IELTS evaluation. Your answers are saved if evaluation cannot be completed. Reconnect your evaluator and retry from Test History.')}</p><button type="button" class="btn btn-secondary" id="ielts-open-settings-btn">Review Settings</button></section>` : ''}
               ${summary.slots.ielts_stt.tier === 3 ? `<section><h3>Speech recognition accuracy</h3><p>Answers are currently transcribed with the device's system speech recognizer. Depending on your Android speech service and device settings, it may use online services. Accuracy can vary, especially with accents or background noise; a tested AI speech-to-text provider may offer more consistent results.</p></section>` : ''}
+              <div class="btn-row ielts-guidance-actions"><button type="button" class="btn btn-secondary" id="ielts-guidance-move-bottom-btn">Move to bottom</button></div>
             </div>
           </details>
 
@@ -346,6 +348,11 @@ export function renderIeltsView(
 
       container.querySelector<HTMLButtonElement>('#ielts-open-settings-btn')?.addEventListener('click', () => callbacks.onOpenSettings?.());
       container.querySelector<HTMLButtonElement>('#ielts-empty-settings-btn')?.addEventListener('click', () => callbacks.onOpenSettings?.());
+      container.querySelector<HTMLButtonElement>('#ielts-guidance-move-bottom-btn')?.addEventListener('click', () => {
+        const panel = container.querySelector<HTMLDetailsElement>('#ielts-guidance-panel');
+        const page = container.querySelector<HTMLElement>('.ielts-library-page');
+        if (panel && page) { panel.open = false; page.append(panel); }
+      });
 
       const modeSelect = container.querySelector<HTMLSelectElement>('#ielts-set-mode');
       const modeButtons = Array.from(container.querySelectorAll<HTMLButtonElement>('[data-mode-choice]'));

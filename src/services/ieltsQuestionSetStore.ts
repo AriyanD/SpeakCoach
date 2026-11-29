@@ -29,7 +29,7 @@ const RECOVERY_PREFIX = 'speakcoach.ielts_question_recovery.v1.';
 const recoveryNotices: string[] = [];
 
 export function getIeltsQuestionStoreRecoveryNotices(): string[] { return [...recoveryNotices]; }
-function ensureOfflineStarterSets(): void {
+export function ensureOfflineIeltsStarterSets(): void {
   if (localStorage.getItem(STORAGE_KEY) !== null || localStorage.getItem(PREVIOUS_GENERATIONS_KEY) !== null) return;
   const generationId = 'ielts-offline-starter-generation-1';
   const createdAt = Date.now();
@@ -111,7 +111,6 @@ function makeGenerationId(number: number): string { return `ielts-generation-${n
 
 /** Migrate the former current + undo-stack layout into a single ordered 15-generation library. */
 export function getIeltsQuestionGenerations(): IeltsQuestionGeneration[] {
-  ensureOfflineStarterSets();
   let sets = readRawSets();
   const previous = readPreviousGenerations();
   const hasLegacySets = sets.some(set => !set.generationId);
@@ -153,7 +152,7 @@ export function getIeltsQuestionGenerations(): IeltsQuestionGeneration[] {
   }
   return generations;
 }
-export function getIeltsQuestionSets(): StoredIeltsQuestionSet[] { ensureOfflineStarterSets(); return readRawSets(); }
+export function getIeltsQuestionSets(): StoredIeltsQuestionSet[] { return readRawSets(); }
 export function getCurrentIeltsQuestionGeneration(): IeltsQuestionGeneration | null {
   const generations = getIeltsQuestionGenerations();
   return generations[generations.length - 1] ?? null;

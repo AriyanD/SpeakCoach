@@ -35,7 +35,9 @@ function seedQuestionSet(): void {
     title: plan.part1Questions[0]?.question || 'IELTS Speaking Set',
     plan,
     status: 'new',
-    createdAt: Date.now()
+    createdAt: Date.now(),
+    generationId: 'fixture-generation',
+    generationNumber: 1
   }]));
 }
 
@@ -114,11 +116,16 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     expect(container.querySelector('.page-heading h1')?.textContent).toBe('IELTS Speaking');
     expect(container.querySelector('[aria-label="Built-in question quality notice"]')).toBeNull();
     const evaluationNotice = container.querySelector('[aria-label="Offline evaluation quality notice"]');
-    const transcriptionNotice = container.querySelector<HTMLDetailsElement>('[aria-label="Offline transcription accuracy notice"]');
+    const guidancePanel = container.querySelector<HTMLDetailsElement>('#ielts-guidance-panel');
     expect(evaluationNotice).toBeNull();
-    expect(transcriptionNotice).not.toBeNull();
-    expect(transcriptionNotice?.open).toBe(false);
-    expect(container.querySelectorAll('.offline-quality-learn-more')).toHaveLength(1);
+    expect(guidancePanel).not.toBeNull();
+    expect(guidancePanel?.open).toBe(false);
+    expect(guidancePanel?.textContent).toContain('Speech recognition accuracy');
+    const moveToBottom = guidancePanel?.querySelector<HTMLButtonElement>('#ielts-guidance-move-bottom-btn');
+    expect(moveToBottom).not.toBeNull();
+    moveToBottom?.click();
+    expect(guidancePanel?.open).toBe(false);
+    expect(guidancePanel?.parentElement?.lastElementChild).toBe(guidancePanel);
     expect(container.textContent).toContain('An AI API is required for IELTS evaluation');
     expect(container.textContent).not.toContain('A calm space to practise with your saved speaking sets');
     expect(container.querySelectorAll('.ielts-set-row')).toHaveLength(1);
@@ -185,7 +192,9 @@ describe('IeltsView UI Component (Question Set Library)', () => {
         title: 'Completed fixture — must stay in history',
         plan: completedPlan,
         status: 'completed',
-        createdAt: Date.now()
+        createdAt: Date.now(),
+        generationId: 'fixture-generation',
+        generationNumber: 1
       }
     ]));
 
@@ -407,13 +416,13 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     // Wait for the async pre-test check to finish (default slot has no key stored, so it will fail)
     await new Promise((resolve) => setTimeout(resolve, 80));
 
-    const warningBanner = container.querySelector<HTMLElement>('#ielts-eval-warning-banner');
+    const warningBanner = container.querySelector<HTMLElement>('#ielts-eval-warning-text');
     expect(warningBanner).not.toBeNull();
     expect(warningBanner?.style.display).not.toBe('none');
     expect(container.innerHTML.toLowerCase()).toContain('evaluator connection warning');
     expect(container.innerHTML).toContain('API key is empty');
-    expect(warningBanner?.classList.contains('ielts-evaluator-chip')).toBe(true);
-    expect(warningBanner?.classList.contains('status-box')).toBe(false);
+    expect(warningBanner?.textContent).toContain('Evaluator pre-test warning');
+    expect(container.querySelector('#ielts-guidance-panel')).not.toBeNull();
     container.querySelector<HTMLButtonElement>('#ielts-open-settings-btn')?.click();
     expect(onOpenSettings).toHaveBeenCalled();
 

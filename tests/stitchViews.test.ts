@@ -184,7 +184,7 @@ describe('Shadowing Trainer after the Stitch redesign', () => {
     expect(root.querySelector('.sh-difficulty-note')).toBeNull();
     expect(root.querySelector<HTMLTextAreaElement>('#sh-translation-input')).not.toBeNull();
     expect(root.querySelector('#sh-auto-translate-toggle')).not.toBeNull();
-    expect(root.querySelector('.sc-troubleshoot #sh-api-notice-toggle-btn')).not.toBeNull();
+    expect(root.querySelector('.sh-guidance-panel')).not.toBeNull();
     root.remove();
   });
 
