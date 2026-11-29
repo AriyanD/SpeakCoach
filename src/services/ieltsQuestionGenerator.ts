@@ -21,7 +21,7 @@ import { markQuestionsSeen, markLlmTopicsSeen, markLlmQuestionsSeen, markLlmTitl
 import { CUE_CARD_SEEDS, IELTS_PART1_FORMS, IELTS_PART3_FORMS, takePersistedIeltsDeck } from './ieltsGenerationQuality';
 import { sharedTextSimilarity, lemmatizedTokenJaccard, lemmaToken } from './generationVariety';
 import type { IeltsTestMode } from './ieltsSessionEngine';
-import { addIeltsQuestionSets, getIeltsQuestionSets, replaceUncompletedIeltsQuestionSets, type StoredIeltsQuestionSet } from './ieltsQuestionSetStore';
+import { addIeltsQuestionSets, getIeltsQuestionSets, getCurrentIeltsQuestionGeneration, type StoredIeltsQuestionSet } from './ieltsQuestionSetStore';
 
 export class LlmQuestionGenerationError extends Error {
   constructor(
@@ -669,17 +669,20 @@ export async function generateIeltsPlanWithTierFallback(options?: {
 
 /**
  * Generate AI-only IELTS sets with two workers in the normal case.
- * Persist each valid set immediately; replace the previous pending batch only when all sets are ready.
+ * Persist each valid set immediately. A later click resumes an incomplete five-set generation.
  */
 export async function generateIeltsQuestionSets(
   count = 5,
   options?: { transport?: (opts: any) => Promise<any>; requestedTopic?: string; onProgress?: (progress: { completed: number; total: number }) => void }
 ): Promise<StoredIeltsQuestionSet[]> {
-  const target = Math.max(1, Math.min(5, Math.floor(count)));
+  const requestedCount = Math.max(1, Math.min(5, Math.floor(count)));
+  const currentGeneration = getCurrentIeltsQuestionGeneration();
+  const alreadySaved = currentGeneration && currentGeneration.sets.length < 5 ? currentGeneration.sets.length : 0;
+  const target = Math.min(requestedCount, Math.max(1, 5 - alreadySaved));
   const baseMemory = getCompactLlmGenerationMemory();
   const maxAttempts = target + 5;
   const generated: Array<{ plan: IeltsTestSessionPlan; providerName?: string; modelName?: string } | undefined> = new Array(target);
-  const previousPending = getIeltsQuestionSets().filter(set => set.status === 'new');
+  try { options?.onProgress?.({ completed: alreadySaved, total: 5 }); } catch { /* Ignore progress callback errors. */ }
   let attempts = 0;
   let nextIndex = 0;
   let fatalError: unknown;
@@ -741,7 +744,7 @@ export async function generateIeltsQuestionSets(
           commitGeneratedPlansMemory([result.plan]);
           completedThisSet = true;
           if (result.fallbackUsed) reducedConcurrency = true;
-          try { options?.onProgress?.({ completed: generated.filter(Boolean).length, total: target }); } catch { /* Ignore progress callback errors. */ }
+          try { options?.onProgress?.({ completed: alreadySaved + generated.filter(Boolean).length, total: 5 }); } catch { /* Ignore progress callback errors. */ }
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : String(error);
           if (/HTTP\s*(?:429|5\d\d)|rate limit|overloaded|timed?\s*out|cooldown/i.test(errorMessage)) reducedConcurrency = true;
@@ -763,16 +766,16 @@ export async function generateIeltsQuestionSets(
     throw new LlmQuestionGenerationError(
       'Generation stopped after ' + completed.length + ' of ' + target + ' sets. ' +
       (completed.length ? completed.length + ' valid set(s) have already been saved and are available in your library. ' : '') +
-      'Your previous unfinished sets were kept. Reason: ' + detail
+      'Your saved sets were kept. Reason: ' + detail
     );
   }
   if (completed.length < target) {
     throw new LlmQuestionGenerationError(
       'The AI generated only ' + completed.length + ' of ' + target + ' requested sets after ' + attempts + ' attempts. ' +
       (completed.length ? completed.length + ' valid set(s) have already been saved and are available in your library. ' : '') +
-      'Your previous unfinished sets were kept. Last issue: ' + (lastRetryReason || 'The provider could not complete a valid set.') +
-      ' Refresh again to generate another batch.'
+      'Your saved sets were kept. Last issue: ' + (lastRetryReason || 'The provider could not complete a valid set.') +
+      ' Tap Generate again to fill the remaining sets.'
     );
   }
-  return replaceUncompletedIeltsQuestionSets(completed, previousPending);
+  return completed;
 }
