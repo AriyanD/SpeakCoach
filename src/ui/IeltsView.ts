@@ -205,8 +205,8 @@ export function renderIeltsView(
     }
 
     if (state.status === 'idle') {
-      const allSets = getIeltsQuestionSets();
       const generations = getIeltsQuestionGenerations();
+      const allSets = getIeltsQuestionSets();
       const selectedGeneration = getSelectedIeltsQuestionGeneration();
       const generationIndex = Math.max(0, generations.findIndex(item => item.id === selectedGeneration?.id));
       const sets = (selectedGeneration?.sets ?? []).filter(set => set.plan.id.includes('llm'));
