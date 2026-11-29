@@ -123,6 +123,7 @@ export async function renderSettingsView(
   onOpenDiagnostics?: () => void
 ): Promise<void> {
   let pendingImportScrollSnapshot: { windowY: number; containerTop: number; overflowAnchor: string } | null = null;
+  let shouldFocusTestAllAfterImport = false;
   const captureImportScrollPosition = (): void => {
     pendingImportScrollSnapshot = {
       windowY: window.scrollY,
@@ -1675,15 +1676,7 @@ export async function renderSettingsView(
           : 'Test history and practice data restored.';
       }
       await _onSettingsUpdated();
-      if (kind === 'ai-settings') {
-        requestAnimationFrame(() => {
-          const testButton = container.querySelector<HTMLButtonElement>('#test-all-apis-btn');
-          const testCard = container.querySelector<HTMLElement>('.test-all-box');
-          testCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          testButton?.classList.add('settings-test-attention');
-          if (testButton) window.setTimeout(() => testButton.classList.remove('settings-test-attention'), 7000);
-        });
-      }
+      if (kind === 'ai-settings') shouldFocusTestAllAfterImport = true;
     } catch (error) {
       if (operationStatus) {
         operationStatus.hidden = false;
@@ -1698,6 +1691,16 @@ export async function renderSettingsView(
       if (importButton) importButton.disabled = false;
       if (testAllApisButton) testAllApisButton.disabled = settingsProviderTestRunning || !hasConfiguredOnlineAccount;
       restoreImportScrollPosition();
+      if (shouldFocusTestAllAfterImport) {
+        shouldFocusTestAllAfterImport = false;
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          const testButton = container.querySelector<HTMLButtonElement>('#test-all-apis-btn');
+          const testCard = container.querySelector<HTMLElement>('.test-all-api-card');
+          testCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          testButton?.classList.add('settings-test-attention');
+          if (testButton) window.setTimeout(() => testButton.classList.remove('settings-test-attention'), 9000);
+        }));
+      }
     }
   };
 
