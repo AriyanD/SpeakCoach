@@ -764,14 +764,14 @@ export async function generateIeltsQuestionSets(
   if (fatalError) {
     const detail = fatalError instanceof Error ? fatalError.message : String(fatalError);
     throw new LlmQuestionGenerationError(
-      'Generation stopped after ' + completed.length + ' of ' + target + ' sets. ' +
+      'Generation stopped after ' + (alreadySaved + completed.length) + ' of 5 sets. ' +
       (completed.length ? completed.length + ' valid set(s) have already been saved and are available in your library. ' : '') +
       'Your saved sets were kept. Reason: ' + detail
     );
   }
   if (completed.length < target) {
     throw new LlmQuestionGenerationError(
-      'The AI generated only ' + completed.length + ' of ' + target + ' requested sets after ' + attempts + ' attempts. ' +
+      'The AI generated only ' + (alreadySaved + completed.length) + ' of 5 requested sets after ' + attempts + ' attempts. ' +
       (completed.length ? completed.length + ' valid set(s) have already been saved and are available in your library. ' : '') +
       'Your saved sets were kept. Last issue: ' + (lastRetryReason || 'The provider could not complete a valid set.') +
       ' Tap Generate again to fill the remaining sets.'

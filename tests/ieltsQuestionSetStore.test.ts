@@ -67,6 +67,15 @@ describe('IELTS question-set generations', () => {
     expect(getIeltsQuestionGenerations()[1].sets).toHaveLength(5);
   });
 
+  it('retains the newest fifteen generations and discards only the oldest generation', () => {
+    for (let index = 1; index <= 16; index++) addIeltsQuestionSets(batch('retention-' + index));
+    const generations = getIeltsQuestionGenerations();
+    expect(generations).toHaveLength(15);
+    expect(generations[0].number).toBe(2);
+    expect(generations[14].number).toBe(16);
+    expect(getIeltsQuestionSets()).toHaveLength(75);
+  });
+
   it('preserves completed and partially completed parts independently', () => {
     const added = addIeltsQuestionSets(batch('parts'));
     const target = added[0];

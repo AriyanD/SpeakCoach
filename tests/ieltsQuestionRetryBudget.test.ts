@@ -160,7 +160,7 @@ describe('IELTS question retry budget', () => {
       };
     };
     await expect(generateIeltsQuestionSets(5, { transport }))
-      .rejects.toThrow(/2 of 5 requested sets.*2 valid set\(s\) have already been saved/i);
+      .rejects.toThrow(/3 of 5 requested sets.*2 valid set\(s\) have already been saved/i);
     const saved = getIeltsQuestionSets();
     expect(saved.some(set => set.id === 'existing-pending-set')).toBe(true);
     expect(saved.filter(set => set.id !== 'existing-pending-set')).toHaveLength(2);

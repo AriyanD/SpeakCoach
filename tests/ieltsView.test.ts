@@ -177,7 +177,7 @@ describe('IeltsView UI Component (Question Set Library)', () => {
   it('shows completed question sets and counts them in their saved generation', () => {
     const existing = JSON.parse(localStorage.getItem('speakcoach_ielts_question_sets_v1') || '[]');
     const completedPlan = generateIeltsSessionPlan({ preferUnseen: false });
-    completedPlan.id = 'completed-session-fixture';
+    completedPlan.id = 'session_llm_completed_fixture';
     localStorage.setItem('speakcoach_ielts_question_sets_v1', JSON.stringify([
       ...existing,
       {
@@ -331,7 +331,7 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     cleanup();
   });
 
-  it('updates both generation progress labels as sets are saved', async () => {
+  it('updates one generation progress label as sets are saved', async () => {
     const onlineSummary: GlobalTierSummary = {
       ...mockGlobalTierSummary,
       slots: {
@@ -354,7 +354,7 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     container.querySelector<HTMLButtonElement>('#ielts-refresh-sets-btn')?.click();
     const button = container.querySelector<HTMLButtonElement>('#ielts-refresh-sets-btn');
     await vi.waitFor(() => expect(button?.querySelector('.ielts-loading-copy > span')?.textContent).toBe('2 of 5 sets ready'));
-    expect(button?.querySelector('.ielts-loading-hint')?.textContent).toBe('2 of 5 ready');
+    expect(button?.querySelector('.ielts-loading-hint')).toBeNull();
 
     finishGeneration();
     await vi.waitFor(() => expect(container.querySelector('#ielts-refresh-sets-btn')?.textContent).toContain('Get new question sets'));

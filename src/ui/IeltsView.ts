@@ -277,7 +277,6 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
               <span class="ielts-generation-position">Generation ${generationIndex + 1} / ${Math.max(1, generations.length)}</span>
               <button type="button" class="btn btn-secondary" id="ielts-generation-next-btn" aria-label="Next question generation" ${generationIndex >= generations.length - 1 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronRight')}</button>
             </div>
-          </div>
             <div id="ielts-set-notice" class="ielts-library-notice" role="status" aria-live="polite" hidden></div>
           </div>
           </section>

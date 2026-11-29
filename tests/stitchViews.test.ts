@@ -92,7 +92,8 @@ describe('IELTS library and live session after the Stitch redesign', () => {
     expect(root?.classList.contains('card')).toBe(false);
     expect(container.querySelector('.page-heading h1')?.textContent).toBe('IELTS Speaking');
     const setsCard = container.querySelector('.sc-sets-card');
-    expect(setsCard?.querySelector('#ielts-restore-sets-btn')).not.toBeNull();
+    expect(setsCard?.querySelector('#ielts-generation-prev-btn')).not.toBeNull();
+    expect(setsCard?.querySelector('#ielts-generation-next-btn')).not.toBeNull();
     expect(setsCard?.querySelector('.ielts-topic-field > #ielts-set-notice')).not.toBeNull();
     expect(container.querySelector('.ielts-library-heading h2')?.textContent).toContain('Your question sets');
     const start = container.querySelector<HTMLButtonElement>('.ielts-set-start');
@@ -105,6 +106,7 @@ describe('IELTS library and live session after the Stitch redesign', () => {
   it('shows state-aware badge and progress while preserving Skip and Quit in Part 1', async () => {
     const cleanup = renderIeltsView(container, summary, { onComplete: vi.fn(), onViewHistory: vi.fn() });
     startSet(container, 'part1');
+    await vi.waitFor(() => expect(ieltsSessionEngine.getState().status).toBe('recording'));
     await vi.waitFor(() => expect(container.querySelector('.ielts-question-text-disclosure')).not.toBeNull());
     expect(container.querySelector('.ielts-session-card')?.classList.contains('sc-session')).toBe(true);
     expect(container.querySelector('.ielts-badge-part')?.textContent).toContain('Part 1');
@@ -125,7 +127,7 @@ describe('IELTS library and live session after the Stitch redesign', () => {
     expect(container.querySelector('label.ielts-notes-label')?.getAttribute('for')).toBe('ielts-prep-notes');
     expect(container.querySelector('#ielts-prep-notes')).not.toBeNull();
     expect(container.querySelector('#ielts-skip-prep-btn')?.textContent).toContain('Start speaking now');
-    expect(container.querySelector('#ielts-skip-active-question-btn')).not.toBeNull();
+    expect(container.querySelector('#ielts-skip-active-question-btn')).toBeNull();
     cleanup();
   });
 
