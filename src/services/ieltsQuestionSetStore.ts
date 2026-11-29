@@ -204,10 +204,13 @@ export function addIeltsQuestionSets(
   const updated = [...existing, ...added];
   const updatedGroups = new Map<string, number>();
   for (const set of updated) updatedGroups.set(set.generationId || 'legacy', set.generationNumber || 1);
+  let persisted = updated;
   if (updatedGroups.size > MAX_GENERATIONS) {
     const keep = new Set(Array.from(updatedGroups.entries()).sort((a, b) => a[1] - b[1]).slice(-MAX_GENERATIONS).map(entry => entry[0]));
-    writeSets(updated.filter(set => keep.has(set.generationId || 'legacy')));
-  } else writeSets(updated);
+    persisted = updated.filter(set => keep.has(set.generationId || 'legacy'));
+  }
+  writeSets(persisted);
+  localStorage.setItem(SELECTED_GENERATION_KEY, generationId);
   return added;
 }
 /** Legacy name retained, but new generations are appended and never replace pending or completed sets. */
