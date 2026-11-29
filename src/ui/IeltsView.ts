@@ -19,6 +19,7 @@ import { compareIeltsAttempts } from '../services/ieltsLlmEvaluator';
 import { getIeltsQuestionSets, markIeltsQuestionSetCompleted, getPreviousIeltsQuestionSetGenerationCount, restorePreviousIeltsQuestionSets } from '../services/ieltsQuestionSetStore';
 import { confirmInApp } from './confirmDialog';
 import { stitchIcon } from './shared/stitchIcons';
+import { bindApiHealthLamps, renderApiHealthLamp } from './shared/apiHealthLamp';
 
 function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;');
@@ -208,7 +209,6 @@ export function renderIeltsView(
       // Completed sets live in Test History only; keep the active library limited
       // to the current five pending sets (or fewer if the user has not refreshed).
       const sets = allSets.filter((set) => set.status === 'new' && set.plan.id.includes('llm'));
-      const tierBadge = summary.slots.llm_evaluator.label === 'Online AI' ? 'online' : 'offline';
       const setRows = sets.map((set) => `
         <article class="ielts-set-row">
           <div class="ielts-set-copy">
@@ -225,7 +225,7 @@ export function renderIeltsView(
             <div class="page-heading-title">
               <h1 class="card-title">IELTS Speaking</h1>
             </div>
-            <span class="tier-badge ${tierBadge}"><span class="tier-dot"></span>${summary.slots.llm_evaluator.tier === 3 ? 'API required' : 'Online AI'}</span>
+            ${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }])}
           </div>
 
           <div id="ielts-eval-warning-banner" class="ielts-evaluator-chip" style="display:${evaluatorWarningText ? 'flex' : 'none'};">
@@ -296,6 +296,7 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
         </div>
       `;
 
+      bindApiHealthLamps(container);
       if (!preTestCheckDone && summary.slots.llm_evaluator.label === 'Online AI') {
         preTestCheckDone = true;
         loadAllSlotsConfig().then(async (allConfigs) => {
@@ -692,6 +693,7 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
       <section class="card ielts-session-card sc-ui sc-ielts sc-session">
         <div class="ielts-session-topbar">
           <span class="ielts-badge-part sc-badge sc-badge-${badge.tone}">${badge.live ? '<span class="sc-live-dot" aria-hidden="true"></span>' : ''}<span>${badge.label}</span></span>
+          ${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }])}
           ${state.status !== 'evaluating' ? `<button type="button" class="ielts-session-close" id="ielts-cancel-test-btn" aria-label="Quit test" title="Quit test">${stitchIcon('close')}</button>` : '<span class="ielts-session-close-placeholder"></span>'}
         </div>
         ${state.status === 'evaluating' ? '' : progressHtml}
@@ -699,6 +701,7 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info sc-callo
       </section>
     `;
 
+    bindApiHealthLamps(container);
     // Bind event handlers
     container.querySelector<HTMLButtonElement>('#ielts-cancel-test-btn')?.addEventListener('click', () => {
       void confirmInApp({
