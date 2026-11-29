@@ -1,0 +1,79 @@
+/* Stitch polish (round 3): small visual corrections after comparing the phone
+   build with the Stitch references. Loaded after stitch-shadowing.css, so rules
+   with the same specificity win. Visual-only: no DOM ids, handlers or state are
+   touched. Grammar / translation rules start with #sh-translation-card (see
+   tests/cssIntegrity.test.ts). */
+
+/* =====================================================================
+   Shadowing
+   ===================================================================== */
+
+/* 1. Set stepper [<  3/12  >]: a full-height divider between the two arrows.
+      It sits behind the counter badge, so it shows above and below the number
+      like in the reference. The gap between the two buttons does not change. */
+.sc-ui.sc-shadowing .sh-history-controls::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; transform: translateX(-50%);
+  background: color-mix(in srgb, var(--sc-accent) 50%, transparent); pointer-events: none;
+}
+/* The divider above replaces the old left border of the "next" arrow (avoids a double line). */
+.sc-ui.sc-shadowing #sh-history-next-btn { border-left: 0; }
+
+/* 2. Player row: bigger turtle, slightly smaller play / stop glyph (button sizes unchanged). */
+.sc-ui.sc-shadowing .sh-play-main-btn svg.sh-inline-icon { width: 20px; height: 20px; }
+.sc-ui.sc-shadowing .sh-slow-btn svg.sc-icon { width: 26px; height: 26px; }
+
+/* 3. Waveform: bars share the available width instead of keeping a fixed 4px
+      each, so a long recording can no longer push the chart out of its frame. */
+.sc-ui.sc-shadowing .vad-box { min-width: 0; max-width: 100%; }
+.sc-ui.sc-shadowing #sh-vad-metrics, .sc-ui.sc-shadowing #sh-vad-pauses, .sc-ui.sc-shadowing .vad-box .vad-legend { overflow-wrap: anywhere; }
+.sc-ui.sc-shadowing #sh-vad-waveform { min-width: 0; max-width: 100%; gap: 2px; overflow: hidden; }
+.sc-ui.sc-shadowing #sh-vad-waveform .vad-bar { flex: 1 1 0; width: auto; min-width: 0; max-width: 4px; }
+
+/* 4. Timing & voice activity details: tighter inset for the boxes inside the frame. */
+.sc-ui.sc-shadowing .sh-timing-details > :not(summary) { margin: 0 6px 6px; }
+
+/* 5. Grammar language toggle: rounded outer corners in every state, larger icon. */
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle { box-sizing: border-box; border-radius: 0 12px 12px 0; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle svg { width: 24px; height: 24px; }
+
+/* 6. Follow-up send button: the outlined paper plane (same 2px round stroke as
+      the other icons) replaces the old rocket-like glyph. Drawn with a mask so it
+      follows the button colour, including the disabled state. */
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-send { display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-send > svg { display: none; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-send::after { content: none; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-send::before {
+  content: ""; display: block; width: 22px; height: 22px; flex: none; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4.5 21 12 4 19.5V14l9-2-9-2z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4.5 21 12 4 19.5V14l9-2-9-2z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* =====================================================================
+   IELTS library
+   ===================================================================== */
+
+/* 1. The four controls at the top share one grid: the input and "Get new question
+      sets" use the wide left column, "Random topic" and "Restore previous sets"
+      the same 144px right column, and both rows have the same height. The input
+      row is flattened (display: contents) so all four sit in the parent grid. */
+.sc-ui.sc-ielts.sc-home .ielts-topic-field { grid-template-columns: minmax(0, 1fr) 144px; grid-template-rows: auto 1fr 1fr; }
+.sc-ui.sc-ielts.sc-home .ielts-topic-input-row { display: contents; }
+.sc-ui.sc-ielts.sc-home .ielts-topic-input,
+.sc-ui.sc-ielts.sc-home #ielts-random-topic-btn { align-self: stretch; min-width: 0; min-height: 48px; margin: 0; }
+.sc-ui.sc-ielts.sc-home .ielts-topic-generate-action .btn,
+.sc-ui.sc-ielts.sc-home .ielts-library-actions .btn { min-height: 48px; padding: 4px 8px; font-size: 14px; line-height: 18px; }
+.sc-ui.sc-ielts.sc-home .ielts-topic-generate-action,
+.sc-ui.sc-ielts.sc-home .ielts-library-actions { align-self: stretch; display: flex; }
+@media (max-width: 360px) {
+  .sc-ui.sc-ielts.sc-home .ielts-topic-field { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+}
+
+/* 2. Every "Start" button uses the accent colour of the first one. */
+.sc-ui.sc-ielts.sc-home .ielts-set-row .ielts-set-start,
+.sc-ui.sc-ielts.sc-home .ielts-set-row:not(:first-child) .ielts-set-start {
+  background: var(--sc-accent); border-color: transparent; color: var(--sc-on-accent); filter: none;
+}
+.sc-ui.sc-ielts.sc-home .ielts-set-row .ielts-set-start:hover,
+.sc-ui.sc-ielts.sc-home .ielts-set-row:not(:first-child) .ielts-set-start:hover {
+  background: var(--sc-accent-strong); filter: none;
+}
