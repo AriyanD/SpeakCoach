@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { generateIeltsSessionPlan } from './fixtures/legacyIeltsQuestionBank';
 import {
   getIeltsQuestionSets,
+  getIeltsQuestionGenerations,
+  getSelectedIeltsQuestionGeneration,
   getPreviousIeltsQuestionSetGenerationCount,
   replaceUncompletedIeltsQuestionSets,
   restorePreviousIeltsQuestionSets,
@@ -12,7 +14,7 @@ import {
 } from '../src/services/ieltsQuestionSetStore';
 
 function batch(prefix: string) {
-  return Array.from({ length: 2 }, (_, index) => {
+  return Array.from({ length: 5 }, (_, index) => {
     const plan = generateIeltsSessionPlan({ preferUnseen: false });
     plan.id = `${prefix}-${index}-${Date.now()}`;
     plan.part1Questions = plan.part1Questions.map((question, qIndex) => ({
@@ -34,38 +36,49 @@ function batch(prefix: string) {
   });
 }
 
-describe('IELTS previous question-set generations', () => {
+describe('IELTS question-set generations', () => {
   beforeEach(() => localStorage.clear());
 
-  it('restores the previous pending batch and keeps the replaced batch recoverable', () => {
+  it('keeps each completed five-set generation and navigates without replacing it', () => {
     const first = replaceUncompletedIeltsQuestionSets(batch('first'));
     const second = replaceUncompletedIeltsQuestionSets(batch('second'));
-
-    expect(getIeltsQuestionSets().filter(set => set.status === 'new').map(set => set.id)).toEqual(second.map(set => set.plan.id));
+    expect(getIeltsQuestionSets()).toHaveLength(10);
+    expect(getIeltsQuestionGenerations()).toHaveLength(2);
     expect(getPreviousIeltsQuestionSetGenerationCount()).toBe(1);
+    expect(getSelectedIeltsQuestionGeneration()?.sets.map(set => set.id)).toEqual(second.map(set => set.plan.id));
 
     const restored = restorePreviousIeltsQuestionSets();
     expect(restored?.map(set => set.id)).toEqual(first.map(set => set.plan.id));
-    expect(getIeltsQuestionSets().filter(set => set.status === 'new').map(set => set.id)).toEqual(first.map(set => set.plan.id));
-
-    const swappedBack = restorePreviousIeltsQuestionSets();
-    expect(swappedBack?.map(set => set.id)).toEqual(second.map(set => set.plan.id));
+    expect(getIeltsQuestionSets()).toHaveLength(10);
+    expect(getSelectedIeltsQuestionGeneration()?.sets.map(set => set.id)).toEqual(first.map(set => set.plan.id));
   });
 
-  it('keeps completed sets while replacing and restoring only pending sets', () => {
-    const completed = replaceUncompletedIeltsQuestionSets(batch('completed'));
-    completed[0].status = 'completed';
-    localStorage.setItem('speakcoach_ielts_question_sets_v1', JSON.stringify(completed));
+  it('fills an incomplete generation before creating the next generation', () => {
+    const firstThree = batch('partial').slice(0, 3);
+    addIeltsQuestionSets(firstThree);
+    expect(getIeltsQuestionGenerations()).toHaveLength(1);
+    expect(getIeltsQuestionGenerations()[0].sets).toHaveLength(3);
+    addIeltsQuestionSets(batch('finish').slice(0, 2));
+    expect(getIeltsQuestionGenerations()).toHaveLength(1);
+    expect(getIeltsQuestionGenerations()[0].sets).toHaveLength(5);
+    addIeltsQuestionSets(batch('next'));
+    expect(getIeltsQuestionGenerations()).toHaveLength(2);
+    expect(getIeltsQuestionGenerations()[1].sets).toHaveLength(5);
+  });
 
-    const pending = replaceUncompletedIeltsQuestionSets(batch('pending'));
-    expect(getIeltsQuestionSets().filter(set => set.status === 'completed')).toHaveLength(1);
-    restorePreviousIeltsQuestionSets();
-    expect(getIeltsQuestionSets().filter(set => set.status === 'completed').map(set => set.id)).toEqual([completed[0].id]);
-    expect(getIeltsQuestionSets().filter(set => set.status === 'new').map(set => set.id)).toEqual(completed.slice(1).map(set => set.id));
-    expect(pending).toHaveLength(2);
+  it('preserves completed and partially completed parts independently', () => {
+    const added = addIeltsQuestionSets(batch('parts'));
+    const target = added[0];
+    const { markIeltsQuestionSetPartCompleted } = require('../src/services/ieltsQuestionSetStore') as typeof import('../src/services/ieltsQuestionSetStore');
+    markIeltsQuestionSetPartCompleted(target.id, 'part1');
+    const saved = getIeltsQuestionSets().find(set => set.id === target.id)!;
+    expect(saved.status).toBe('new');
+    expect(saved.partStatus).toMatchObject({ part1: 'completed', part2: 'not_started', part3: 'not_started' });
+    markIeltsQuestionSetPartCompleted(target.id, 'part2');
+    markIeltsQuestionSetPartCompleted(target.id, 'part3');
+    expect(getIeltsQuestionSets().find(set => set.id === target.id)?.status).toBe('completed');
   });
 });
-
 
 describe('IELTS generated question library backup', () => {
   beforeEach(() => localStorage.clear());
