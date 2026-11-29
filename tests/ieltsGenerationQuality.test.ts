@@ -56,6 +56,13 @@ describe('IELTS question generation quality', () => {
     expect(avoidLine).not.toMatch(/\b(what|when|where|which|does|have|think|like|enjoy|often|usually|much|many|more|most|some|other|people|would|could|should|about|their|there|you|your)\b/i);
   });
 
+  it('recovers safely when imported generation-deck values are null', () => {
+    localStorage.setItem('speakcoach_ielts_quality_v1.part1-topics', 'null');
+    expect(() => takePersistedIeltsDeck('part1-topics', ['one', 'two', 'three'], 2)).not.toThrow();
+    localStorage.setItem('speakcoach_ielts_quality_v1.questions-p1', 'null');
+    expect(() => takeWeightedQuestionSeeds(1, 2)).not.toThrow();
+  });
+
   it('persists shuffled decks and does not repeat before exhaustion', () => {
     const values = ['a', 'b', 'c', 'd', 'e', 'f'];
     const first = takePersistedIeltsDeck('test-persistence', values, 2);
