@@ -629,7 +629,7 @@ export function renderShadowingView(
         </div>
         <div class="sc-set-actions">
         <div class="btn-row sh-generate-actions">
-          <button type="button" class="btn ${hasLanguageSentenceSet ? 'btn-secondary' : 'btn-primary'}" id="sh-generate-ai-btn" ${state.isGeneratingAi || isRec || isStopping ? 'disabled' : ''} aria-busy="${state.isGeneratingAi}">
+          <button type="button" class="btn ${hasLanguageSentenceSet ? 'btn-secondary' : 'btn-primary'} ${state.navigationNotice?.includes('Generate a new set') ? 'sh-attention-pulse' : ''}" id="sh-generate-ai-btn" ${state.isGeneratingAi || isRec || isStopping ? 'disabled' : ''} aria-busy="${state.isGeneratingAi}">
             ${state.isGeneratingAi ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span>Generating sentence set…</span>' : `${stitchIcon('sparkle')}<span>New set</span>`}
           </button>
           <button type="button" class="btn btn-secondary sh-translation-toggle ${state.autoTranslateSentenceSets ? 'is-on' : 'is-off'}" id="sh-auto-translate-toggle" aria-label="Translate new sentence sets automatically" title="Translate new sentence sets automatically" aria-pressed="${state.autoTranslateSentenceSets}" ${isRec || isStopping || state.isGeneratingAi ? 'disabled' : ''}><svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h9M7.5 3.5V6"/><path d="M5.2 6c.5 2.9 2.2 5 5 6.3"/><path d="M10 6c-.6 3-2.4 5.3-5.6 6.7"/><path d="m12.2 20.5 3.8-9 3.8 9"/><path d="M13.6 17.5h4.8"/></svg></button>
@@ -713,24 +713,6 @@ export function renderShadowingView(
       ${resultStripHtml}
     <section class="sh-result-details">
       ${state.lastReport ? renderReportHtml(state.lastReport, Boolean(state.lastRecording?.wavBase64), drillMode, state.drillPreviousStatuses, isCaptureBusy, isPlaybackActive, isWordPlayback) : ''}
-      <details class="sh-transcript-details" ${state.recognizerError ? 'open' : ''}>
-        <summary>Transcript &amp; recognition details</summary>
-        <div class="form-field sh-transcript-field">
-          <label class="form-label" for="sh-transcript-input">Recognized speech</label>
-          <input
-            type="text"
-            class="form-input"
-            id="sh-transcript-input"
-            readonly
-            placeholder="Your speech will appear here."
-            value="${escapeHtml(state.recognizedTranscript)}"
-          />
-          <div class="card-subtitle sh-recognizer-meta" id="sh-recognizer-meta">
-            Alternatives / Confidence: ${altsHtml}
-            ${state.recognizerError ? ` · Recognizer Note: ${escapeHtml(state.recognizerError)}` : ''}
-          </div>
-        </div>
-      </details>
     </section>
     </section>
     </div>
