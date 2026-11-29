@@ -54,7 +54,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(grammarAction?.parentElement).toBe(grammarGroup);
     expect(grammarLanguageToggle?.parentElement).toBe(grammarGroup);
     expect(grammarAction?.nextElementSibling).toBe(grammarLanguageToggle);
-    expect(transcript).not.toBeNull();
+    expect(transcript).toBeNull();
     expect(root.querySelector('#sh-record-btn')?.classList.contains('btn-record')).toBe(true);
     expect(root.querySelector('#sh-translate-btn')?.classList.contains('btn-secondary')).toBe(true);
     const notice = root.querySelector<HTMLDetailsElement>('.sh-api-capability-notice');
@@ -107,10 +107,8 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     const root = document.createElement('div');
     await bootstrapApp(root, 'shadowing');
 
-    const transcriptInput = root.querySelector<HTMLInputElement>('#sh-transcript-input');
-    expect(transcriptInput).not.toBeNull();
-    // MUST start empty, NEVER prefilled with the reference sentence!
-    expect(transcriptInput?.value).toBe('');
+    // Recognizer output is retained for scoring/diagnostics but no longer shown in a separate user-facing transcript panel.
+    expect(root.querySelector('#sh-transcript-input')).toBeNull();
 
     // Simulate silence / empty recognizer result
     audioRecorder.setMockRecognizerOutputForTest({
@@ -146,13 +144,12 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     root.querySelector<HTMLButtonElement>('#sh-stop-score-btn')?.click();
     await new Promise((r) => setTimeout(r, 40));
 
-    const transcriptInput = root.querySelector<HTMLInputElement>('#sh-transcript-input');
-    expect(transcriptInput?.value).toBe('Could you tell me where the train station is');
-    expect(root.querySelector('#sh-recognizer-meta')?.textContent).toContain('87%');
+    expect(root.querySelector('#sh-transcript-input')).toBeNull();
+    expect(root.querySelector('#sh-recognizer-meta')).toBeNull();
 
     expect(root.querySelector('#sh-score-card')).not.toBeNull();
     expect(root.querySelector('.shadowing-main-card')?.contains(root.querySelector('.sh-result-strip'))).toBe(true);
-    expect(root.querySelector<HTMLDetailsElement>('.sh-transcript-details')).not.toBeNull();
+    expect(root.querySelector<HTMLDetailsElement>('.sh-transcript-details')).toBeNull();
     expect(root.querySelector('.metric-tile-overall #sh-overall-score')).not.toBeNull();
     expect(root.querySelector('#sh-word-replay-help')?.textContent).toContain('Tap any word below');
     expect(root.querySelector<HTMLButtonElement>('#sh-word-chips [data-word-replay]')).not.toBeNull();
@@ -205,7 +202,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(root.querySelector('#sh-target-text')?.textContent).toBe('please nearest');
     expect(root.querySelector('#sh-exit-drill-btn')?.closest('.sh-drill-exit-actions')).not.toBeNull();
     expect(root.querySelector('#sh-exit-drill-btn')?.closest('.sh-player-controls')).toBeNull();
-    expect(root.querySelector<HTMLInputElement>('#sh-transcript-input')?.value).toBe('');
+    expect(root.querySelector('#sh-transcript-input')).toBeNull();
     expect(root.querySelector('#sh-fluency-score')).toBeNull();
     expect(root.querySelector('#sh-pace-score')).toBeNull();
 
