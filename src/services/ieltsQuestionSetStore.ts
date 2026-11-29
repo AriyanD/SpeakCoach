@@ -88,7 +88,8 @@ function getPlanTexts(plan: IeltsTestSessionPlan): string[] {
   ];
 }
 function defaultPartStatus(set: StoredIeltsQuestionSet): NonNullable<StoredIeltsQuestionSet['partStatus']> {
-  if (set.partStatus) return set.partStatus;
+  const saved = set.partStatus;
+  if (saved && ['part1', 'part2', 'part3'].every(part => saved[part as 'part1' | 'part2' | 'part3'] === 'completed' || saved[part as 'part1' | 'part2' | 'part3'] === 'not_started')) return saved;
   const completed = set.status === 'completed' ? 'completed' : 'not_started';
   return { part1: completed, part2: completed, part3: completed };
 }
