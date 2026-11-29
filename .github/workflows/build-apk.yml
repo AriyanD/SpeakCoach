@@ -10,6 +10,7 @@ on:
       - fix/generation-variety-review
       - fix/settings-stitch-width
       - setting+questiongeneration
+      - jadid
     tags:
       - 'v*'
   pull_request:
