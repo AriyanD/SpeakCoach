@@ -14,11 +14,11 @@
 ![Capacitor](https://img.shields.io/badge/Capacitor-6-119EFF)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
 
-<img src="docs/screenshots/overview-light.png" alt="SpeakCoach screens: Shadowing, IELTS, history and settings" width="100%">
+<img src="docs/screenshots/overview-light.png" alt="SpeakCoach screens: Shadowing score, IELTS question sets, IELTS result and settings" width="100%">
 
 </div>
 
-> Screenshots were captured from the app UI with **clearly fictional sample data** (sample question sets and one sample IELTS result). The Shadowing score was produced with simulated speech-recognition output and no provider connected. No real provider or account is shown.
+> Screenshots were captured from the real app UI (version 1.3.0) running in a 390 × 844 phone-size browser viewport, with **clearly fictional sample data**: the bundled starter question sets, one sample IELTS result, and placeholder API keys that exist only to show the “Ready” and “Connected” states. The Shadowing score was produced with simulated speech-recognition output and no speech provider connected (Basic offline scoring). No real provider or account is shown, and no provider was contacted.
 
 <div align="center">
 
@@ -33,7 +33,7 @@
 SpeakCoach is a practice coach for people who want to practise speaking in multiple languages and prepare for the IELTS Speaking test in English. It has two main tools:
 
 - **Shadowing Trainer** – listen to a sentence, repeat it, and get word-level feedback on what you said and how closely your timing followed the model.
-- **IELTS Speaking** – practise Full test, Part 1, Part 2 (with a preparation timer and notes) or Part 3 using AI-generated question sets, then receive a practice-estimate evaluation.
+- **IELTS Speaking** – practise Full test, Part 1, Part 2 (with a preparation timer and notes) or Part 3 using the bundled starter tests or AI-generated question sets, then receive a practice-estimate evaluation.
 
 There is **no SpeakCoach server and no subscription**. You connect your own AI providers (for example Google Gemini or Groq/Whisper) and the app talks to them directly from your device.
 
@@ -52,8 +52,10 @@ There is **no SpeakCoach server and no subscription**. You connect your own AI p
 
 ### IELTS Speaking
 - Modes: **Full test, Part 1, Part 2, Part 3**.
-- **AI-generated question sets** (optional topic or random topic), reusable and restorable, with an undo for the last generation.
+- **Five complete offline starter tests** are bundled and ready on first launch, so you can start practising before connecting any AI.
+- **AI-generated question sets** (optional topic or random topic), five per generation. Every generation is saved: step back and forth through up to **15 saved generations** with the previous/next arrows, and see which of Part 1, 2 and 3 you have already completed for each set.
 - Part 2 **preparation countdown and notes**.
+- A redesigned **result screen**: overall practice-band gauge, per-criterion bars with comments and a suggested next focus, with clear recovery paths (Re-evaluate, Back to history, Return to menu).
 - **History and trends**, per-criterion feedback, corrections, vocabulary upgrades, and **re-evaluation** with Automatic, API 1 only or API 2 only. A failed re-evaluation shows its reason on the spot and never overwrites a score you already have.
 - Interrupted sessions keep your answers so you can retry evaluation later.
 
@@ -69,16 +71,18 @@ Six independent provider slots, each with its own configuration and **API 1 → 
 | Question & Sentence Generator | Creates IELTS sets and shadowing sentences | Previously generated sets stay available |
 | Translation & Grammar | Translates sentences, selected words and generated sets; explains grammar and supports follow-up tutor chat | No offline translation or AI explanation; configure an online provider |
 
-API 2 is an **opt-in backup account** per slot. A connection test is tied to the exact provider, endpoint, model/voice and key, and stays valid for 30 days; when an API needs a re-test, is cooling down after a rate limit, or the app falls back to the offline tier, SpeakCoach tells you why instead of failing silently. **Settings → Backup & Restore → Test all APIs** re-tests every configured account in one go and saves a slot only when all its configured online accounts pass.
+API 2 is an **opt-in backup account** per slot. A connection test is tied to the exact provider, endpoint, model/voice and key, and stays valid for 30 days; when an API needs a re-test, is cooling down after a rate limit, or the app falls back to the offline tier, SpeakCoach tells you why instead of failing silently. **Settings → Test all APIs** re-tests every configured account in one go and saves a slot only when all its configured online accounts pass.
 
 Supported provider types include OpenAI-compatible endpoints, custom OpenAI-compatible gateways, Azure, ElevenLabs, Google Gemini, Whisper-style transcription (for example Groq) and Android's built-in speech services.
 
 ### Built for real phones
 - **Guided first launch** in **English or فارسی** with a 7-page setup guide (where to get API keys, which slot does what, a ready-to-paste prompt for asking a chatbot for help).
 - **Light / Dark / System** theme.
+- **API health indicators:** a small lamp on each Shadowing and IELTS card shows whether the APIs it needs are connected (green), partly connected (amber) or not connected (red); tap it to see which API needs attention.
+- **Quick Setup** in Settings pre-fills API 1 and API 2 for compatible slots with Google Gemini and Groq (IELTS Evaluator uses Groq first); you still add your own keys and run the tests.
 - **Manual backup & restore** of AI settings (with keys, treat as a password file) or test data (without keys).
 - **In-app updates** from GitHub Releases, verified with SHA-256 before install.
-- Redacted diagnostics page for troubleshooting without leaking keys.
+- Redesigned Settings and a redacted **System Diagnostics** page for troubleshooting without leaking keys.
 
 ### Privacy and security
 - No analytics backend and no SpeakCoach-operated server; requests go straight to the providers you configure.
@@ -94,7 +98,7 @@ SpeakCoach is a practice tool, not an exam:
 - **AI bands are practice estimates, not official IELTS scores.**
 - **Pronunciation is not given an IELTS band.** Speech-recognition confidence is not a valid pronunciation measure, so the app marks it "Not assessed".
 - **Shadowing scores are approximate** (word matching, alignment, timing); there is no phoneme-level assessment.
-- **No built-in IELTS question bank.** Question sets need an online AI provider; sets you generated earlier stay available offline.
+- **Only five bundled IELTS starter tests.** Generating new question sets and evaluating answers need an online AI provider; sets you generated earlier stay available offline.
 - **Offline recognition depends on your phone.** Android's recognizer may still need a network connection.
 - Online AI features use **your** provider accounts and quota. A successful connection test does not certify a provider's accuracy.
 
@@ -109,9 +113,9 @@ Requires Android 6.0 (API 23) or newer. Android 5.1 (API 22) and older are not s
 ## Quick start
 
 1. **Get an API key.** Free-tier friendly options: [Google AI Studio](https://aistudio.google.com/app/apikey) (Gemini) and [Groq](https://console.groq.com/keys) (Whisper transcription).
-2. In **Settings**, configure each of the **six slots separately**: choose its provider, enter its API key (and Base URL/model when required), tap **Test**, then **Save**. The six slots are Voice/TTS, Shadowing analysis, IELTS Speech-to-Text, IELTS Evaluator, Question & Sentence Generator, and **Shadowing Translator**. The translator has its own independent API configuration; set it up too if you want sentence/word translation. You can enable API 2 as a fallback inside each slot. After restoring a backup, or when a test is older than 30 days, use **Settings → Backup & Restore → Test all APIs** to re-check everything at once.
+2. In **Settings**, configure each of the **six slots separately**: choose its provider, enter its API key (and Base URL/model when required), tap **Test**, then **Save**. The six slots are Voice/TTS, Shadowing analysis, IELTS Speech-to-Text, IELTS Evaluator, Question & Sentence Generator, and **Shadowing Translator**. The translator has its own independent API configuration; set it up too if you want sentence/word translation. You can enable API 2 as a fallback inside each slot. After restoring a backup, or when a test is older than 30 days, use **Settings → Test all APIs** to re-check everything at once. **Quick Setup** can pre-fill API 1 and API 2 for you.
 3. **Shadowing:** choose a language, topic and level, or switch to the English-only IELTS sentence mode. Listen, use Translate / Explain Grammar when needed, then record yourself. Enable automatic next-sentence playback if you prefer hands-free practice.
-4. **IELTS Speaking:** tap *Get new question sets*, choose a test mode and start practising. Review the feedback in *Test History*.
+4. **IELTS Speaking:** start one of the five bundled starter tests right away, or tap *Get new question sets* for fresh AI-generated ones. Choose a test mode, practise, then review the result screen and *Test History*.
 
 ## Build from source
 
@@ -145,24 +149,28 @@ TypeScript · vanilla DOM UI · Vite · Capacitor 6 (Android) · Vitest · GitHu
 
 | Language | Setup guide | Shadowing |
 |:--:|:--:|:--:|
-| <img src="docs/screenshots/light-01-language.png" width="240" alt="Language selection"> | <img src="docs/screenshots/light-02-setup-guide.png" width="240" alt="Setup guide"> | <img src="docs/screenshots/light-03-shadowing.png" width="240" alt="Shadowing Trainer"> |
+| <img src="docs/screenshots/light-01-language.png" width="240" alt="Language selection"> | <img src="docs/screenshots/light-02-setup-guide.png" width="240" alt="Setup guide"> | <img src="docs/screenshots/light-03-shadowing.png" width="240" alt="Shadowing Trainer with sentence set, exercise card and API health lamps"> |
 
-| Shadowing score | IELTS | Test history (sample) |
+| Shadowing score | IELTS question sets | Test history (sample) |
 |:--:|:--:|:--:|
-| <img src="docs/screenshots/light-03b-shadowing-result.png" width="240" alt="Shadowing practice with word-level score"> | <img src="docs/screenshots/light-04-ielts.png" width="240" alt="IELTS Speaking with question sets"> | <img src="docs/screenshots/light-05-ielts-history.png" width="240" alt="IELTS history with sample result and re-evaluation"> |
+| <img src="docs/screenshots/light-03b-shadowing-result.png" width="240" alt="Shadowing practice with word-level score"> | <img src="docs/screenshots/light-04-ielts.png" width="240" alt="IELTS Speaking with bundled starter question sets"> | <img src="docs/screenshots/light-05-ielts-history.png" width="240" alt="IELTS history with sample result and re-evaluation"> |
 
-| Settings | Backup & Test all APIs |
-|:--:|:--:|
-| <img src="docs/screenshots/light-06-settings.png" width="240" alt="AI provider settings"> | <img src="docs/screenshots/light-07-settings-backup.png" width="240" alt="Backup and restore with Test all APIs"> |
+| IELTS result (sample) | Settings | Test all APIs & Backup |
+|:--:|:--:|:--:|
+| <img src="docs/screenshots/light-05b-ielts-result.png" width="240" alt="Redesigned IELTS result screen with band gauge and criterion bars"> | <img src="docs/screenshots/light-06-settings.png" width="240" alt="AI provider settings with Ready status badges"> | <img src="docs/screenshots/light-07-settings-backup.png" width="240" alt="Test all APIs card and Backup and Restore"> |
 
 <details>
 <summary>Dark theme</summary>
 
 <img src="docs/screenshots/overview-dark.png" alt="SpeakCoach in dark theme" width="100%">
 
-| Shadowing | Shadowing score | Backup & Test all APIs |
+| Shadowing | Shadowing score | IELTS question sets |
 |:--:|:--:|:--:|
-| <img src="docs/screenshots/dark-03-shadowing.png" width="240" alt="Shadowing Trainer, dark theme"> | <img src="docs/screenshots/dark-03b-shadowing-result.png" width="240" alt="Shadowing score, dark theme"> | <img src="docs/screenshots/dark-07-settings-backup.png" width="240" alt="Backup and Test all APIs, dark theme"> |
+| <img src="docs/screenshots/dark-03-shadowing.png" width="240" alt="Shadowing Trainer, dark theme"> | <img src="docs/screenshots/dark-03b-shadowing-result.png" width="240" alt="Shadowing score, dark theme"> | <img src="docs/screenshots/dark-04-ielts.png" width="240" alt="IELTS question sets, dark theme"> |
+
+| IELTS result (sample) | Settings | Test all APIs & Backup |
+|:--:|:--:|:--:|
+| <img src="docs/screenshots/dark-05b-ielts-result.png" width="240" alt="IELTS result screen, dark theme"> | <img src="docs/screenshots/dark-06-settings.png" width="240" alt="AI provider settings, dark theme"> | <img src="docs/screenshots/dark-07-settings-backup.png" width="240" alt="Test all APIs and Backup, dark theme"> |
 
 </details>
 
