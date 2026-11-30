@@ -1,3 +1,4 @@
+.sc-ui.sc-shadowing { --sc-player-icon: #1A1A1A; }
 /* Stitch redesign of the Shadowing Trainer.
    Scoped to .sc-shadowing roots (set in ShadowingView.ts). Layout order is
    adjusted with CSS only, so DOM order, IDs and tab order stay unchanged.
@@ -532,7 +533,7 @@
 
 /* Player glyphs: solid like the reference (Material play_arrow / skip_*) instead of 2px outlines */
 .sc-ui.sc-shadowing svg.sh-player-symbol { width: 24px; height: 24px; fill: currentColor; stroke: currentColor; stroke-width: 1.6; }
-.sc-ui.sc-shadowing .sh-play-main-btn svg.sh-inline-icon { width: 26px; height: 26px; fill: #303030; color: #303030; stroke: none; }
+.sc-ui.sc-shadowing .sh-play-main-btn svg.sh-inline-icon { width: 26px; height: 26px; fill: var(--sc-player-icon); color: var(--sc-player-icon); stroke: none; }
 
 /* Word tiles: no "OK" badge on fine words (reference shows badges only for too fast / too slow) */
 .sc-ui.sc-shadowing .word-chip .speed-tag.OK { display: none; }
@@ -634,5 +635,13 @@
 .sc-ui.sc-shadowing .sh-language-picker-field:has(#sh-language-select) .sh-language-picker-label { width: 100%; }
 .sc-ui.sc-shadowing .sh-language-picker-field:has(#sh-language-select) .sh-language-picker-label span { order: 0; }
 .sc-ui.sc-shadowing .sh-language-picker-field:has(#sh-language-select) .sh-language-picker-label svg { order: 1; margin-left: auto; }
-.sc-ui.sc-shadowing #sh-play-normal-btn .sh-inline-icon { width: 26px; height: 26px; fill: #303030; color: #303030; stroke: none; stroke-width: 0; }
-.sc-ui.sc-shadowing #sh-play-normal-btn .sh-inline-icon path { fill: #303030; stroke: none; }
+.sc-ui.sc-shadowing #sh-play-normal-btn .sh-inline-icon { width: 26px; height: 26px; fill: var(--sc-player-icon); color: var(--sc-player-icon); stroke: none; stroke-width: 0; }
+.sc-ui.sc-shadowing #sh-play-normal-btn .sh-inline-icon path { fill: var(--sc-player-icon); stroke: none; }
+
+/* Light theme: lift only the model playback button for dark-glyph contrast. */
+html:not([data-theme="dark"]) .sc-ui.sc-shadowing #sh-play-normal-btn:not(:disabled) {
+  background: #8F82DB;
+}
+html:not([data-theme="dark"]) .sc-ui.sc-shadowing #sh-play-normal-btn:not(:disabled):hover {
+  background: #7F72D0;
+}
