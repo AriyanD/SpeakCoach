@@ -64,6 +64,12 @@ html .stitch-scope .stitch-card-header, html .stitch-scope .diagnostics-stitch .
   display:flex; align-items:center; gap:8px; margin:0 -8px; padding:0 8px 8px;
   border-bottom:2px solid var(--stitch-rule);
 }
+/* Keep Settings section titles in a stable left-to-right icon/title order,
+   even when the app UI language sets the document to RTL. */
+html .settings-stitch .stitch-card-header {
+  direction:ltr; justify-content:flex-start; text-align:left;
+}
+html .settings-stitch .stitch-card-header > .card-title { text-align:left; }
 html .stitch-scope .diagnostics-stitch .card-header { justify-content:space-between; align-items:flex-start; }
 html .stitch-scope .backup-card > .card-header { margin:0 -8px; }
 html .stitch-scope .stitch-head-icon { display:inline-flex; color:var(--accent); flex:none; }
