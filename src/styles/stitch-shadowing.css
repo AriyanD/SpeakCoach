@@ -638,10 +638,11 @@
 .sc-ui.sc-shadowing #sh-play-normal-btn .sh-inline-icon { width: 26px; height: 26px; fill: var(--sc-player-icon); color: var(--sc-player-icon); stroke: none; stroke-width: 0; }
 .sc-ui.sc-shadowing #sh-play-normal-btn .sh-inline-icon path { fill: var(--sc-player-icon); stroke: none; }
 
-/* Light theme: lift only the model playback button for dark-glyph contrast. */
-html:not([data-theme="dark"]) .sc-ui.sc-shadowing #sh-play-normal-btn:not(:disabled) {
+/* Light theme: lift only the model playback button for dark-glyph contrast.
+   The complex :not() keeps the selector rooted in .sc-ui for the stylesheet guard. */
+.sc-ui.sc-shadowing:not(html[data-theme="dark"] *) #sh-play-normal-btn:not(:disabled) {
   background: #8F82DB;
 }
-html:not([data-theme="dark"]) .sc-ui.sc-shadowing #sh-play-normal-btn:not(:disabled):hover {
+.sc-ui.sc-shadowing:not(html[data-theme="dark"] *) #sh-play-normal-btn:not(:disabled):hover {
   background: #7F72D0;
 }
