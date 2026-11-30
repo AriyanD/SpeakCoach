@@ -38,11 +38,14 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(sentenceSet?.querySelector('.sh-history-arrows')).not.toBeNull();
     expect(sentenceSet?.querySelector('.sh-history-caption')?.nextElementSibling?.id).toBe('sh-history-position');
     expect(root.querySelector('.sh-sentence-set-heading')).not.toBeNull();
-    expect(root.querySelector('#sh-api-notice-toggle-btn')?.parentElement?.lastElementChild?.id).toBe('sh-api-notice-toggle-btn');
-    expect(root.querySelector('.sh-api-capability-notice')?.nextElementSibling?.id).toBe('sh-api-notice-toggle-btn');
+    const guidance = root.querySelector<HTMLDetailsElement>('#sh-guidance-panel');
+    expect(guidance).not.toBeNull();
+    expect(guidance?.open).toBe(false);
+    expect(guidance?.querySelector('#sh-guidance-move-bottom-btn')).not.toBeNull();
     expect(language && sentenceSet && language.compareDocumentPosition(sentenceSet) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(language?.parentElement?.nextElementSibling).toBe(translationLanguage?.parentElement);
-    expect(translationLanguage?.parentElement?.nextElementSibling).toBe(sentenceSet);
+    expect(translationLanguage?.parentElement?.nextElementSibling).toBe(guidance);
+    expect(guidance?.nextElementSibling).toBe(sentenceSet);
     expect(sentenceSet && target && sentenceSet.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(trainer?.contains(sentenceSet)).toBe(true);
     expect(trainer?.contains(target)).toBe(true);
@@ -54,14 +57,16 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(grammarAction?.parentElement).toBe(grammarGroup);
     expect(grammarLanguageToggle?.parentElement).toBe(grammarGroup);
     expect(grammarAction?.nextElementSibling).toBe(grammarLanguageToggle);
-    expect(transcript).not.toBeNull();
+    expect(transcript).toBeNull();
     expect(root.querySelector('#sh-record-btn')?.classList.contains('btn-record')).toBe(true);
     expect(root.querySelector('#sh-translate-btn')?.classList.contains('btn-secondary')).toBe(true);
-    const notice = root.querySelector<HTMLDetailsElement>('.sh-api-capability-notice');
-    expect(notice?.hidden).toBe(true);
-    root.querySelector<HTMLButtonElement>('#sh-api-notice-toggle-btn')?.click();
-    expect(notice?.hidden).toBe(false);
-    expect(notice?.open).toBe(true);
+    expect(guidance?.hidden).toBe(false);
+    expect(guidance).not.toBeNull();
+    guidance!.open = true;
+    expect(guidance?.open).toBe(true);
+    guidance?.querySelector<HTMLButtonElement>('#sh-guidance-move-bottom-btn')?.click();
+    expect(guidance?.open).toBe(false);
+    expect(trainer?.lastElementChild).toBe(guidance);
   });
 
   it('persists the Shadowing auto-play and auto-translation toggles', async () => {
@@ -107,10 +112,8 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     const root = document.createElement('div');
     await bootstrapApp(root, 'shadowing');
 
-    const transcriptInput = root.querySelector<HTMLInputElement>('#sh-transcript-input');
-    expect(transcriptInput).not.toBeNull();
-    // MUST start empty, NEVER prefilled with the reference sentence!
-    expect(transcriptInput?.value).toBe('');
+    // Recognizer output is retained for scoring/diagnostics but no longer shown in a separate user-facing transcript panel.
+    expect(root.querySelector('#sh-transcript-input')).toBeNull();
 
     // Simulate silence / empty recognizer result
     audioRecorder.setMockRecognizerOutputForTest({
@@ -146,13 +149,12 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     root.querySelector<HTMLButtonElement>('#sh-stop-score-btn')?.click();
     await new Promise((r) => setTimeout(r, 40));
 
-    const transcriptInput = root.querySelector<HTMLInputElement>('#sh-transcript-input');
-    expect(transcriptInput?.value).toBe('Could you tell me where the train station is');
-    expect(root.querySelector('#sh-recognizer-meta')?.textContent).toContain('87%');
+    expect(root.querySelector('#sh-transcript-input')).toBeNull();
+    expect(root.querySelector('#sh-recognizer-meta')).toBeNull();
 
     expect(root.querySelector('#sh-score-card')).not.toBeNull();
     expect(root.querySelector('.shadowing-main-card')?.contains(root.querySelector('.sh-result-strip'))).toBe(true);
-    expect(root.querySelector<HTMLDetailsElement>('.sh-transcript-details')).not.toBeNull();
+    expect(root.querySelector<HTMLDetailsElement>('.sh-transcript-details')).toBeNull();
     expect(root.querySelector('.metric-tile-overall #sh-overall-score')).not.toBeNull();
     expect(root.querySelector('#sh-word-replay-help')?.textContent).toContain('Tap any word below');
     expect(root.querySelector<HTMLButtonElement>('#sh-word-chips [data-word-replay]')).not.toBeNull();
@@ -163,7 +165,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(root.querySelectorAll('.sh-result-strip-words [data-word-replay]')).toHaveLength(
       root.querySelectorAll('#sh-word-chips [data-word-replay]').length
     );
-    expect(root.querySelector('.sh-result-replay-help')?.textContent).toContain('Shadowing Score Report');
+    expect(root.querySelector('.sh-result-replay-help')?.textContent).toContain('Detailed Report');
     expect(root.querySelector<HTMLButtonElement>('#sh-word-chips [data-word-replay]')?.getAttribute('aria-label')).toContain('Play pronunciation of');
     // In offline SpeechRecognizer mode, no raw WAV is kept and word timing / replay are disabled with a clear notice
     expect(root.querySelector('#sh-vad-summary')).toBeNull();
@@ -205,7 +207,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(root.querySelector('#sh-target-text')?.textContent).toBe('please nearest');
     expect(root.querySelector('#sh-exit-drill-btn')?.closest('.sh-drill-exit-actions')).not.toBeNull();
     expect(root.querySelector('#sh-exit-drill-btn')?.closest('.sh-player-controls')).toBeNull();
-    expect(root.querySelector<HTMLInputElement>('#sh-transcript-input')?.value).toBe('');
+    expect(root.querySelector('#sh-transcript-input')).toBeNull();
     expect(root.querySelector('#sh-fluency-score')).toBeNull();
     expect(root.querySelector('#sh-pace-score')).toBeNull();
 
@@ -306,7 +308,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(root.querySelector('.ielts-library-card')?.classList.contains('card')).toBe(false);
   });
 
-  it('loads offline starter sentences after switching languages, keeps IELTS available, and lets users dismiss the speech API notice', async () => {
+  it('loads offline starter sentences after switching languages, keeps IELTS available, and keeps guidance available', async () => {
     const root = document.createElement('div');
     // ShadowingView updates the shared bottom-navigation element through
     // document.querySelector, so mount the app as it is mounted in production.
@@ -314,12 +316,9 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     await bootstrapApp(root, 'shadowing');
     await new Promise((resolve) => setTimeout(resolve, 50));
 
-    const notice = root.querySelector<HTMLDetailsElement>('.sh-api-capability-notice');
+    const notice = root.querySelector<HTMLDetailsElement>('#sh-guidance-panel');
     expect(notice).not.toBeNull();
-    expect(notice?.querySelector('#sh-api-notice-dismiss-btn')).not.toBeNull();
-    notice?.querySelector<HTMLButtonElement>('#sh-api-notice-dismiss-btn')?.click();
-    expect(root.querySelector('.sh-api-capability-notice')?.hasAttribute('hidden')).toBe(true);
-    expect(localStorage.getItem('speakcoach_speech_api_notice_dismissed_v1')).toBe('true');
+    expect(notice?.querySelector('#sh-guidance-move-bottom-btn')).not.toBeNull();
 
     const languageSelect = root.querySelector<HTMLSelectElement>('#sh-language-select');
     expect(languageSelect).not.toBeNull();
@@ -329,7 +328,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
 
     expect(root.querySelector('#sh-target-text')?.textContent).toBe('Jag brukar ta en kort promenad efter frukosten.');
     expect(root.querySelector('.sh-empty-language-history')).toBeNull();
-    expect(root.querySelector('.sh-api-capability-notice')?.hasAttribute('hidden')).toBe(true);
+    expect(root.querySelector('#sh-guidance-panel')).not.toBeNull();
 
     const ieltsButton = root.querySelector<HTMLButtonElement>('#nav-ielts');
     expect(ieltsButton).not.toBeNull();

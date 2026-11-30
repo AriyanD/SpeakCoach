@@ -16,8 +16,10 @@ import type { GlobalTierSummary } from '../services/tierManager';
 import { stopAllTts } from '../services/ttsService';
 import { generateIeltsQuestionSets } from '../services/ieltsQuestionGenerator';
 import { compareIeltsAttempts } from '../services/ieltsLlmEvaluator';
-import { getIeltsQuestionSets, markIeltsQuestionSetCompleted, getPreviousIeltsQuestionSetGenerationCount, restorePreviousIeltsQuestionSets } from '../services/ieltsQuestionSetStore';
+import { ensureOfflineIeltsStarterSets, getIeltsQuestionSets, getIeltsQuestionGenerations, getSelectedIeltsQuestionGeneration, selectIeltsQuestionGeneration, markIeltsQuestionSetPartCompleted } from '../services/ieltsQuestionSetStore';
 import { confirmInApp } from './confirmDialog';
+import { stitchIcon } from './shared/stitchIcons';
+import { bindApiHealthLamps, renderApiHealthLamp } from './shared/apiHealthLamp';
 
 function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;');
@@ -48,6 +50,7 @@ export function renderIeltsView(
   let activeDraft: IeltsSessionDraft | null = null;
   let handledCompletedSessionId: string | null = null;
   let isRegeneratingQuestions = false;
+  let generationNavigationNotice: string | null = null;
   let requestedTopicInput = '';
   let preTestCheckDone = false;
   let evaluatorWarningText: string | null = null;
@@ -108,7 +111,7 @@ export function renderIeltsView(
       }));
 
       try {
-        markIeltsQuestionSetCompleted(state.plan.id);
+        markIeltsQuestionSetPartCompleted(state.plan.id, state.mode);
       } catch (error) {
         // A question-set status write must never prevent the actual test result
         // from being saved to history.
@@ -176,7 +179,7 @@ export function renderIeltsView(
 
     if (state.status === 'preparing') {
       container.innerHTML = `
-        <section class="card">
+        <section class="card sc-ui sc-ielts sc-session">
           <div class="card-header">
             <div class="ielts-session-heading">${state.mode.toUpperCase()} TEST SESSION</div>
             <button type="button" class="btn btn-secondary ielts-quit-button" id="ielts-cancel-test-btn">Cancel</button>
@@ -203,42 +206,50 @@ export function renderIeltsView(
     }
 
     if (state.status === 'idle') {
+      ensureOfflineIeltsStarterSets();
+      const generations = getIeltsQuestionGenerations();
       const allSets = getIeltsQuestionSets();
-      // Completed sets live in Test History only; keep the active library limited
-      // to the current five pending sets (or fewer if the user has not refreshed).
-      const sets = allSets.filter((set) => set.status === 'new' && set.plan.id.includes('llm'));
-      const tierBadge = summary.slots.llm_evaluator.label === 'Online AI' ? 'online' : 'offline';
-      const setRows = sets.map((set) => `
+      const selectedGeneration = getSelectedIeltsQuestionGeneration();
+      const selectedGenerationIndex = generations.findIndex(item => item.id === selectedGeneration?.id);
+      const generationIndex = Math.max(0, selectedGenerationIndex);
+      const generationPosition = generations.length ? generationIndex + 1 : 0;
+      const generationTotal = generations.length;
+      const sets = (selectedGeneration?.sets ?? []).filter(set => set.plan.id.includes('llm') || set.id.startsWith('offline-starter-'));
+      const setRows = sets.map((set) => {
+        const parts = set.partStatus ?? { part1: set.status === 'completed' ? 'completed' : 'not_started', part2: set.status === 'completed' ? 'completed' : 'not_started', part3: set.status === 'completed' ? 'completed' : 'not_started' };
+        const completedParts = (['part1', 'part2', 'part3'] as const).filter(part => parts[part] === 'completed');
+        const statusLabel = completedParts.length === 3 ? 'Fully completed' : completedParts.length ? completedParts.map(part => part.replace('part', 'Part ')).join(' + ') + ' completed' : '';
+        const previewPart1 = set.plan.part1Questions[0]?.question ?? set.title;
+        const previewPart2 = set.plan.part2CueCard.prompt || set.plan.part2CueCard.title;
+        const previewPart3 = set.plan.part3Questions[0]?.question ?? previewPart1;
+        return `
         <article class="ielts-set-row">
-          <div class="ielts-set-copy">
-            <div class="ielts-set-title">${escapeHtml(set.title)}</div>
+          <div class="ielts-set-copy" data-preview-part1="${escapeHtml(previewPart1)}" data-preview-part2="${escapeHtml(previewPart2)}" data-preview-part3="${escapeHtml(previewPart3)}">
+            <div class="ielts-set-title">${escapeHtml(set.plan.part1Topics[0] || set.title)}</div>
+            <p class="ielts-set-preview">${escapeHtml(previewPart1)}</p>
+            ${statusLabel ? `<span class="ielts-set-status ${completedParts.length === 3 ? 'completed' : 'partial'}">${escapeHtml(statusLabel)}</span>` : ''}
           </div>
-          ${set.status === 'completed' ? '<span class="ielts-set-status completed">Completed</span>' : ''}
-          <button type="button" class="btn btn-primary ielts-set-start" data-start-set="${escapeHtml(set.id)}">Start practice</button>
+          <button type="button" class="btn btn-primary ielts-set-start" data-start-set="${escapeHtml(set.id)}" aria-label="Start practice: ${escapeHtml(set.title)}">Start</button>
         </article>
-      `).join('');
+      `;
+      }).join('');
 
       container.innerHTML = `
-        <div class="ielts-library-page ielts-library-card">
+        <div class="ielts-library-page ielts-library-card sc-ui sc-ielts sc-home">
           <div class="page-heading">
             <div class="page-heading-title">
               <h1 class="card-title">IELTS Speaking</h1>
             </div>
-            <span class="tier-badge ${tierBadge}"><span class="tier-dot"></span>${summary.slots.llm_evaluator.tier === 3 ? 'API required' : 'Online AI'}</span>
           </div>
 
-          <div id="ielts-eval-warning-banner" class="ielts-evaluator-chip" style="display:${evaluatorWarningText ? 'flex' : 'none'};">
-            <div class="ielts-evaluator-copy">
-              <strong>Evaluator connection warning</strong>
-              <p id="ielts-eval-warning-text" class="card-subtitle">${escapeHtml(evaluatorWarningText || 'Your answers are saved even if evaluation is unavailable.')}</p>
+          <details class="ielts-guidance-panel" id="ielts-guidance-panel">
+            <summary><span>Read before use</span><span class="ielts-guidance-hint">Important information</span></summary>
+            <div class="ielts-guidance-content">
+              ${summary.slots.llm_evaluator.tier === 3 || evaluatorWarningText ? `<section><h3>AI evaluation</h3><p id="ielts-eval-warning-text">${escapeHtml(evaluatorWarningText || 'An AI API is required for IELTS evaluation. Your answers are saved if evaluation cannot be completed. Reconnect your evaluator and retry from Test History.')}</p><button type="button" class="btn btn-secondary" id="ielts-open-settings-btn">Review Settings</button></section>` : ''}
+              ${summary.slots.ielts_stt.tier === 3 ? `<section><h3>Speech recognition accuracy</h3><p>Answers are currently transcribed with the device's system speech recognizer. Depending on your Android speech service and device settings, it may use online services. Accuracy can vary, especially with accents or background noise; a tested AI speech-to-text provider may offer more consistent results.</p></section>` : ''}
+              <div class="btn-row ielts-guidance-actions"><button type="button" class="btn btn-secondary" id="ielts-guidance-move-bottom-btn">Move to bottom</button></div>
             </div>
-            <button type="button" class="btn btn-secondary" id="ielts-open-settings-btn">Review Settings</button>
-          </div>
-${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="status">An AI API is required for IELTS evaluation. Your answers are saved if evaluation cannot be completed; reconnect and retry from Test History.</div>` : ''}
-          ${summary.slots.ielts_stt.tier === 3 ? `<details class="offline-quality-notice" aria-label="Offline transcription accuracy notice">
-            <summary><strong>Transcription accuracy notice</strong><span class="offline-quality-learn-more">Learn more</span></summary>
-            <p>Answers are currently transcribed with the device's system speech recognizer. Depending on your Android speech service and device settings, it may use online services. Accuracy may vary, especially with accents or background noise; a tested AI speech-to-text provider may offer more consistent results.</p>
-          </details>` : ''}
+          </details>
 
           <div id="ielts-draft-banner" class="ielts-draft-banner" style="${activeDraft ? 'display:block;' : 'display:none;'}">
             <strong class="ielts-draft-title">A saved session is waiting</strong>
@@ -249,14 +260,13 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
             </div>
           </div>
 
+          <section class="sc-sets-card" aria-labelledby="ielts-sets-title">
           <div class="ielts-library-heading">
             <div>
-              <h2 class="card-title">Question sets</h2>
-              <p class="card-subtitle">${sets.length} available · ${allSets.filter((set) => set.status === 'completed').length} completed in history</p>
+              <h2 class="card-title" id="ielts-sets-title">${stitchIcon('sparkle')}<span>Your question sets</span></h2>
+              <p class="card-subtitle">Set ${generationPosition} of ${generationTotal} · ${sets.length}/5 question sets · ${allSets.filter((set) => set.status === 'completed').length} fully completed</p>
             </div>
-            <div class="ielts-library-actions">
-              <button type="button" class="btn btn-secondary" id="ielts-restore-sets-btn" ${getPreviousIeltsQuestionSetGenerationCount() === 0 || isRegeneratingQuestions ? 'disabled' : ''}>Restore previous sets</button>
-            </div>
+            ${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }])}
           </div>
           <div class="form-field ielts-topic-field">
             <label for="ielts-topic-input" class="form-label">Optional topic for Parts 2 &amp; 3</label>
@@ -265,15 +275,21 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
               <button type="button" class="btn btn-secondary" id="ielts-random-topic-btn">Random topic</button>
             </div>
             <div class="ielts-topic-generate-action">
-              <button type="button" class="btn btn-primary ielts-refresh-btn" id="ielts-refresh-sets-btn" ${isRegeneratingQuestions ? 'disabled aria-busy="true"' : 'aria-busy="false"'}>${isRegeneratingQuestions ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>Preparing five sets…</span><small class="ielts-loading-hint">0 of 5 ready</small></span>' : 'Get new question sets'}</button>
+              <button type="button" class="btn btn-primary ielts-refresh-btn ${generationNavigationNotice ? 'ielts-attention' : ''}" id="ielts-refresh-sets-btn" ${isRegeneratingQuestions ? 'disabled aria-busy="true"' : 'aria-busy="false"'}>${isRegeneratingQuestions ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>0 of 5 ready</span></span>' : 'Get new question sets'}</button>
             </div>
-            <div id="ielts-set-notice" class="ielts-library-notice" role="status" aria-live="polite" hidden></div>
+            <div class="ielts-library-actions ielts-generation-nav">
+              <button type="button" class="btn btn-secondary" id="ielts-generation-prev-btn" aria-label="Previous set" ${generationIndex <= 0 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronLeft')}</button>
+              <span class="ielts-generation-position"><span class="sc-sr">Set </span>${generationPosition}/${generationTotal}</span>
+              <button type="button" class="btn btn-secondary" id="ielts-generation-next-btn" aria-label="Next set" ${generations.length === 0 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronRight')}</button>
+            </div>
+            <div id="ielts-set-notice" class="ielts-library-notice" role="status" aria-live="polite" ${generationNavigationNotice ? '' : 'hidden'}>${escapeHtml(generationNavigationNotice || '')}</div>
           </div>
+          </section>
           <div class="ielts-set-mode-row">
             <span class="form-label" id="ielts-mode-label">Test mode</span>
             <div class="ielts-mode-control">
               <div class="ielts-mode-segmented" role="radiogroup" aria-labelledby="ielts-mode-label">
-                <button type="button" class="active" role="radio" aria-checked="true" tabindex="0" data-mode-choice="full">Full</button>
+                <button type="button" class="active" role="radio" aria-checked="true" tabindex="0" data-mode-choice="full">Full test</button>
                 <button type="button" role="radio" aria-checked="false" tabindex="-1" data-mode-choice="part1">Part 1</button>
                 <button type="button" role="radio" aria-checked="false" tabindex="-1" data-mode-choice="part2">Part 2</button>
                 <button type="button" role="radio" aria-checked="false" tabindex="-1" data-mode-choice="part3">Part 3</button>
@@ -289,19 +305,29 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
           <div id="ielts-set-list" class="ielts-set-list">
             ${setRows || '<div class="ielts-library-empty" id="ielts-library-empty" aria-live="polite"><strong>No saved question sets yet</strong><p>Connect and successfully test an AI Question &amp; Sentence Generator in Settings, then tap “Get new question sets” to create your first IELTS practice sets.</p><button type="button" class="btn btn-secondary ielts-empty-settings-btn" id="ielts-empty-settings-btn">Open AI settings</button></div>'}
           </div>
-          <button type="button" class="btn btn-secondary ielts-history-link" id="ielts-history-btn">View past results &amp; trends</button>
+          <button type="button" class="btn btn-secondary ielts-history-link" id="ielts-history-btn">${stitchIcon('trendingUp')}<span>View past results &amp; trends</span></button>
         </div>
       `;
 
+      bindApiHealthLamps(container);
       if (!preTestCheckDone && summary.slots.llm_evaluator.label === 'Online AI') {
         preTestCheckDone = true;
         loadAllSlotsConfig().then(async (allConfigs) => {
           const testRes = await testSlotConnection(allConfigs.llm_evaluator, { recordRuntimeFailure: false });
           if (!testRes.ok) {
             evaluatorWarningText = `Evaluator pre-test warning (${testRes.message}). Your answers are still saved if evaluation fails.`;
-            const warning = container.querySelector<HTMLElement>('#ielts-eval-warning-banner');
-            const warningText = container.querySelector<HTMLElement>('#ielts-eval-warning-text');
-            if (warning && warningText) { warning.style.display = 'flex'; warningText.textContent = evaluatorWarningText; }
+            const guidance = container.querySelector<HTMLElement>('.ielts-guidance-content');
+            if (guidance) {
+              let warningText = guidance.querySelector<HTMLElement>('#ielts-eval-warning-text');
+              if (!warningText) {
+                const section = document.createElement('section');
+                section.innerHTML = '<h3>AI evaluation</h3><p id="ielts-eval-warning-text"></p><button type="button" class="btn btn-secondary" id="ielts-open-settings-btn">Review Settings</button>';
+                guidance.prepend(section);
+                warningText = section.querySelector<HTMLElement>('#ielts-eval-warning-text');
+                section.querySelector<HTMLButtonElement>('#ielts-open-settings-btn')?.addEventListener('click', () => callbacks.onOpenSettings?.());
+              }
+              if (warningText) warningText.textContent = evaluatorWarningText;
+            }
           }
         }).catch(() => {});
       }
@@ -323,6 +349,11 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
 
       container.querySelector<HTMLButtonElement>('#ielts-open-settings-btn')?.addEventListener('click', () => callbacks.onOpenSettings?.());
       container.querySelector<HTMLButtonElement>('#ielts-empty-settings-btn')?.addEventListener('click', () => callbacks.onOpenSettings?.());
+      container.querySelector<HTMLButtonElement>('#ielts-guidance-move-bottom-btn')?.addEventListener('click', () => {
+        const panel = container.querySelector<HTMLDetailsElement>('#ielts-guidance-panel');
+        const page = container.querySelector<HTMLElement>('.ielts-library-page');
+        if (panel && page) { panel.open = false; page.append(panel); }
+      });
 
       const modeSelect = container.querySelector<HTMLSelectElement>('#ielts-set-mode');
       const modeButtons = Array.from(container.querySelectorAll<HTMLButtonElement>('[data-mode-choice]'));
@@ -334,10 +365,20 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
           button.tabIndex = active ? 0 : -1;
         });
       };
+      const syncSetPreviews = (selectedMode: string): void => {
+        const part = selectedMode === 'part2' ? 'part2' : selectedMode === 'part3' ? 'part3' : 'part1';
+        container.querySelectorAll<HTMLElement>('.ielts-set-copy').forEach(copy => {
+          const preview = copy.querySelector<HTMLElement>('.ielts-set-preview');
+          const text = copy.getAttribute(`data-preview-${part}`);
+          if (preview && text) preview.textContent = text;
+        });
+      };
       modeButtons.forEach((button, index) => {
         button.addEventListener('click', () => {
           if (modeSelect && button.dataset.modeChoice) modeSelect.value = button.dataset.modeChoice;
-          syncModeButtons(button.dataset.modeChoice || 'full');
+          const selectedMode = button.dataset.modeChoice || 'full';
+          syncModeButtons(selectedMode);
+          syncSetPreviews(selectedMode);
         });
         button.addEventListener('keydown', (event) => {
           if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -348,11 +389,11 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
           next?.focus();
         });
       });
-      if (modeSelect) syncModeButtons(modeSelect.value);
+      if (modeSelect) { syncModeButtons(modeSelect.value); syncSetPreviews(modeSelect.value); }
 
       container.querySelectorAll<HTMLButtonElement>('[data-start-set]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const set = getIeltsQuestionSets().find((item) => item.id === btn.dataset.startSet && item.status === 'new');
+          const set = getIeltsQuestionSets().find((item) => item.id === btn.dataset.startSet);
           if (!set) return;
           const mode = (container.querySelector<HTMLSelectElement>('#ielts-set-mode')?.value || 'full') as IeltsTestMode;
           btn.disabled = true;
@@ -374,21 +415,32 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
         if (input) input.value = requestedTopicInput;
       });
 
-      container.querySelector<HTMLButtonElement>('#ielts-restore-sets-btn')?.addEventListener('click', () => {
-        const restored = restorePreviousIeltsQuestionSets();
-        render(ieltsSessionEngine.getState());
-        const notice = container.querySelector<HTMLElement>('#ielts-set-notice');
-        if (notice) {
-          notice.textContent = restored?.length
-            ? `Restored ${restored.length} previous question sets. The set batch you replaced is now available as the previous generation.`
-            : 'No previous question-set generation is available.';
-          notice.classList.toggle('error', !restored);
+      const moveGeneration = (direction: -1 | 1): void => {
+        const currentGenerations = getIeltsQuestionGenerations();
+        const current = getSelectedIeltsQuestionGeneration();
+        const index = currentGenerations.findIndex(item => item.id === current?.id);
+        const target = currentGenerations[index + direction];
+        if (target && selectIeltsQuestionGeneration(target.id)) {
+          generationNavigationNotice = null;
+          render(ieltsSessionEngine.getState());
+          return;
         }
-      });
+        if (direction === 1 && currentGenerations.length > 0 && index >= currentGenerations.length - 1) {
+          generationNavigationNotice = "You've reached the end of your saved question sets. Generate a new set to continue.";
+          render(ieltsSessionEngine.getState());
+          const generate = container.querySelector<HTMLButtonElement>('#ielts-refresh-sets-btn');
+          generate?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+        }
+      };
+      container.querySelector<HTMLButtonElement>('#ielts-generation-prev-btn')?.addEventListener('click', () => moveGeneration(-1));
+      container.querySelector<HTMLButtonElement>('#ielts-generation-next-btn')?.addEventListener('click', () => moveGeneration(1));
 
       container.querySelector<HTMLButtonElement>('#ielts-refresh-sets-btn')?.addEventListener('click', async () => {
         if (isRegeneratingQuestions) return;
+        generationNavigationNotice = null;
+        container.querySelector<HTMLButtonElement>('#ielts-refresh-sets-btn')?.classList.remove('ielts-attention');
         const notice = container.querySelector<HTMLElement>('#ielts-set-notice');
+        if (notice) { notice.hidden = true; notice.textContent = ''; }
         const emptyState = container.querySelector<HTMLElement>('#ielts-library-empty');
         if (summary.slots.llm_generator.label !== 'Online AI') {
           const message = 'AI is not connected. Open AI Settings, configure a provider for “Question & Sentence Generator”, then tap Test API 1.';
@@ -411,9 +463,9 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
         if (button) {
           button.disabled = true;
           button.setAttribute('aria-busy', 'true');
-          button.innerHTML = '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>Preparing five sets…</span><small class="ielts-loading-hint">0 of 5 ready</small></span>';
+          button.innerHTML = '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>0 of 5 ready</span></span>';
         }
-        if (notice) { notice.hidden = false; notice.textContent = 'Preparing five new AI question sets (0 of 5 ready). Your current unfinished sets will be replaced only after the new batch is saved.'; notice.classList.remove('error', 'is-visible'); }
+        if (notice) { notice.hidden = false; notice.textContent = 'Filling the current generation to five sets. Successfully generated sets are saved immediately; tap Generate again to fill any remaining spaces.'; notice.classList.remove('error', 'is-visible'); }
         try {
           const requestedTopic = requestedTopicInput.trim();
           const added = await generateIeltsQuestionSets(5, {
@@ -422,7 +474,7 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
               const progressText = completed + ' of ' + total + ' sets ready';
               if (notice) {
                 notice.hidden = false;
-                notice.textContent = progressText + '. Generating the remaining sets; your current unfinished sets will be replaced only after the new batch is saved.';
+                notice.textContent = progressText + '. Generated sets are saved immediately; the next click will resume any remaining spaces.';
               }
               if (button) {
                 const copy = button.querySelector<HTMLElement>('.ielts-loading-copy > span');
@@ -430,7 +482,7 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
               }
             }
           });
-          if (notice) notice.textContent = `${added.length} new set(s) ready. Previous unfinished sets were replaced; completed sets remain in history.`;
+          if (notice) notice.textContent = `${added.length} set(s) generated. The current generation now contains ${getSelectedIeltsQuestionGeneration()?.sets.length ?? 0} of 5 sets.`;
         } catch (err: any) {
           if (notice) { notice.textContent = err?.message || 'Question generation failed.'; notice.classList.add('error'); }
         } finally {
@@ -483,13 +535,37 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
     const totalQ = state.totalSteps || 1;
     const currentQNum = state.currentStepIndex + 1;
     const currentStep = state.currentStep;
-    const partLabel = currentStep
-      ? currentStep.part === 1
-        ? 'Part 1: Interview'
-        : currentStep.part === 2
-          ? 'Part 2: Long Turn'
-          : 'Part 3: Discussion'
-      : 'IELTS';
+    const partNumber = currentStep?.part;
+    const partName = partNumber === 1
+      ? 'Part 1 · Interview'
+      : partNumber === 2
+        ? 'Part 2 · Long turn'
+        : partNumber === 3
+          ? 'Part 3 · Discussion'
+          : 'IELTS';
+    const modeName = state.mode === 'full' ? 'Full test' : `Part ${state.mode.slice(-1)}`;
+    // The badge reflects the real engine state; the "paused" label is shown for the
+    // existing error/retry state because the session is waiting for the user.
+    const badge: { label: string; tone: 'accent' | 'success' | 'warning'; live: boolean } =
+      state.status === 'error'
+        ? { label: 'Session paused', tone: 'warning', live: false }
+        : state.status === 'evaluating'
+          ? { label: `${modeName} · Complete`, tone: 'accent', live: false }
+          : state.status === 'prep_countdown'
+            ? { label: 'Part 2 · Preparation', tone: 'warning', live: false }
+            : state.status === 'cue_tone' || state.status === 'recording'
+              ? { label: `${partNumber ? `Part ${partNumber}` : 'IELTS'} · Speaking`, tone: 'success', live: true }
+              : { label: partName, tone: 'accent', live: false };
+    const progressPercent = Math.min(100, Math.max(0, Math.round((currentQNum / totalQ) * 100)));
+    const progressLabel = partNumber === 2 ? 'Part 2 · Long turn' : `Question ${currentQNum} of ${totalQ}`;
+    const progressHtml = `
+      <div class="sc-session-progress">
+        <div class="ielts-progress-track" role="progressbar" aria-label="Test progress" aria-valuemin="0" aria-valuemax="${totalQ}" aria-valuenow="${currentQNum}" aria-valuetext="${progressLabel}">
+          <span class="ielts-progress-fill" style="width: ${progressPercent}%"></span>
+        </div>
+        <span class="ielts-question-count">${progressLabel}</span>
+      </div>
+    `;
 
     let contentHtml = '';
 
@@ -512,13 +588,17 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
       `;
     } else if (state.status === 'evaluating') {
       contentHtml = `
-        <div class="ielts-processing-state" role="status" aria-live="polite">
-          <div class="ielts-state-icon is-animated"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9m5 10V5m5 14v-7m5 7V3"/></svg></div>
+        <div class="sc-session-center">
+        <div class="ielts-processing-state sc-state-card" role="status" aria-live="polite">
+          <span class="sc-spinner" aria-hidden="true"></span>
           <h2 class="ielts-state-title">Evaluating your test…</h2>
           <p class="ielts-state-copy">
             Analyzing fluency, pauses, grammar accuracy, and vocabulary complexity against IELTS speaking criteria. Pronunciation is reported separately when a supported pronunciation assessment is available.
           </p>
         </div>
+        <div class="sc-callout sc-callout-warning" role="note">${stitchIcon('info')}<span>Back is ignored while your test is being evaluated.</span></div>
+        </div>
+        <p class="sc-session-footnote">Practice estimates, not official IELTS scores.</p>
       `;
     } else if (state.status === 'transcribing') {
       contentHtml = `
@@ -565,66 +645,70 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
         `;
       }
 
+      const waveBars = '<span class="sc-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>';
+      const dangerWaveBars = '<span class="sc-wave sc-wave-danger" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>';
+      const questionDisclosureHtml = !isPart2
+        ? `<details class="ielts-question-text-disclosure">
+            <summary><span class="sc-disclosure-label">${stitchIcon('eye')}<span>Show question text</span></span>${stitchIcon('chevronDown', 'sc-chevron')}</summary>
+            <div class="ielts-question-text">
+              ${escapeHtml(String(currentStep?.canonicalQuestion?.text || currentStep?.questionText || ''))}
+            </div>
+          </details>`
+        : '';
+
       let examinerStatusHtml = '';
       if (state.status === 'examiner_speaking') {
         examinerStatusHtml = `
-          <div class="ielts-live-wave" role="status" aria-live="polite">
-            <span class="ielts-speaker-indicator" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path class="speaker-wave speaker-wave-one" d="M17 9a5 5 0 0 1 0 6"/><path class="speaker-wave speaker-wave-two" d="M19.5 6.5a9 9 0 0 1 0 11"/></svg></span>
-            <span>${state.examinerAudioStarted ? 'Examiner speaking. Please listen carefully.' : 'Please wait for the examiner’s question. Audio will start shortly.'}</span>
+          <div class="ielts-live-wave sc-status-block" role="status" aria-live="polite">
+            ${waveBars}
+            <span class="sc-status-text">${state.examinerAudioStarted ? 'Examiner speaking. Please listen carefully.' : 'Please wait for the examiner’s question. Audio will start shortly.'}</span>
           </div>
         `;
       } else if (state.status === 'cue_tone') {
         examinerStatusHtml = `
-          <div class="ielts-live-wave is-candidate-turn" role="status" aria-live="polite">
-            <span class="ielts-turn-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v3m-4 0h8"/></svg></span>
-            <span>Your turn. Speak clearly into the microphone.</span>
+          <div class="ielts-live-wave is-candidate-turn sc-status-block" role="status" aria-live="polite">
+            <span class="sc-turn-icon" aria-hidden="true">${stitchIcon('mic')}</span>
+            <span class="sc-status-text">Your turn. Speak clearly into the microphone.</span>
           </div>
         `;
       }
 
-      const examinerVoiceNoticeHtml = state.activeVoiceTier
-        ? state.activeVoiceTier.tier >= 3
-          ? `<div class="status-box info ielts-voice-tier-notice" role="status">Using the basic Android voice. Online TTS was unavailable for this question.${state.activeVoiceTier.reason ? `<p class="card-subtitle">Reason: ${escapeHtml(state.activeVoiceTier.reason)}</p>` : ''}</div>`
-          : `<div class="tier-badge online ielts-voice-tier-notice" role="status">Examiner voice ready</div>`
+      const examinerVoiceNoticeHtml = state.activeVoiceTier && state.activeVoiceTier.tier >= 3
+        ? `<div class="status-box info ielts-voice-tier-notice" role="status">Using the basic Android voice. Online TTS was unavailable for this question.${state.activeVoiceTier.reason ? `<p class="card-subtitle">Reason: ${escapeHtml(state.activeVoiceTier.reason)}</p>` : ''}</div>`
         : '';
 
-      let actionAreaHtml = '';
+      let mainHtml = examinerStatusHtml + examinerVoiceNoticeHtml + questionDisclosureHtml + cueCardHtml;
+      let primaryActionHtml = '';
       if (state.status === 'prep_countdown') {
-        actionAreaHtml = `
-          <div class="ielts-timer-banner">
-            <div>
-              <div class="ielts-timer-label">PREPARATION TIME</div>
-              <div class="ielts-timer-clock">${formatTime(state.prepSecondsRemaining)}</div>
-            </div>
-            <button type="button" class="btn btn-primary" id="ielts-skip-prep-btn">
-              Start speaking now
-            </button>
+        mainHtml = `
+          <div class="sc-prep-timer">
+            <div class="ielts-timer-label">Preparation time</div>
+            <div class="ielts-timer-clock">${formatTime(state.prepSecondsRemaining)}</div>
           </div>
-          <div>
-            <label class="ielts-notes-label">
+          ${cueCardHtml}
+          <div class="sc-notes">
+            <label class="ielts-notes-label" for="ielts-prep-notes">
               Notes (optional):
             </label>
             <textarea class="ielts-notes-area" id="ielts-prep-notes" placeholder="Jot down keywords, bullet points, or ideas for your 2-minute talk...">${escapeHtml(state.candidateNotes)}</textarea>
           </div>
+          ${examinerVoiceNoticeHtml}
         `;
+        primaryActionHtml = `<button type="button" class="btn btn-primary sc-primary-action" id="ielts-skip-prep-btn">${stitchIcon('mic')}<span>Start speaking now</span></button>`;
       } else if (state.status === 'recording') {
         const isTimedGuidancePart = currentStep?.part === 1 || currentStep?.part === 3;
         const speakingGuidance = currentStep?.part === 1
           ? 'Aim to speak for around 10–20 seconds. Recording stops automatically after 45 seconds, or you can tap Stop whenever you\'re ready.'
           : 'Aim to speak for around 30–60 seconds. Recording stops automatically after 70 seconds, or you can tap Stop whenever you\'re ready.';
-        actionAreaHtml = `
-          <div class="ielts-timer-banner">
-            <div class="ielts-recording-copy">
-              <div class="ielts-recording-label">
-                <span class="recording-led"></span> Recording in progress
-              </div>
-              ${isTimedGuidancePart
-                ? `<div class="ielts-speaking-guidance-wrap"><p class="ielts-speaking-guidance">${speakingGuidance}</p><div class="ielts-final-countdown" role="timer" aria-live="off" hidden>${Math.max(0, state.talkSecondsRemaining)}</div></div>`
-                : `<div class="ielts-timer-clock recording">${formatTime(state.talkSecondsRemaining)}</div>`}
+        mainHtml = `
+          <div class="sc-status-block sc-recording-block">
+            ${dangerWaveBars}
+            <div class="ielts-recording-label">
+              <span class="recording-led"></span> Recording in progress
             </div>
-            <button type="button" class="btn btn-primary" id="ielts-done-speaking-btn">
-              Done speaking
-            </button>
+            ${isTimedGuidancePart
+              ? `<div class="ielts-speaking-guidance-wrap"><p class="ielts-speaking-guidance">${speakingGuidance}</p><div class="ielts-final-countdown" role="timer" aria-live="off" hidden>${Math.max(0, state.talkSecondsRemaining)}</div></div>`
+              : `<div class="ielts-timer-clock recording">${formatTime(state.talkSecondsRemaining)}</div>`}
           </div>
           ${isPart2 && state.candidateNotes ? `
             <div class="ielts-candidate-notes">
@@ -632,48 +716,36 @@ ${summary.slots.llm_evaluator.tier === 3 ? `<div class="status-box info" role="s
               <p class="ielts-candidate-notes-copy">${escapeHtml(state.candidateNotes)}</p>
             </div>
           ` : ''}
+          ${questionDisclosureHtml}
+          ${cueCardHtml}
         `;
+        primaryActionHtml = `<button type="button" class="btn btn-primary sc-primary-action sc-danger-action" id="ielts-done-speaking-btn">${stitchIcon('stop')}<span>Stop</span></button>`;
       }
 
       contentHtml = `
-        <div class="ielts-question-meta">
-          <span class="ielts-badge-part">${partLabel}</span>
-          <span class="ielts-question-count">Question ${currentQNum} of ${totalQ}</span>
+        <div class="sc-session-main">
+          ${mainHtml}
         </div>
-        <div class="ielts-progress-track" role="progressbar" aria-label="Test progress" aria-valuemin="0" aria-valuemax="${totalQ}" aria-valuenow="${currentQNum}">
-          <span class="ielts-progress-fill" style="width: ${Math.min(100, Math.max(0, Math.round((currentQNum / totalQ) * 100)))}%"></span>
+        <div class="sc-session-footer">
+          ${primaryActionHtml}
+          ${state.status === 'recording' ? `<button type="button" class="btn btn-secondary ielts-skip-active-question sc-skip-action" id="ielts-skip-active-question-btn"><span>Skip question</span>${stitchIcon('skipNext')}</button>` : ''}
         </div>
-        <div class="ielts-question-area">
-${!isPart2
-            ? `<details class="ielts-question-text-disclosure">
-                <summary>Show question text</summary>
-                <div class="ielts-question-text">
-                  ${escapeHtml(String(currentStep?.canonicalQuestion?.text || currentStep?.questionText || ''))}
-                </div>
-              </details>`
-            : ''}
-          ${cueCardHtml}
-        </div>
-        <div class="ielts-action-area">
-          ${examinerStatusHtml}
-          ${examinerVoiceNoticeHtml}
-          ${actionAreaHtml}
-          <button type="button" class="btn btn-secondary ielts-skip-active-question" id="ielts-skip-active-question-btn">Skip question</button>
-        </div>
-
       `;
     }
 
     container.innerHTML = `
-      <section class="card ielts-session-card">
+      <section class="card ielts-session-card sc-ui sc-ielts sc-session">
         <div class="ielts-session-topbar">
-          ${state.status !== 'evaluating' ? `<button type="button" class="ielts-session-close" id="ielts-cancel-test-btn" aria-label="Quit test" title="Quit test">×</button>` : '<span class="ielts-session-close-placeholder"></span>'}
-          <strong>${partLabel} · ${currentQNum} of ${totalQ}</strong>
+          <span class="ielts-badge-part sc-badge sc-badge-${badge.tone}">${badge.live ? '<span class="sc-live-dot" aria-hidden="true"></span>' : ''}<span>${badge.label}</span></span>
+          ${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }])}
+          ${state.status !== 'evaluating' ? `<button type="button" class="ielts-session-close" id="ielts-cancel-test-btn" aria-label="Quit test" title="Quit test">${stitchIcon('close')}</button>` : '<span class="ielts-session-close-placeholder"></span>'}
         </div>
+        ${state.status === 'evaluating' ? '' : progressHtml}
         ${contentHtml}
       </section>
     `;
 
+    bindApiHealthLamps(container);
     // Bind event handlers
     container.querySelector<HTMLButtonElement>('#ielts-cancel-test-btn')?.addEventListener('click', () => {
       void confirmInApp({

@@ -1,0 +1,648 @@
+.sc-ui.sc-shadowing { --sc-player-icon: #1A1A1A; }
+/* Stitch redesign of the Shadowing Trainer.
+   Scoped to .sc-shadowing roots (set in ShadowingView.ts). Layout order is
+   adjusted with CSS only, so DOM order, IDs and tab order stay unchanged.
+   Rules for the translation / grammar card start with #sh-translation-card
+   (see tests/cssIntegrity.test.ts). */
+
+/* ---------- Page layout ---------- */
+.sc-ui.sc-shadowing.shadowing-main-card {
+  all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px; min-width: 0; color: var(--sc-text);
+}
+.sc-ui.sc-shadowing.shadowing-main-card > * { grid-column: 1 / -1; min-width: 0; margin: 0; }
+.sc-ui.sc-shadowing.shadowing-main-card > .sh-language-picker-field { grid-column: auto; }
+.sc-ui.sc-shadowing .page-heading { all: unset; display: flex; align-items: center; justify-content: flex-end; }
+.sc-ui.sc-shadowing .page-heading-title { all: unset; }
+.sc-ui.sc-shadowing .page-heading h1 {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.sc-ui.sc-shadowing .sh-provider-notice { margin: 0; color: var(--sc-muted); font-size: 12px; line-height: 16px; }
+.sc-ui.sc-shadowing .sh-language-picker-field { all: unset; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sc-ui.sc-shadowing .sh-language-picker-label { all: unset; display: flex; align-items: center; gap: 6px; color: var(--sc-muted); font-size: 12px; line-height: 16px; font-weight: 500; }
+.sc-ui.sc-shadowing .sh-language-picker-label svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sc-ui.sc-shadowing .sh-language-select { width: 100%; }
+.sc-ui.sc-shadowing svg.sh-inline-icon, .sc-ui.sc-shadowing svg.sh-player-symbol { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Sentence Set card ---------- */
+.sc-ui.sc-shadowing .sh-sentence-set-details {
+  all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 8px 16px 16px;
+  border-radius: 16px; border: 1px solid var(--sc-border); background: var(--sc-surface);
+}
+.sc-ui.sc-shadowing .sh-sentence-set-heading {
+  all: unset; display: flex; align-items: center; gap: 8px; margin: 0 -8px; padding: 0 8px 8px;
+  border-bottom: 2px solid color-mix(in srgb, var(--sc-muted) 35%, transparent);
+}
+.sc-ui.sc-shadowing .sh-sentence-set-heading h2 {
+  all: unset; display: flex; align-items: center; gap: 8px; font-size: 17px; line-height: 22px; font-weight: 600;
+  letter-spacing: -.4px; text-transform: capitalize; color: var(--sc-text);
+}
+.sc-ui.sc-shadowing .sh-sentence-set-heading h2::before {
+  content: ""; width: 16px; height: 16px; flex: none; background: var(--sc-accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 3 9 5-9 5-9-5z'/%3E%3Cpath d='m3 13 9 5 9-5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 3 9 5-9 5-9-5z'/%3E%3Cpath d='m3 13 9 5 9-5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.sc-ui.sc-shadowing .sh-exercise-heading h2::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10v4M8 6v12M12 3v18M16 8v8M20 11v2'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10v4M8 6v12M12 3v18M16 8v8M20 11v2'/%3E%3C/svg%3E");
+}
+/* The summary line duplicates the stepper, the difficulty pills and the button state, so it is kept for assistive technology only. */
+.sc-ui.sc-shadowing .sh-sentence-set-summary, .sc-ui.sc-shadowing .sh-history-caption {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.sc-ui.sc-shadowing .sh-set-guidance, .sc-ui.sc-shadowing .sh-difficulty-note { margin: 0; color: var(--sc-muted); font-size: 12px; line-height: 16px; }
+.sc-ui.sc-shadowing .pill-tabs { all: unset; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.sc-ui.sc-shadowing .pill-btn {
+  all: unset; box-sizing: border-box; cursor: pointer; min-height: 40px; padding: 4px 6px; display: flex; align-items: center; justify-content: center;
+  border-radius: 12px; border: 1px solid var(--sc-border); background: var(--sc-elevated); color: var(--sc-text-2);
+  font-size: 13px; line-height: 18px; font-weight: 500; -webkit-tap-highlight-color: transparent;
+}
+.sc-ui.sc-shadowing .pill-btn.active { background: var(--sc-accent-soft); border-color: var(--sc-accent); color: var(--sc-accent); font-weight: 600; }
+.sc-ui.sc-shadowing .pill-btn:disabled { opacity: .4; cursor: not-allowed; }
+.sc-ui.sc-shadowing .pill-btn:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 2px; }
+.sc-ui.sc-shadowing .sh-sentence-set-controls { all: unset; display: flex; flex-direction: column; gap: 12px; }
+.sc-ui.sc-shadowing .sh-topic-field { all: unset; order: 1; display: flex; flex-direction: column; gap: 4px; }
+.sc-ui.sc-shadowing .sh-topic-input { min-height: 44px; }
+.sc-ui.sc-shadowing .sc-set-actions { order: 2; display: flex; align-items: stretch; gap: 8px; }
+.sc-ui.sc-shadowing .sh-end-notice { order: 5; }
+.sc-ui.sc-shadowing .ai-generation-error { order: 6; }
+.sc-ui.sc-shadowing .sh-generate-actions { all: unset; display: flex; flex: 1 1 auto; gap: 8px; min-width: 0; }
+.sc-ui.sc-shadowing #sh-generate-ai-btn { flex: 1 1 auto; min-width: 0; white-space: normal; background: var(--sc-accent); border-color: transparent; color: var(--sc-on-accent); }
+.sc-ui.sc-shadowing .sh-translation-toggle { flex: none; width: 48px; min-width: 48px; padding: 0; }
+.sc-ui.sc-shadowing .sh-translation-toggle.is-on { background: var(--sc-accent-soft); border-color: var(--sc-accent); color: var(--sc-accent); }
+.sc-ui.sc-shadowing .ielts-loading-spinner { display: inline-block; width: 16px; height: 16px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: sc-spin .8s linear infinite; }
+
+/* Joined set stepper: [<] [3/12] [>] (DOM order is unchanged; CSS order reorders the segments) */
+.sc-ui.sc-shadowing .sh-history-controls {
+  all: unset; box-sizing: border-box; flex: none; display: inline-flex; align-items: stretch; min-height: 48px;
+  border-radius: 12px; border: 1px solid var(--sc-border); background: var(--sc-elevated); overflow: hidden;
+}
+.sc-ui.sc-shadowing .sh-history-position {
+  all: unset; order: 2; display: inline-flex; align-items: center; justify-content: center; min-width: 52px; padding: 0 6px;
+  border-left: 1px solid var(--sc-border); border-right: 1px solid var(--sc-border);
+  color: var(--sc-text); font-size: 13px; line-height: 18px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.sc-ui.sc-shadowing .sh-history-position > span:nth-child(2)::after { content: "/"; }
+.sc-ui.sc-shadowing .sh-history-arrows { display: contents; }
+.sc-ui.sc-shadowing .sh-history-arrow {
+  all: unset; box-sizing: border-box; cursor: pointer; width: 38px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 0; color: var(--sc-text); -webkit-tap-highlight-color: transparent;
+}
+.sc-ui.sc-shadowing #sh-history-prev-btn { order: 1; }
+.sc-ui.sc-shadowing #sh-history-next-btn { order: 3; }
+.sc-ui.sc-shadowing .sh-history-arrow:disabled { opacity: .35; cursor: not-allowed; }
+.sc-ui.sc-shadowing .sh-history-arrow:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: -2px; }
+.sc-ui.sc-shadowing .sh-history-arrow::before { content: ""; width: 20px; height: 20px; background: currentColor; }
+.sc-ui.sc-shadowing #sh-history-prev-btn::before {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 6-6 6 6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 6-6 6 6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.sc-ui.sc-shadowing #sh-history-next-btn::before {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Notices between the cards */
+.sc-ui.sc-shadowing .offline-quality-notice {
+  all: unset; display: block; box-sizing: border-box; padding: 12px 14px; border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--sc-warning) 45%, transparent); background: var(--sc-warning-soft); color: var(--sc-text);
+  font-size: 14px; line-height: 21px;
+}
+.sc-ui.sc-shadowing .offline-quality-notice > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 18px; }
+.sc-ui.sc-shadowing .offline-quality-learn-more { color: var(--sc-accent); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.sc-ui.sc-shadowing .offline-quality-notice p { margin: 10px 0 0; color: var(--sc-text-2); font-size: 13px; line-height: 19px; }
+.sc-ui.sc-shadowing .sh-empty-language-history .btn { margin-top: 8px; }
+
+/* ---------- Exercise card ---------- */
+.sc-ui.sc-shadowing .sc-exercise-card {
+  all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 8px 16px 16px;
+  border-radius: 16px; border: 1px solid var(--sc-border); background: var(--sc-surface);
+}
+.sc-ui.sc-shadowing .sc-exercise-card > * { order: 3; margin: 0; min-width: 0; }
+.sc-ui.sc-shadowing .sc-exercise-card > .sh-exercise-heading { order: 0; }
+.sc-ui.sc-shadowing .sc-exercise-card > .shadowing-topic-label { order: 1; }
+.sc-ui.sc-shadowing .sc-exercise-card > .sh-focus-copy { order: 2; }
+.sc-ui.sc-shadowing .sh-ai-sentence-count { all: unset; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--sc-text-2); font-size: 13px; line-height: 18px; }
+.sc-ui.sc-shadowing .sh-topic-caption { min-width: 0; overflow-wrap: anywhere; }
+.sc-ui.sc-shadowing .sh-sentence-count { flex: none; font-variant-numeric: tabular-nums; }
+.sc-ui.sc-shadowing .sh-focus-copy {
+  all: unset; align-self: center; display: inline-block; box-sizing: border-box; max-width: 100%; padding: 4px 12px; border-radius: 12px; text-align: center;
+  border: 1px solid color-mix(in srgb, var(--sc-accent) 45%, transparent); background: var(--sc-accent-soft); color: var(--sc-accent);
+  font-size: 13px; line-height: 18px; font-weight: 500; overflow-wrap: anywhere;
+}
+.sc-ui.sc-shadowing .sentence-box {
+  all: unset; display: block; padding: 4px 0; color: var(--sc-text); font-size: 20px; line-height: 28px; font-weight: 700;
+  letter-spacing: -.3px; overflow-wrap: anywhere;
+}
+.sc-ui.sc-shadowing .sh-player-controls { all: unset; display: flex; align-items: stretch; gap: 8px; }
+.sc-ui.sc-shadowing .sh-player-icon-btn { flex: none; width: 48px; min-width: 48px; padding: 0; }
+.sc-ui.sc-shadowing .sh-play-main-btn { flex: 1 1 auto; width: auto; min-width: 0; background: var(--sc-accent); border-color: transparent; color: var(--sc-on-accent); }
+.sc-ui.sc-shadowing .sh-slow-btn { order: 4; }
+.sc-ui.sc-shadowing .sh-autoplay-toggle { order: 5; }
+.sc-ui.sc-shadowing .sh-autoplay-toggle[aria-pressed="true"], .sc-ui.sc-shadowing .sh-slow-btn.is-playing { border-color: var(--sc-accent); background: var(--sc-accent-soft); color: var(--sc-accent); }
+.sc-ui.sc-shadowing .model-play-spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: sc-spin .8s linear infinite; }
+.sc-ui.sc-shadowing .sh-autoplay-notice { margin: 0; color: var(--sc-muted); font-size: 12px; line-height: 16px; }
+.sc-ui.sc-shadowing .sh-drill-exit-actions { display: flex; }
+.sc-ui.sc-shadowing .sh-record-controls { all: unset; display: flex; }
+.sc-ui.sc-shadowing #sh-record-btn { flex: 1 1 auto; width: 100%; min-height: 52px; background: var(--sc-danger); border-color: transparent; color: var(--sc-on-danger); }
+.sc-ui.sc-shadowing .recording-led { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.sc-ui.sc-shadowing .recording-wave { display: inline-flex; align-items: center; gap: 3px; height: 16px; }
+.sc-ui.sc-shadowing .recording-wave i { display: block; width: 3px; height: 100%; border-radius: 2px; background: currentColor; animation: sc-wave 1s ease-in-out infinite; }
+.sc-ui.sc-shadowing .recording-wave i:nth-child(2) { animation-delay: -.2s; }
+.sc-ui.sc-shadowing .recording-wave i:nth-child(3) { animation-delay: -.4s; }
+.sc-ui.sc-shadowing .recording-wave i:nth-child(4) { animation-delay: -.6s; }
+.sc-ui.sc-shadowing .recording-wave i:nth-child(5) { animation-delay: -.8s; }
+.sc-ui.sc-shadowing .sh-auto-translation-card {
+  all: unset; display: block; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--sc-border);
+  background: var(--sc-elevated); color: var(--sc-text); font-size: 15px; line-height: 23px; overflow-wrap: anywhere;
+}
+
+/* Result strip: score, chips, help text, retry, replay buttons */
+.sc-ui.sc-shadowing .sh-result-strip { all: unset; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sc-ui.sc-shadowing .sh-result-strip-score { all: unset; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.sc-ui.sc-shadowing .sh-result-strip-score strong { font-size: 17px; line-height: 22px; font-weight: 700; color: var(--sc-text); }
+.sc-ui.sc-shadowing .sh-result-strip-score span { font-size: 13px; line-height: 18px; color: var(--sc-text-2); }
+.sc-ui.sc-shadowing .sh-result-strip-words { display: flex; flex-wrap: wrap; gap: 6px; }
+.sc-ui.sc-shadowing .sh-result-chip {
+  all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 2px 10px;
+  border-radius: 8px; border: 1px solid var(--sc-border); background: var(--sc-elevated); color: var(--sc-text);
+  font-size: 13px; line-height: 18px; font-weight: 500; -webkit-tap-highlight-color: transparent;
+}
+.sc-ui.sc-shadowing .sh-result-chip.match { background: var(--sc-success-soft); border-color: color-mix(in srgb, var(--sc-success) 50%, transparent); }
+.sc-ui.sc-shadowing .sh-result-chip.mispronounced { background: var(--sc-warning-soft); border-color: color-mix(in srgb, var(--sc-warning) 50%, transparent); }
+.sc-ui.sc-shadowing .sh-result-chip.missing { background: var(--sc-danger-soft); border-color: color-mix(in srgb, var(--sc-danger) 50%, transparent); }
+.sc-ui.sc-shadowing .sh-result-chip.sh-word-pending, .sc-ui.sc-shadowing .sh-result-chip.sh-word-playing { background: var(--sc-accent-soft); border-color: var(--sc-accent); }
+.sc-ui.sc-shadowing .sh-result-chip:disabled { opacity: .6; cursor: not-allowed; }
+.sc-ui.sc-shadowing .sh-result-chip:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 2px; }
+/* Status marks come from CSS in normal mode; drill mode already prints them in the text. */
+.sc-ui.sc-shadowing .sh-result-strip:not(.is-drill) .sh-result-chip.match::before { content: "✓"; color: var(--sc-success); }
+.sc-ui.sc-shadowing .sh-result-strip:not(.is-drill) .sh-result-chip.mispronounced::before { content: "!"; color: var(--sc-warning); }
+.sc-ui.sc-shadowing .sh-result-strip:not(.is-drill) .sh-result-chip.missing::before { content: "−"; color: var(--sc-danger); }
+.sc-ui.sc-shadowing .sh-result-strip:not(.is-drill) .sh-result-chip.extra::before { content: "+"; color: var(--sc-muted); }
+.sc-ui.sc-shadowing .sh-word-spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: sc-spin .8s linear infinite; }
+.sc-ui.sc-shadowing .sh-result-replay-help { order: 1; margin: 0; color: var(--sc-muted); font-size: 12px; line-height: 16px; }
+.sc-ui.sc-shadowing .sh-retry-weak-actions, .sc-ui.sc-shadowing .sh-drill-success { order: 2; margin: 0; }
+.sc-ui.sc-shadowing .sh-retry-weak-actions .btn { width: 100%; }
+.sc-ui.sc-shadowing .sh-report-playback-actions { order: 3; display: flex; flex-direction: column; gap: 8px; }
+.sc-ui.sc-shadowing .sh-report-playback-actions .btn { width: 100%; }
+
+/* Detailed Report (collapsed by default) and the other collapsible rows */
+.sc-ui.sc-shadowing .sh-result-details { all: unset; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sc-ui.sc-shadowing .sh-detailed-report { all: unset; display: block; border-radius: 12px; border: 1px solid var(--sc-border); background: var(--sc-elevated); overflow: hidden; }
+.sc-ui.sc-shadowing .sh-detailed-report-summary {
+  all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 8px;
+  width: 100%; min-height: 56px; padding: 10px 16px; cursor: pointer;
+}
+.sc-ui.sc-shadowing .sh-detailed-report-summary:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: -2px; }
+.sc-ui.sc-shadowing .sh-detailed-report-summary > h2 { grid-column: 1; grid-row: 1; margin: 0; font-size: 15px; line-height: 21px; font-weight: 600; letter-spacing: -.15px; color: var(--sc-text); }
+.sc-ui.sc-shadowing .sh-detailed-report-summary > .sh-report-subtitle { grid-column: 1; grid-row: 2; font-size: 12px; line-height: 16px; color: var(--sc-text-2); overflow-wrap: anywhere; }
+.sc-ui.sc-shadowing .sh-detailed-report-summary > .tier-badge { grid-column: 2; grid-row: 1 / 3; }
+.sc-ui.sc-shadowing .sh-detailed-report-summary > .sc-chevron { grid-column: 3; grid-row: 1 / 3; color: var(--sc-muted); }
+.sc-ui.sc-shadowing .sh-detailed-report-body { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; min-width: 0; }
+.sc-ui.sc-shadowing .sh-transcript-details, .sc-ui.sc-shadowing .sh-timing-details { display: block; border-radius: 12px; border: 1px solid var(--sc-border); background: var(--sc-elevated); overflow: hidden; }
+.sc-ui.sc-shadowing .sh-transcript-details > summary, .sc-ui.sc-shadowing .sh-timing-details > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 12px 16px;
+  color: var(--sc-text); font-size: 14px; line-height: 18px; font-weight: 600;
+}
+.sc-ui.sc-shadowing .sh-transcript-details > summary::after, .sc-ui.sc-shadowing .sh-timing-details > summary::after {
+  content: ""; width: 18px; height: 18px; flex: none; background: var(--sc-muted); transition: transform .12s ease-out;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.sc-ui.sc-shadowing .sh-transcript-details[open] > summary::after, .sc-ui.sc-shadowing .sh-timing-details[open] > summary::after { transform: rotate(180deg); }
+.sc-ui.sc-shadowing .sh-transcript-details > :not(summary), .sc-ui.sc-shadowing .sh-timing-details > :not(summary) { margin: 0 16px 16px; }
+
+/* ---------- Translation & Grammar card (selectors begin with the card id) ---------- */
+#sh-translation-card.sc-ui.sc-shadowing {
+  all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 8px 16px 16px;
+  border-radius: 16px; border: 1px solid var(--sc-border); background: var(--sc-surface); color: var(--sc-text);
+}
+#sh-translation-card.sc-ui.sc-shadowing .card-header { all: unset; display: block; margin: 0 -8px; padding: 0 8px 8px; border-bottom: 2px solid color-mix(in srgb, var(--sc-muted) 35%, transparent); }
+#sh-translation-card.sc-ui.sc-shadowing .card-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -.4px; color: var(--sc-text); }
+#sh-translation-card.sc-ui.sc-shadowing .card-title .sc-icon { color: var(--sc-accent); }
+#sh-translation-card.sc-ui.sc-shadowing .card-subtitle { display: block; margin: 4px 0 0; font-size: 13px; line-height: 18px; color: var(--sc-text-2); }
+#sh-translation-card.sc-ui.sc-shadowing .sh-translate-btn,
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-btn { background: var(--sc-accent); border-color: transparent; color: var(--sc-on-accent); }
+#sh-translation-card.sc-ui.sc-shadowing .sh-translation-result { border-radius: 12px; border: 1px solid var(--sc-border); background: var(--sc-elevated); }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-message { border-radius: 12px; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-message.user { background: var(--sc-accent-soft); border: 1px solid color-mix(in srgb, var(--sc-accent) 45%, transparent); color: var(--sc-text); }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-message.assistant { background: var(--sc-elevated); border: 1px solid var(--sc-border); color: var(--sc-text); }
+
+/* ---------- Troubleshooting (amber collapsible, notice stays before the toggle in the DOM) ---------- */
+.sc-ui.sc-shadowing.sc-troubleshoot { display: flex; flex-direction: column-reverse; gap: 8px; min-width: 0; }
+.sc-ui.sc-shadowing.sc-troubleshoot:not(:has(.sh-api-notice-toggle)):has(.sh-api-capability-notice[hidden]) { display: none; }
+.sc-ui.sc-shadowing .sh-api-notice-toggle {
+  width: 100%; min-height: 52px; padding: 0 16px; justify-content: flex-start; text-align: left; font-size: 15px;
+  background: var(--sc-warning-soft); border-color: color-mix(in srgb, var(--sc-warning) 45%, transparent); color: var(--sc-text);
+}
+.sc-ui.sc-shadowing .sh-api-notice-toggle > span { flex: 1 1 auto; text-align: left; }
+.sc-ui.sc-shadowing .sh-api-notice-toggle > .sc-icon:first-child { color: var(--sc-warning); }
+.sc-ui.sc-shadowing .sh-api-capability-notice[open] ~ .sh-api-notice-toggle .sc-chevron { transform: rotate(180deg); }
+.sc-ui.sc-shadowing .sh-api-capability-notice > summary { margin-bottom: 8px; }
+.sc-ui.sc-shadowing .sh-api-capability-notice p { margin: 8px 0; }
+.sc-ui.sc-shadowing .sh-api-capability-notice .btn-row .btn { flex: 1 1 140px; }
+.sc-ui.sc-shadowing .sh-api-capability-notice code { font-size: 12px; overflow-wrap: anywhere; }
+
+@media (max-width: 360px) {
+  .sc-ui.sc-shadowing .sc-set-actions { flex-wrap: wrap; }
+  .sc-ui.sc-shadowing .sh-generate-actions { flex-basis: 100%; }
+}
+
+
+/* Mobile layout correction: language selectors may share a row, but content cards
+   must always occupy the full grid width. This prevents the Sentence Set and
+   pronunciation notice from being squeezed into two half-width columns. */
+.sc-ui.sc-shadowing.shadowing-main-card {
+  width: 100%;
+  max-width: 100%;
+  grid-auto-rows: max-content;
+  align-items: start;
+}
+.sc-ui.sc-shadowing.shadowing-main-card > .page-heading,
+.sc-ui.sc-shadowing.shadowing-main-card > .sh-provider-notice,
+.sc-ui.sc-shadowing.shadowing-main-card > .sh-sentence-set-details,
+.sc-ui.sc-shadowing.shadowing-main-card > .offline-quality-notice,
+.sc-ui.sc-shadowing.shadowing-main-card > .sh-empty-language-history,
+.sc-ui.sc-shadowing.shadowing-main-card > .sc-exercise-card {
+  grid-column: 1 / -1 !important;
+  width: 100%;
+  min-width: 0;
+  justify-self: stretch;
+  align-self: start;
+}
+.sc-ui.sc-shadowing .sh-sentence-set-details,
+.sc-ui.sc-shadowing .offline-quality-notice,
+.sc-ui.sc-shadowing .sc-exercise-card {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.sc-ui.sc-shadowing .pill-tabs { min-width: 0; width: 100%; }
+.sc-ui.sc-shadowing .pill-btn { min-width: 0; white-space: nowrap; }
+.sc-ui.sc-shadowing .sh-language-select { min-width: 0; max-width: 100%; }
+.sc-ui.sc-shadowing #sh-translation-card,
+.sc-ui.sc-shadowing .sc-troubleshoot {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+@media (max-width: 420px) {
+  .sc-ui.sc-shadowing .pill-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+}
+@media (max-width: 340px) {
+  .sc-ui.sc-shadowing.shadowing-main-card { grid-template-columns: minmax(0, 1fr); }
+  .sc-ui.sc-shadowing.shadowing-main-card > .sh-language-picker-field { grid-column: 1 / -1; }
+  .sc-ui.sc-shadowing .pill-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+
+/* =====================================================================
+   Reference alignment (Shadowing "after recording" reference).
+   Visual-only overrides: no DOM ids, handlers or state are touched.
+   Selectors that must beat legacy #sh-… id rules in main.css use the id too.
+   ===================================================================== */
+
+/* ---------- Language pickers: compact 36px selects side by side ---------- */
+.sc-ui.sc-shadowing .sh-language-picker-label { font-size: 12px; line-height: 16px; }
+.sc-ui.sc-shadowing .sh-language-select { min-height: 36px; height: 36px; padding: 8px 30px 8px 12px; font-size: 13px; line-height: 18px; font-weight: 500; }
+.sc-ui.sc-shadowing .page-heading { justify-content: flex-end; }
+
+/* ---------- Sentence Set ---------- */
+.sc-ui.sc-shadowing .pill-btn { min-height: 40px; padding: 0 4px; font-size: 12px; line-height: 16px; border-radius: 12px; }
+.sc-ui.sc-shadowing .pill-btn.active { background: var(--sc-accent-soft); border-color: var(--sc-accent); color: var(--sc-accent); }
+.sc-ui.sc-shadowing .sh-topic-input { min-height: 48px; }
+.sc-ui.sc-shadowing .sc-set-actions { align-items: center; }
+.sc-ui.sc-shadowing #sh-generate-ai-btn { min-height: 44px; padding: 4px 12px; gap: 6px; font-size: 13px; line-height: 18px; font-weight: 500; }
+.sc-ui.sc-shadowing .sh-translation-toggle { width: 44px; min-width: 44px; min-height: 44px; height: 44px; }
+
+/* Joined set stepper: [<  3/12  >] with the counter badge centred over the divider */
+.sc-ui.sc-shadowing .sh-history-controls {
+  position: relative; min-height: 44px; height: 44px; width: 88px; align-items: stretch;
+  background: var(--sc-accent-soft); border-color: color-mix(in srgb, var(--sc-accent) 50%, transparent);
+}
+.sc-ui.sc-shadowing .sh-history-arrows { display: flex; width: 100%; }
+.sc-ui.sc-shadowing .sh-history-arrow { flex: 1 1 50%; width: auto; min-width: 0; color: var(--sc-accent); }
+.sc-ui.sc-shadowing #sh-history-prev-btn { justify-content: flex-start; padding-left: 4px; }
+.sc-ui.sc-shadowing #sh-history-next-btn { justify-content: flex-end; padding-right: 4px; border-left: 1px solid color-mix(in srgb, var(--sc-accent) 35%, transparent); }
+.sc-ui.sc-shadowing .sh-history-arrow::before { width: 22px; height: 22px; }
+.sc-ui.sc-shadowing .sh-history-position {
+  position: absolute; left: 50%; top: 50%; z-index: 1; transform: translate(-50%, -50%); order: 0; min-width: 0; padding: 1px 5px;
+  border: 1px solid color-mix(in srgb, var(--sc-accent) 50%, transparent); border-radius: 6px; background: var(--sc-elevated);
+  font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; pointer-events: none;
+}
+
+/* End-of-set / navigation notice: amber info line */
+.sc-ui.sc-shadowing .sh-end-notice {
+  display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 12px; font-size: 12px; line-height: 16px;
+  background: var(--sc-warning-soft); border-color: color-mix(in srgb, var(--sc-warning) 35%, transparent);
+}
+.sc-ui.sc-shadowing .sh-end-notice::before {
+  content: ""; width: 16px; height: 16px; flex: none; background: var(--sc-warning);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5m0-8h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5m0-8h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ---------- Exercise card: explicit order (reference: topic, focus, sentence, player, record, result) ---------- */
+.sc-ui.sc-shadowing .sc-exercise-card > .sh-exercise-heading { order: 0; }
+.sc-ui.sc-shadowing .sc-exercise-card > .shadowing-topic-label { order: 1; }
+.sc-ui.sc-shadowing .sc-exercise-card > .sh-focus-copy { order: 2; }
+.sc-ui.sc-shadowing .sc-exercise-card > .sentence-box { order: 3; }
+.sc-ui.sc-shadowing .sc-exercise-card > .sh-player-controls { order: 4; }
+.sc-ui.sc-shadowing .sc-exercise-card > .sh-autoplay-notice { order: 5; }
+.sc-ui.sc-shadowing .sc-exercise-card > .sh-drill-exit-actions { order: 5; }
+.sc-ui.sc-shadowing .sc-exercise-card > .sh-record-controls { order: 6; }
+.sc-ui.sc-shadowing .sc-exercise-card > .sh-auto-translation-card { order: 7; }
+.sc-ui.sc-shadowing .sc-exercise-card > .status-box { order: 8; }
+.sc-ui.sc-shadowing .sc-exercise-card > .sh-result-strip { order: 9; }
+.sc-ui.sc-shadowing .sc-exercise-card > .sh-result-details { order: 10; }
+.sc-ui.sc-shadowing .sh-ai-sentence-count { font-size: 12px; line-height: 16px; color: var(--sc-text-2); }
+.sc-ui.sc-shadowing .sh-sentence-count { font-size: 13px; line-height: 18px; font-weight: 500; }
+.sc-ui.sc-shadowing .sh-focus-copy { padding: 4px 8px; border-radius: 6px; font-size: 12px; line-height: 16px; border-color: color-mix(in srgb, var(--sc-accent) 35%, transparent); }
+
+/* Sentence in large plain type (the legacy #sh-target-text id rules would keep the boxed look) */
+.sc-ui.sc-shadowing #sh-target-text {
+  display: block; min-height: 0; padding: 4px 0; border: 0; border-radius: 0; background: transparent; color: var(--sc-text);
+  font-size: 20px; line-height: 28px; font-weight: 700; letter-spacing: -.3px; text-align: start;
+}
+
+/* Player row: 44px buttons */
+.sc-ui.sc-shadowing .sh-player-controls { gap: 4px; }
+.sc-ui.sc-shadowing .sh-player-icon-btn { width: 44px; min-width: 44px; min-height: 44px; height: 44px; }
+.sc-ui.sc-shadowing .sh-play-main-btn { width: auto; min-width: 0; }
+.sc-ui.sc-shadowing .sh-autoplay-notice, .sc-ui.sc-shadowing .sc-exercise-card > .status-box { font-size: 12px; line-height: 16px; padding: 8px 12px; }
+.sc-ui.sc-shadowing .sh-auto-translation-card { font-size: 14px; line-height: 21px; }
+
+/* Record button: one mic icon only (legacy ::before icon removed), 48px */
+.sc-ui.sc-shadowing #sh-record-btn { min-height: 48px; font-size: 14px; line-height: 18px; font-weight: 600; }
+.sc-ui.sc-shadowing #sh-record-btn::before { content: none; display: none; }
+
+/* ---------- Quick evaluation: result strip + Detailed Report read as one card ---------- */
+.sc-ui.sc-shadowing .sc-exercise-card > .sh-result-strip {
+  box-sizing: border-box; padding: 12px; gap: 8px; border: 1px solid var(--sc-border); border-bottom: 0; border-radius: 12px 12px 0 0;
+  background: color-mix(in srgb, var(--sc-elevated) 60%, transparent);
+}
+.sc-ui.sc-shadowing .sh-result-strip + .sh-result-details { margin-top: -12px; }
+.sc-ui.sc-shadowing .sh-result-strip + .sh-result-details > .sh-detailed-report:first-child {
+  border-radius: 0 0 12px 12px; border-top-color: var(--sc-border); background: color-mix(in srgb, var(--sc-surface) 60%, transparent);
+}
+.sc-ui.sc-shadowing .sh-result-strip-score { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 2px; align-items: start; }
+.sc-ui.sc-shadowing .sh-result-strip-score strong { grid-column: 1; font-size: 17px; line-height: 22px; font-weight: 700; letter-spacing: -.4px; font-variant-numeric: tabular-nums; }
+.sc-ui.sc-shadowing .sh-result-strip-score span { grid-column: 1; justify-self: start; text-align: start; font-size: 12px; line-height: 16px; }
+.sc-ui.sc-shadowing .sh-result-strip-score .tier-badge { grid-column: 2; grid-row: 1 / 3; align-self: start; }
+.sc-ui.sc-shadowing .sh-result-strip-words { gap: 4px; align-items: center; }
+.sc-ui.sc-shadowing .sh-result-chip { min-height: 24px; padding: 2px 8px 2px 6px; gap: 4px; border-radius: 8px; font-size: 12px; line-height: 16px; color: var(--sc-text); }
+.sc-ui.sc-shadowing .sh-result-chip.match { color: var(--sc-success); border-color: color-mix(in srgb, var(--sc-success) 40%, transparent); }
+.sc-ui.sc-shadowing .sh-result-chip.mispronounced { color: var(--sc-warning); border-color: color-mix(in srgb, var(--sc-warning) 40%, transparent); }
+.sc-ui.sc-shadowing .sh-result-chip.missing { color: var(--sc-danger); border-color: color-mix(in srgb, var(--sc-danger) 40%, transparent); text-decoration: line-through; }
+.sc-ui.sc-shadowing .sh-result-chip.extra { color: var(--sc-text-2); }
+.sc-ui.sc-shadowing .sh-result-chip.sh-word-pending, .sc-ui.sc-shadowing .sh-result-chip.sh-word-playing {
+  color: var(--sc-text); background: color-mix(in srgb, var(--sc-accent) 25%, transparent); border-color: var(--sc-accent); box-shadow: 0 0 0 1px var(--sc-accent);
+  text-decoration: none;
+}
+.sc-ui.sc-shadowing .sh-result-strip:not(.is-drill) .sh-result-chip::before { display: inline-block; text-decoration: none; font-weight: 700; }
+.sc-ui.sc-shadowing .sh-result-strip:not(.is-drill) .sh-result-chip.sh-word-pending::before {
+  content: ""; width: 12px; height: 12px; background: var(--sc-accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.sc-ui.sc-shadowing .sh-result-replay-help { font-size: 12px; line-height: 16px; }
+
+/* Retry weak words: primary, mic icon, "Retry weak words (2)" without the gap before the number */
+.sc-ui.sc-shadowing .sh-retry-weak-actions .btn { min-height: 44px; padding: 4px 12px; gap: 0; border-radius: 12px; font-size: 13px; line-height: 18px; font-weight: 500; }
+.sc-ui.sc-shadowing .sh-retry-weak-actions .btn > span:first-of-type { margin-inline-end: 4px; }
+.sc-ui.sc-shadowing .sh-retry-weak-actions .btn::before {
+  content: ""; width: 18px; height: 18px; flex: none; margin-inline-end: 6px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z'/%3E%3Cpath d='M5 10v1a7 7 0 0 0 14 0v-1M12 18v3m-4 0h8'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z'/%3E%3Cpath d='M5 10v1a7 7 0 0 0 14 0v-1M12 18v3m-4 0h8'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Replay buttons: secondary (surface + border) */
+.sc-ui.sc-shadowing .sh-report-playback-actions { gap: 4px; }
+.sc-ui.sc-shadowing .sh-report-playback-actions .btn {
+  min-height: 44px; padding: 4px 12px; gap: 4px; border-radius: 12px; background: var(--sc-surface); color: var(--sc-text);
+  font-size: 13px; line-height: 18px; font-weight: 500;
+}
+.sc-ui.sc-shadowing .sh-report-playback-actions .btn:hover:not(:disabled) { border-color: color-mix(in srgb, var(--sc-accent) 50%, transparent); filter: none; }
+.sc-ui.sc-shadowing .sh-report-playback-actions .btn svg { width: 20px; height: 20px; flex: none; }
+
+/* ---------- Detailed Report ---------- */
+.sc-ui.sc-shadowing .sh-detailed-report-summary { grid-template-columns: minmax(0, 1fr) auto; min-height: 0; padding: 12px; column-gap: 8px; row-gap: 4px; align-items: start; }
+.sc-ui.sc-shadowing .sh-detailed-report-summary > h2 { font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -.4px; }
+.sc-ui.sc-shadowing .sh-detailed-report-summary > .sh-report-subtitle { font-size: 12px; line-height: 16px; }
+.sc-ui.sc-shadowing .sh-detailed-report-summary > .tier-badge { display: none; }
+.sc-ui.sc-shadowing .sh-detailed-report-summary > .sc-chevron { grid-column: 2; grid-row: 1 / 3; align-self: center; width: 18px; height: 18px; color: var(--sc-text-2); }
+.sc-ui.sc-shadowing .sh-detailed-report-body { margin: 0 12px; padding: 12px 0; gap: 12px; border-top: 1px solid var(--sc-border); }
+.sc-ui.sc-shadowing .sh-detailed-report-body > .status-box { font-size: 12px; line-height: 16px; padding: 8px 12px; }
+
+/* Metric tiles: overall tile full width, four compact tiles in two columns */
+.sc-ui.sc-shadowing #sh-score-card .score-metrics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sc-ui.sc-shadowing #sh-score-card .metric-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 0; padding: 8px 12px; text-align: center;
+  border-radius: 12px; border: 1px solid var(--sc-border); background: var(--sc-elevated); color: var(--sc-text);
+}
+.sc-ui.sc-shadowing #sh-score-card .metric-tile-overall { grid-column: 1 / -1; background: var(--sc-accent-soft); border-color: color-mix(in srgb, var(--sc-accent) 40%, transparent); }
+.sc-ui.sc-shadowing #sh-score-card .metric-value { font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -.4px; font-variant-numeric: tabular-nums; color: var(--sc-text); }
+.sc-ui.sc-shadowing #sh-score-card .metric-tile-overall .metric-value { font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -.5px; color: var(--sc-accent); }
+.sc-ui.sc-shadowing #sh-score-card .metric-label { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--sc-text-2); }
+.sc-ui.sc-shadowing #sh-score-card .metric-tile-overall .metric-label { color: var(--sc-text); }
+.sc-ui.sc-shadowing .word-replay-help { margin: 0; font-size: 12px; line-height: 16px; color: var(--sc-muted); }
+
+/* Compact word tiles: status + word, optional speed badge, mono "94% · 320ms" */
+.sc-ui.sc-shadowing .word-tokens-wrap { display: flex; flex-wrap: wrap; align-items: stretch; gap: 4px; }
+.sc-ui.sc-shadowing .word-chip {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: space-between; align-items: center; justify-items: start;
+  column-gap: 2px; row-gap: 2px; min-height: 58px; padding: 4px 6px; border-radius: 12px; text-align: start; font-size: 12px; line-height: 16px; font-weight: 500;
+}
+.sc-ui.sc-shadowing .word-chip > * { grid-column: 1 / -1; }
+.sc-ui.sc-shadowing .word-chip > .word-chip-status { grid-column: 1; width: auto; height: auto; min-width: 0; font-size: 12px; line-height: 16px; font-weight: 700; background: none; border: 0; }
+.sc-ui.sc-shadowing .word-chip > .word-chip-status + span { grid-column: 2; }
+.sc-ui.sc-shadowing .word-chip.match { background: color-mix(in srgb, var(--sc-success) 10%, transparent); border-color: color-mix(in srgb, var(--sc-success) 40%, transparent); }
+.sc-ui.sc-shadowing .word-chip.mispronounced { background: color-mix(in srgb, var(--sc-warning) 10%, transparent); border-color: color-mix(in srgb, var(--sc-warning) 40%, transparent); }
+.sc-ui.sc-shadowing .word-chip.missing { background: color-mix(in srgb, var(--sc-danger) 10%, transparent); border-color: color-mix(in srgb, var(--sc-danger) 40%, transparent); text-decoration: none; }
+.sc-ui.sc-shadowing .word-chip.missing > .word-chip-status + span { text-decoration: line-through; }
+.sc-ui.sc-shadowing .word-chip.extra { background: var(--sc-elevated); border-color: var(--sc-border); color: var(--sc-text-2); }
+.sc-ui.sc-shadowing .word-chip.sh-word-pending { background: color-mix(in srgb, var(--sc-accent) 25%, transparent); border-color: var(--sc-accent); color: var(--sc-text); }
+.sc-ui.sc-shadowing .word-chip .speed-tag {
+  padding: 2px 4px; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--sc-surface) 80%, transparent); color: inherit; font-size: 10px; line-height: 1; font-weight: 500;
+}
+.sc-ui.sc-shadowing .word-chip-meta { font-family: var(--sc-mono); font-size: 11px; line-height: 14px; font-weight: 400; color: var(--sc-text-2); font-variant-numeric: tabular-nums; }
+
+/* Collapsible rows inside the report */
+.sc-ui.sc-shadowing .sh-transcript-details > summary, .sc-ui.sc-shadowing .sh-timing-details > summary { min-height: 0; padding: 12px; }
+.sc-ui.sc-shadowing .sh-transcript-details > :not(summary), .sc-ui.sc-shadowing .sh-timing-details > :not(summary) { margin: 0 12px 12px; }
+.sc-ui.sc-shadowing .sh-timing-details > summary::before, .sc-ui.sc-shadowing .sh-timing-details > summary::marker { content: none; }
+.sc-ui.sc-shadowing .sh-timing-details > summary::after { background: var(--sc-text-2); }
+.sc-ui.sc-shadowing .sh-timing-details[open] > summary { margin-bottom: 0; border-bottom: 0; }
+.sc-ui.sc-shadowing .sh-transcript-details .form-input { min-height: 40px; font-size: 14px; }
+.sc-ui.sc-shadowing .sh-recognizer-meta { font-size: 12px; line-height: 16px; color: var(--sc-muted); }
+
+/* Waveform & voice activity */
+.sc-ui.sc-shadowing .vad-box { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 8px; border-radius: 12px; border: 1px solid var(--sc-border); background: var(--sc-surface); }
+.sc-ui.sc-shadowing .vad-box .card-header { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: 0; padding: 0; border: 0; }
+.sc-ui.sc-shadowing .vad-box .slot-summary-title { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--sc-text); }
+.sc-ui.sc-shadowing .vad-box .tier-badge { border-radius: 6px; flex: none; }
+.sc-ui.sc-shadowing #sh-vad-metrics { margin: 0; font-family: var(--sc-mono); font-size: 13px; line-height: 18px; color: var(--sc-text-2); font-variant-numeric: tabular-nums; }
+.sc-ui.sc-shadowing #sh-vad-pauses { margin: 0; font-size: 12px; line-height: 16px; color: var(--sc-warning); }
+.sc-ui.sc-shadowing #sh-vad-waveform { display: flex; align-items: center; justify-content: space-between; gap: 4px; height: 40px; padding: 0 8px; border-radius: 12px; border: 1px solid var(--sc-border); background: var(--sc-elevated); }
+.sc-ui.sc-shadowing #sh-vad-waveform .vad-bar { flex: 0 0 4px; width: 4px; min-height: 6px; border-radius: 9999px; }
+.sc-ui.sc-shadowing #sh-vad-waveform .vad-bar.speech { background: var(--sc-accent); }
+.sc-ui.sc-shadowing #sh-vad-waveform .vad-bar.pause { background: var(--sc-warning); }
+.sc-ui.sc-shadowing #sh-vad-waveform .vad-bar.silence { background: color-mix(in srgb, var(--sc-muted) 40%, transparent); }
+.sc-ui.sc-shadowing .vad-box .vad-legend { margin: 0; font-size: 12px; line-height: 16px; color: var(--sc-muted); }
+
+/* Per-word timing rows */
+.sc-ui.sc-shadowing .timing-bars-list { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.sc-ui.sc-shadowing .timing-row { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 12px; border: 1px solid var(--sc-border); background: var(--sc-surface); }
+.sc-ui.sc-shadowing .timing-row-head { display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 16px; color: var(--sc-text-2); font-variant-numeric: tabular-nums; }
+.sc-ui.sc-shadowing .timing-row-head > span:first-child { display: flex; align-items: center; gap: 4px; font-size: 13px; line-height: 18px; color: var(--sc-text); }
+.sc-ui.sc-shadowing .timing-row-head > span:last-child { font-family: var(--sc-mono); font-size: 13px; line-height: 18px; }
+.sc-ui.sc-shadowing .timing-track { height: 6px; border-radius: 9999px; background: var(--sc-elevated); overflow: hidden; }
+.sc-ui.sc-shadowing .timing-fill { height: 100%; border-radius: 9999px; background: var(--sc-success); }
+.sc-ui.sc-shadowing .timing-fill.too-fast, .sc-ui.sc-shadowing .timing-fill.too-slow, .sc-ui.sc-shadowing .timing-fill.Too-fast, .sc-ui.sc-shadowing .timing-fill.Too-slow { background: var(--sc-warning); }
+
+/* ---------- Translation & Grammar ---------- */
+#sh-translation-card.sc-ui.sc-shadowing .card-title { font-size: 17px; line-height: 22px; }
+#sh-translation-card.sc-ui.sc-shadowing .card-title .sc-icon { width: 16px; height: 16px; }
+#sh-translation-card.sc-ui.sc-shadowing .card-subtitle { font-size: 12px; line-height: 16px; color: var(--sc-muted); }
+#sh-translation-card.sc-ui.sc-shadowing .sh-translate-btn,
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-btn { min-height: 48px; font-size: 14px; line-height: 18px; font-weight: 600; }
+.sc-ui.sc-shadowing .sh-result-strip-score .tier-badge { font-size: 12px; line-height: 16px; color: var(--sc-text-2); }
+.sc-ui.sc-shadowing .sh-result-strip-score .tier-badge.online { color: var(--sc-success); }
+
+/* Legacy #sh-score-card rules (radius 24px, transparent background) would win over class selectors. */
+.sc-ui.sc-shadowing #sh-score-card { border-radius: 12px; border-top-width: 1px; background: var(--sc-elevated); }
+.sc-ui.sc-shadowing .sh-result-strip + .sh-result-details > #sh-score-card {
+  border-radius: 0 0 12px 12px; border-top-width: 1px; background: color-mix(in srgb, var(--sc-surface) 60%, transparent);
+}
+.sc-ui.sc-shadowing .sh-language-picker-label svg.sh-inline-icon { width: 14px; height: 14px; }
+
+/* Missing-word chip: strike only the word, not the status mark (absolute pseudo-elements do not inherit the decoration) */
+.sc-ui.sc-shadowing .sh-result-strip:not(.is-drill) .sh-result-chip.missing { position: relative; padding-left: 18px; }
+.sc-ui.sc-shadowing .sh-result-strip:not(.is-drill) .sh-result-chip.missing::before { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); }
+.sc-ui.sc-shadowing #sh-score-card .metric-tile-overall .metric-value { order: 0; }
+.sc-ui.sc-shadowing .sh-result-details .word-chip { width: auto; min-width: 56px; }
+
+/* =====================================================================
+   Round 2 (phone screenshot vs reference)
+   ===================================================================== */
+
+/* Language pickers first (reference), provider/tier status right below them */
+.sc-ui.sc-shadowing.shadowing-main-card > * { order: 3; }
+.sc-ui.sc-shadowing.shadowing-main-card > .sh-language-picker-field { order: 0; }
+.sc-ui.sc-shadowing.shadowing-main-card > .page-heading, .sc-ui.sc-shadowing.shadowing-main-card > .sh-provider-notice { order: 1; }
+
+/* Player glyphs: solid like the reference (Material play_arrow / skip_*) instead of 2px outlines */
+.sc-ui.sc-shadowing svg.sh-player-symbol { width: 24px; height: 24px; fill: currentColor; stroke: currentColor; stroke-width: 1.6; }
+.sc-ui.sc-shadowing .sh-play-main-btn svg.sh-inline-icon { width: 26px; height: 26px; fill: var(--sc-player-icon); color: var(--sc-player-icon); stroke: none; }
+
+/* Word tiles: no "OK" badge on fine words (reference shows badges only for too fast / too slow) */
+.sc-ui.sc-shadowing .word-chip .speed-tag.OK { display: none; }
+
+/* ---------- One frame for the whole result: strip + Detailed Report + transcript ---------- */
+.sc-ui.sc-shadowing .sh-result-strip + .sh-result-details > #sh-score-card {
+  border-radius: 0; border-bottom-width: 0; border-top-width: 1px;
+}
+.sc-ui.sc-shadowing .sh-result-strip + .sh-result-details > .sh-transcript-details {
+  margin-top: -12px; border-radius: 0 0 12px 12px; border-top: 1px solid var(--sc-border);
+  background: color-mix(in srgb, var(--sc-surface) 60%, transparent);
+}
+.sc-ui.sc-shadowing .sh-result-strip + .sh-result-details > #sh-score-card:not([open]) + .sh-transcript-details { border-top-color: var(--sc-border); }
+
+/* ---------- Translation & Grammar: reference controls ---------- */
+#sh-translation-card.sc-ui.sc-shadowing > .card-header .card-subtitle {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+#sh-translation-card.sc-ui.sc-shadowing .sh-translation-actions { display: flex; align-items: stretch; gap: 8px; width: 100%; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-translate-btn {
+  flex: none; width: auto; min-width: 0; height: 48px; padding: 0 16px; border: 0; border-radius: 12px; box-shadow: none;
+  background: var(--sc-accent); color: var(--sc-on-accent);
+}
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-button-group {
+  position: static; display: flex; flex: 1 1 0; width: auto; min-width: 0; height: 48px; border: 0; border-radius: 12px; overflow: hidden; box-shadow: none; background: transparent;
+}
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-btn {
+  flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 8px; border: 0; border-radius: 0; box-shadow: none;
+  background: var(--sc-accent); color: var(--sc-on-accent); font-size: 14px; line-height: 18px; font-weight: 600;
+}
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle {
+  position: static; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 48px; min-width: 48px; height: 100%; padding: 0;
+  border: 2px solid var(--sc-accent); border-radius: 0; background: var(--sc-elevated); color: var(--sc-text-2);
+}
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle::before { content: none; display: none; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle svg { width: 20px; height: 20px; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-on {
+  border-width: 0 0 0 1px; border-left-color: color-mix(in srgb, var(--sc-on-accent) 20%, transparent); background: var(--sc-accent); color: var(--sc-on-accent);
+}
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-off { background: var(--sc-elevated); color: var(--sc-text-2); }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-off::before { content: none; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle:not(:disabled):hover { background: color-mix(in srgb, var(--sc-accent) 14%, var(--sc-elevated)); }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-on:not(:disabled):hover { background: var(--sc-accent-strong); }
+
+/* Scroll boxes: elevated box with a slim always-visible rail (6px track + thumb, no arrow buttons) */
+#sh-translation-card.sc-ui.sc-shadowing .sh-scroll-field {
+  display: grid; grid-template-columns: minmax(0, 1fr) 6px; gap: 4px; align-items: stretch; padding: 12px 4px 12px 12px;
+  border-radius: 12px; border: 1px solid var(--sc-border); background: var(--sc-elevated);
+}
+#sh-translation-card.sc-ui.sc-shadowing .sh-scroll-body { max-height: 112px; min-height: 0; padding: 0 4px 0 0; border: 0; border-radius: 0; background: transparent; line-height: 21px; font-size: 14px; color: var(--sc-text); }
+#sh-translation-card.sc-ui.sc-shadowing .sh-scroll-rail { display: block; width: 6px; min-height: 0; opacity: 1; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-scroll-rail.is-idle { opacity: .5; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-scroll-arrow { display: none; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-scroll-track {
+  position: relative; display: block; width: 6px; min-width: 6px; height: 100%; min-height: 44px; justify-self: auto; overflow: hidden;
+  border: 0; border-radius: 9999px; background: color-mix(in srgb, var(--sc-bg) 70%, transparent);
+}
+#sh-translation-card.sc-ui.sc-shadowing .sh-scroll-track::before { inset: 0 -10px; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-scroll-thumb { inset-inline: 0; min-height: 32px; border-radius: 9999px; background: color-mix(in srgb, var(--sc-muted) 75%, transparent); }
+
+/* Grammar result / translation result / chat: no extra frames or headings */
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-result { padding: 0; border: 0; border-radius: 0; background: transparent; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-result > .form-label,
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-heading {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+#sh-translation-card.sc-ui.sc-shadowing .sh-translation-result:not(.sh-grammar-result) { padding: 12px; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-translation-result:not(.sh-grammar-result) > .form-label { margin: 0 0 4px; font-size: 12px; line-height: 16px; color: var(--sc-muted); }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat { gap: 8px; margin: 0; padding: 0; border: 0; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-scroll-field:not(:has(.sh-grammar-chat-message)):not(:has(.sh-grammar-chat-thinking)):not(:has(.status-box)) { display: none; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-messages { gap: 8px; min-height: 0; max-height: 112px; padding: 0 4px 0 0; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-message { max-width: 100%; padding: 4px 12px; border-radius: 12px; font-size: 14px; line-height: 21px; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-message.user { align-self: flex-end; margin-left: auto; max-width: 90%; border-radius: 12px; border-color: color-mix(in srgb, var(--sc-accent) 30%, transparent); background: var(--sc-accent-soft); }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-message.assistant { align-self: flex-start; padding-inline-start: 12px; background: var(--sc-surface); border: 1px solid var(--sc-border); }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-message.assistant::before { content: none; display: none; }
+
+/* Follow-up composer: 48px input + 48px send button */
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-compose { align-items: stretch; gap: 8px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-compose textarea {
+  flex: 1 1 auto; min-height: 48px; height: 48px; max-height: 144px; padding: 13px 12px; border: 1px solid var(--sc-border); border-radius: 12px;
+  background: var(--sc-elevated); color: var(--sc-text); font-size: 14px; line-height: 21px;
+}
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-compose textarea:focus { outline: 2px solid var(--sc-accent); outline-offset: 0; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-compose:focus-within { border: 0; box-shadow: none; }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-send { flex: 0 0 48px; width: 48px; min-width: 48px; height: 48px; min-height: 48px; border-radius: 12px; background: var(--sc-accent); color: var(--sc-on-accent); }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-chat-send:disabled { background: var(--sc-elevated); color: var(--sc-muted); border: 1px solid var(--sc-border); }
+
+/* Consolidated, persistent Shadowing guidance panel. */
+.sc-ui.sc-shadowing .sh-guidance-panel { box-sizing: border-box; width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--sc-warning) 48%, transparent); background: var(--sc-warning-soft); color: var(--sc-text); }
+.sc-ui.sc-shadowing .sh-guidance-panel > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; cursor: pointer; font-size: 14px; line-height: 19px; font-weight: 600; }
+.sc-ui.sc-shadowing .sh-guidance-hint { color: var(--sc-text-2); font-size: 12px; font-weight: 500; text-align: right; }
+.sc-ui.sc-shadowing .sh-guidance-content { display: grid; gap: 12px; padding-top: 12px; }
+.sc-ui.sc-shadowing .sh-guidance-content section { display: grid; gap: 5px; }
+.sc-ui.sc-shadowing .sh-guidance-content h3 { margin: 0; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--sc-text); }
+.sc-ui.sc-shadowing .sh-guidance-content p { margin: 0; color: var(--sc-text-2); font-size: 12px; line-height: 18px; }
+.sc-ui.sc-shadowing .sh-guidance-content code { overflow-wrap: anywhere; }
+.sc-ui.sc-shadowing .sh-guidance-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sc-ui.sc-shadowing .sh-guidance-actions .btn { flex: 1 1 140px; }
+.sc-ui.sc-shadowing .sh-language-picker-field:has(#sh-language-select) .sh-language-picker-label { width: 100%; }
+.sc-ui.sc-shadowing .sh-language-picker-field:has(#sh-language-select) .sh-language-picker-label span { order: 0; }
+.sc-ui.sc-shadowing .sh-language-picker-field:has(#sh-language-select) .sh-language-picker-label svg { order: 1; margin-left: auto; }
+.sc-ui.sc-shadowing #sh-play-normal-btn .sh-inline-icon { width: 26px; height: 26px; fill: var(--sc-player-icon); color: var(--sc-player-icon); stroke: none; stroke-width: 0; }
+.sc-ui.sc-shadowing #sh-play-normal-btn .sh-inline-icon path { fill: var(--sc-player-icon); stroke: none; }
+
+/* Light theme: lift only the model playback button for dark-glyph contrast.
+   The complex :not() keeps the selector rooted in .sc-ui for the stylesheet guard. */
+.sc-ui.sc-shadowing:not(html[data-theme="dark"] *) #sh-play-normal-btn:not(:disabled) {
+  background: #8F82DB;
+}
+.sc-ui.sc-shadowing:not(html[data-theme="dark"] *) #sh-play-normal-btn:not(:disabled):hover {
+  background: #7F72D0;
+}

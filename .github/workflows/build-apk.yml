@@ -8,6 +8,10 @@ on:
       - tts
       - chore/architecture-performance-maintenance
       - fix/generation-variety-review
+      - fix/settings-stitch-width
+      - setting+questiongeneration
+      - jadid
+      - jadid-backup-5
     tags:
       - 'v*'
   pull_request:

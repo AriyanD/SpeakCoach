@@ -4,6 +4,7 @@ import { ieltsSessionEngine } from '../src/services/ieltsSessionEngine';
 import { audioRecorder } from '../src/services/audioRecorder';
 import { clearIeltsDraft, saveIeltsDraft } from '../src/storage/ieltsHistoryStore';
 import { generateIeltsSessionPlan } from './fixtures/legacyIeltsQuestionBank';
+import * as ieltsQuestionGenerator from '../src/services/ieltsQuestionGenerator';
 import { getActiveSlotRuntimeFailure, type GlobalTierSummary } from '../src/services/tierManager';
 import * as ttsService from '../src/services/ttsService';
 
@@ -34,7 +35,9 @@ function seedQuestionSet(): void {
     title: plan.part1Questions[0]?.question || 'IELTS Speaking Set',
     plan,
     status: 'new',
-    createdAt: Date.now()
+    createdAt: Date.now(),
+    generationId: 'fixture-generation',
+    generationNumber: 1
   }]));
 }
 
@@ -108,24 +111,32 @@ describe('IeltsView UI Component (Question Set Library)', () => {
 
     const cleanup = renderIeltsView(container, mockGlobalTierSummary, { onComplete, onViewHistory, onOpenSettings });
 
-    expect(container.innerHTML).toContain('Question sets');
+    expect(container.innerHTML).toContain('Your question sets');
     expect(container.querySelector('.ielts-library-card')?.classList.contains('card')).toBe(false);
     expect(container.querySelector('.page-heading h1')?.textContent).toBe('IELTS Speaking');
     expect(container.querySelector('[aria-label="Built-in question quality notice"]')).toBeNull();
     const evaluationNotice = container.querySelector('[aria-label="Offline evaluation quality notice"]');
-    const transcriptionNotice = container.querySelector<HTMLDetailsElement>('[aria-label="Offline transcription accuracy notice"]');
+    const guidancePanel = container.querySelector<HTMLDetailsElement>('#ielts-guidance-panel');
     expect(evaluationNotice).toBeNull();
-    expect(transcriptionNotice).not.toBeNull();
-    expect(transcriptionNotice?.open).toBe(false);
-    expect(container.querySelectorAll('.offline-quality-learn-more')).toHaveLength(1);
+    expect(guidancePanel).not.toBeNull();
+    expect(guidancePanel?.open).toBe(false);
+    expect(guidancePanel?.textContent).toContain('Speech recognition accuracy');
+    const moveToBottom = guidancePanel?.querySelector<HTMLButtonElement>('#ielts-guidance-move-bottom-btn');
+    expect(moveToBottom).not.toBeNull();
+    moveToBottom?.click();
+    expect(guidancePanel?.open).toBe(false);
+    expect(guidancePanel?.parentElement?.lastElementChild).toBe(guidancePanel);
     expect(container.textContent).toContain('An AI API is required for IELTS evaluation');
     expect(container.textContent).not.toContain('A calm space to practise with your saved speaking sets');
     expect(container.querySelectorAll('.ielts-set-row')).toHaveLength(1);
     expect(container.querySelectorAll('.ielts-set-start.btn-primary')).toHaveLength(1);
     expect(container.innerHTML).toContain('Get new question sets');
     const libraryActions = container.querySelector('.ielts-library-actions');
-    expect(libraryActions?.querySelectorAll('button')).toHaveLength(1);
-    expect(libraryActions?.querySelector('button')?.id).toBe('ielts-restore-sets-btn');
+    expect(libraryActions?.querySelectorAll('button')).toHaveLength(2);
+    expect(libraryActions?.querySelector('#ielts-generation-prev-btn')).not.toBeNull();
+    expect(libraryActions?.querySelector('#ielts-generation-next-btn')).not.toBeNull();
+    expect(container.querySelector('.ielts-library-heading .api-health-lamp')).not.toBeNull();
+    expect(container.querySelector('.page-heading .api-health-lamp')).toBeNull();
     const topicInput = container.querySelector<HTMLInputElement>('#ielts-topic-input');
     expect(topicInput?.placeholder).toBe('Leave blank for fully random topics.');
     expect(container.querySelector('#ielts-random-topic-btn')?.textContent).toContain('Random topic');
@@ -170,10 +181,10 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     cleanup();
   });
 
-  it('keeps completed question sets out of the active library and counts them as history only', () => {
+  it('shows completed question sets and counts them in their saved generation', () => {
     const existing = JSON.parse(localStorage.getItem('speakcoach_ielts_question_sets_v1') || '[]');
     const completedPlan = generateIeltsSessionPlan({ preferUnseen: false });
-    completedPlan.id = 'completed-session-fixture';
+    completedPlan.id = 'session_llm_completed_fixture';
     localStorage.setItem('speakcoach_ielts_question_sets_v1', JSON.stringify([
       ...existing,
       {
@@ -181,7 +192,9 @@ describe('IeltsView UI Component (Question Set Library)', () => {
         title: 'Completed fixture — must stay in history',
         plan: completedPlan,
         status: 'completed',
-        createdAt: Date.now()
+        createdAt: Date.now(),
+        generationId: 'fixture-generation',
+        generationNumber: 1
       }
     ]));
 
@@ -190,9 +203,12 @@ describe('IeltsView UI Component (Question Set Library)', () => {
       onViewHistory: vi.fn()
     });
 
-    expect(container.querySelectorAll('.ielts-set-row')).toHaveLength(1);
-    expect(container.textContent).toContain('1 available · 1 completed in history');
-    expect(container.textContent).not.toContain('Completed fixture — must stay in history');
+    expect(container.querySelectorAll('.ielts-set-row')).toHaveLength(2);
+    expect(container.textContent).toContain('2/5 question sets');
+    const completedRow = Array.from(container.querySelectorAll<HTMLElement>('.ielts-set-row')).find(row => row.querySelector('.ielts-set-status.completed'));
+    expect(completedRow).not.toBeNull();
+    expect(completedRow?.querySelector('.ielts-set-title')?.textContent).toBe(completedPlan.part1Topics[0]);
+    expect(container.textContent).toContain('Fully completed');
 
     cleanup();
   });
@@ -231,7 +247,7 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     });
     startQuestionSet(container, 'part1');
 
-    await vi.waitFor(() => expect(ieltsSessionEngine.getState().status).not.toBe('preparing'));
+    await vi.waitFor(() => expect(ieltsSessionEngine.getState().status).toBe('recording'));
     await vi.waitFor(() => expect(container.querySelector('.ielts-question-text-disclosure')).not.toBeNull());
 
     const disclosure = container.querySelector<HTMLDetailsElement>('.ielts-question-text-disclosure');
@@ -326,6 +342,57 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     cleanup();
   });
 
+  it('prompts to generate a new question set when navigating past the last saved generation', () => {
+    const cleanup = renderIeltsView(container, mockGlobalTierSummary, {
+      onComplete: vi.fn(),
+      onViewHistory: vi.fn()
+    });
+
+    const nextButton = container.querySelector<HTMLButtonElement>('#ielts-generation-next-btn');
+    expect(nextButton).not.toBeNull();
+    expect(nextButton?.disabled).toBe(false);
+    nextButton?.click();
+
+    const notice = container.querySelector<HTMLElement>('#ielts-set-notice');
+    const generateButton = container.querySelector<HTMLButtonElement>('#ielts-refresh-sets-btn');
+    expect(notice?.hidden).toBe(false);
+    expect(notice?.textContent).toContain('Generate a new set to continue');
+    expect(generateButton?.classList.contains('ielts-attention')).toBe(true);
+
+    cleanup();
+  });
+
+  it('updates one generation progress label as sets are saved', async () => {
+    const onlineSummary: GlobalTierSummary = {
+      ...mockGlobalTierSummary,
+      slots: {
+        ...mockGlobalTierSummary.slots,
+        llm_generator: { ...mockGlobalTierSummary.slots.llm_generator, label: 'Online AI' }
+      }
+    };
+    let finishGeneration!: () => void;
+    const generateSpy = vi.spyOn(ieltsQuestionGenerator, 'generateIeltsQuestionSets')
+      .mockImplementation((_count, options) => new Promise((resolve) => {
+        options?.onProgress?.({ completed: 2, total: 5 });
+        finishGeneration = () => resolve([]);
+      }));
+
+    const cleanup = renderIeltsView(container, onlineSummary, {
+      onComplete: vi.fn(),
+      onViewHistory: vi.fn()
+    });
+
+    container.querySelector<HTMLButtonElement>('#ielts-refresh-sets-btn')?.click();
+    const button = container.querySelector<HTMLButtonElement>('#ielts-refresh-sets-btn');
+    await vi.waitFor(() => expect(button?.querySelector('.ielts-loading-copy > span')?.textContent).toBe('2 of 5 sets ready'));
+    expect(button?.querySelector('.ielts-loading-hint')).toBeNull();
+
+    finishGeneration();
+    await vi.waitFor(() => expect(container.querySelector('#ielts-refresh-sets-btn')?.textContent).toContain('Get new question sets'));
+    cleanup();
+    generateSpy.mockRestore();
+  });
+
   it('does not offer question replacement during an active IELTS question', async () => {
     const cleanup = renderIeltsView(container, mockGlobalTierSummary, {
       onComplete: vi.fn(),
@@ -371,13 +438,13 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     // Wait for the async pre-test check to finish (default slot has no key stored, so it will fail)
     await new Promise((resolve) => setTimeout(resolve, 80));
 
-    const warningBanner = container.querySelector<HTMLElement>('#ielts-eval-warning-banner');
+    const warningBanner = container.querySelector<HTMLElement>('#ielts-eval-warning-text');
     expect(warningBanner).not.toBeNull();
     expect(warningBanner?.style.display).not.toBe('none');
-    expect(container.innerHTML.toLowerCase()).toContain('evaluator connection warning');
+    expect(container.innerHTML.toLowerCase()).toContain('evaluator pre-test warning');
     expect(container.innerHTML).toContain('API key is empty');
-    expect(warningBanner?.classList.contains('ielts-evaluator-chip')).toBe(true);
-    expect(warningBanner?.classList.contains('status-box')).toBe(false);
+    expect(warningBanner?.textContent).toContain('Evaluator pre-test warning');
+    expect(container.querySelector('#ielts-guidance-panel')).not.toBeNull();
     container.querySelector<HTMLButtonElement>('#ielts-open-settings-btn')?.click();
     expect(onOpenSettings).toHaveBeenCalled();
 
@@ -542,4 +609,21 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     cleanup();
     ieltsSessionEngine.reset();
   });
+  it('updates the IELTS set preview for Part 2 and Part 3 while full and Part 1 use Part 1', () => {
+    const cleanup = renderIeltsView(container, mockGlobalTierSummary, { onComplete: vi.fn(), onViewHistory: vi.fn() });
+    const first = container.querySelector('.ielts-set-preview')?.textContent;
+    expect(first).toBeTruthy();
+    expect(container.querySelector('.ielts-generation-position')?.textContent).toContain('1/1');
+    container.querySelector<HTMLButtonElement>('[data-mode-choice="part2"]')?.click();
+    const part2 = container.querySelector('.ielts-set-preview')?.textContent;
+    expect(part2).not.toBe(first);
+    container.querySelector<HTMLButtonElement>('[data-mode-choice="part3"]')?.click();
+    const part3 = container.querySelector('.ielts-set-preview')?.textContent;
+    expect(part3).not.toBe(part2);
+    container.querySelector<HTMLButtonElement>('[data-mode-choice="part1"]')?.click();
+    expect(container.querySelector('.ielts-set-preview')?.textContent).toBe(first);
+    expect(container.querySelector('#ielts-guidance-panel')).not.toBeNull();
+    cleanup();
+  });
+
 });

@@ -320,7 +320,7 @@ describe('IeltsHistoryView Component & Tab Integration (Stage 4.4)', () => {
     // Click IELTS nav button
     navIelts?.click();
     await vi.waitFor(() => {
-      expect(root.innerHTML).toContain('Question sets');
+      expect(root.innerHTML).toContain('Your question sets');
     }, { timeout: 2000, interval: 20 });
   });
 

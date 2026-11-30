@@ -3,6 +3,23 @@ import { loadAppSettings, type AppLanguage } from '../storage/appSettings';
 type Dictionary = Record<string, string>;
 
 const fa: Dictionary = {
+  'Voice / TTS': 'صدا / TTS',
+  'Shadowing analysis (pronunciation)': 'تحلیل شدوئینگ (تلفظ)',
+  'IELTS Speech-to-Text': 'تبدیل گفتار به متن IELTS',
+  'IELTS Evaluator': 'ارزیاب IELTS',
+  'Question & Sentence Generator': 'تولیدکنندهٔ سؤال و جمله',
+  'Shadowing Translator': 'مترجم شدوئینگ',
+  'App updates': 'به‌روزرسانی برنامه',
+  'Show key': 'نمایش کلید',
+  'Hide key': 'پنهان کردن کلید',
+  'Prefetch upcoming sentence audio in the background': 'آماده‌سازی پیشاپیش صدای جمله‌های بعدی در پس‌زمینه',
+  'Queued': 'در صف',
+  'Testing…': 'در حال آزمایش…',
+  'Nothing to test': 'موردی برای آزمایش نیست',
+  'Cancelled': 'لغو شد',
+  'Partial': 'ناقص',
+  'Not saved': 'ذخیره نشد',
+  'Not run': 'اجرا نشد',
   'Ask a follow-up': 'پرسیدن سؤال تکمیلی',
   'Ask about a specific part of this explanation…': 'دربارهٔ بخش مشخصی از این توضیح سؤال کنید…',
   'Send': 'ارسال',

@@ -1,3 +1,20 @@
+## 1.3.0 — 2026-11-30
+
+### Added
+- Redesigned the Settings and Diagnostics experience with a consistent Stitch-based visual system, clearer provider configuration, and more visible API health indicators.
+- Added persistent IELTS question-generation history with navigation between saved generations, per-part completion status, and safer backup migration.
+- Added a redesigned IELTS result screen with clearer evaluation summaries and recovery paths.
+
+### Improved
+- Refined Shadowing and IELTS layouts, navigation, generation progress, and mobile spacing while preserving existing session and answer data.
+- Improved Settings import guidance, API test visibility, and post-import navigation.
+- Updated Shadowing playback controls for stronger contrast in light and dark themes.
+
+### Fixed
+- Corrected Settings section heading alignment in RTL layouts.
+- Fixed IELTS generation restoration, partial-generation handling, legacy backup grouping, and several UI state regressions.
+- Improved consistency of API health indicators and generation navigation across screens.
+
 # Changelog
 
 ## 1.2.2 — 2026-11-28

@@ -1,0 +1,87 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { resolveGlobalTierSummary } from '../src/services/tierManager';
+import { saveApiKey } from '../src/storage/keyStore';
+import { loadAllSlotsConfig } from '../src/storage/localStore';
+import { renderSettingsView } from '../src/ui/SettingsView';
+
+async function renderSettings(): Promise<HTMLElement> {
+  const configs = await loadAllSlotsConfig();
+  const summary = await resolveGlobalTierSummary(configs);
+  const container = document.createElement('div');
+  await renderSettingsView(container, configs, summary, async () => {});
+  return container;
+}
+
+describe('Settings visual refresh (Stitch)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('scopes the new look to the Settings screen only', async () => {
+    const container = await renderSettings();
+    expect(container.firstElementChild?.classList.contains('stitch-scope')).toBe(true);
+    expect(container.querySelectorAll('.stitch-scope')).toHaveLength(1);
+  });
+
+  it('shows typed keys on demand without ever exposing stored keys', async () => {
+    const configs = await loadAllSlotsConfig();
+    await saveApiKey('voice_tts', configs.voice_tts.providerId, 'stored-secret-key');
+    const container = await renderSettings();
+    const input = container.querySelector<HTMLInputElement>('#key-voice_tts')!;
+    const toggle = container.querySelector<HTMLButtonElement>('button.settings-key-toggle[aria-controls="key-voice_tts"]')!;
+    expect(input.value).toBe('');
+    expect(input.type).toBe('password');
+    input.value = 'typed-key';
+    toggle.click();
+    expect(input.type).toBe('text');
+    expect(input.value).toBe('typed-key');
+    expect(container.innerHTML).not.toContain('stored-secret-key');
+    toggle.click();
+    expect(input.type).toBe('password');
+  });
+
+  it('drives the existing appearance and language selects from segmented controls', async () => {
+    const container = await renderSettings();
+    const themeSelect = container.querySelector<HTMLSelectElement>('#app-theme')!;
+    const dark = container.querySelector<HTMLButtonElement>('[data-segment-for="app-theme"] [data-value="dark"]')!;
+    dark.click();
+    expect(themeSelect.value).toBe('dark');
+    expect(dark.classList.contains('active')).toBe(true);
+    expect(container.querySelector('#app-language')).not.toBeNull();
+    expect(container.querySelectorAll('[data-segment-for="app-language"] button')).toHaveLength(2);
+  });
+
+  it('renders a hidden per-slot progress list for Test all APIs and no automatic test on render', async () => {
+    const container = await renderSettings();
+    const progress = container.querySelector<HTMLElement>('#test-all-progress')!;
+    expect(progress.hidden).toBe(true);
+    expect(progress.querySelectorAll('[data-progress-slot]')).toHaveLength(6);
+    progress.querySelectorAll('.test-all-progress-state').forEach((state) => expect(state.textContent).toBe('Queued'));
+  });
+
+  it('renders App updates as a regular always-visible card', async () => {
+    const container = await renderSettings();
+    const updates = container.querySelector('.settings-update-card');
+    expect(updates?.tagName).toBe('SECTION');
+    expect(updates?.querySelector('summary')).toBeNull();
+    expect(updates?.querySelector('.settings-update-body')).not.toBeNull();
+  });
+
+  it('keeps the API 2 switch on its intended track dimensions', async () => {
+    const container = await renderSettings();
+    const toggle = container.querySelector<HTMLInputElement>('.secondary-api-switch');
+    expect(toggle).not.toBeNull();
+    expect(toggle?.classList.contains('secondary-api-switch')).toBe(true);
+  });
+
+  it('keeps update, diagnostics and coffee controls intact', async () => {
+    const container = await renderSettings();
+    expect(container.querySelector('#check-speakcoach-update')).not.toBeNull();
+    expect(container.querySelector('#download-speakcoach-update')).not.toBeNull();
+    expect(container.querySelector('#install-speakcoach-update')).not.toBeNull();
+    expect(container.querySelector('#speakcoach-release-link')).not.toBeNull();
+    expect(container.querySelector('#settings-open-diagnostics-btn')).not.toBeNull();
+    expect(container.querySelector('#settings-buy-me-coffee')?.textContent).toBe('Buy Me a Coffee');
+    expect(container.textContent).toContain('not an official IELTS score');
+  });
+});
