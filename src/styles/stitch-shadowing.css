@@ -571,9 +571,12 @@
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle::before { content: none; display: none; }
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle svg { width: 20px; height: 20px; }
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-on {
-  border-width: 0 0 0 1px; border-left-color: color-mix(in srgb, var(--sc-on-accent) 20%, transparent); background: var(--sc-accent); color: var(--sc-on-accent);
+  border-width: 0 0 0 1px; border-left-color: color-mix(in srgb, #0F1115 20%, transparent); background: var(--sc-accent); color: #0F1115;
 }
-#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-off { background: var(--sc-elevated); color: var(--sc-text-2); }
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-on svg {
+  color: #0F1115 !important;
+}
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-off { background: var(--sc-elevated); border: 1px solid var(--sc-border); color: var(--sc-text-2); }
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-off::before { content: none; }
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle:not(:disabled):hover { background: color-mix(in srgb, var(--sc-accent) 14%, var(--sc-elevated)); }
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-on:not(:disabled):hover { background: var(--sc-accent-strong); }
@@ -644,3 +647,14 @@
 .sc-ui.sc-shadowing:not(html[data-theme="dark"] *) #sh-play-normal-btn:not(:disabled):hover {
   background: #7F72D0;
 }
+
+/* Clear, consistent states for the two Shadowing translation-language toggles. */
+.sc-ui.sc-shadowing .sh-translation-toggle.is-off {
+  background: var(--sc-elevated);
+  border: 1px solid var(--sc-border);
+  color: var(--sc-text-2);
+}
+
+/* Match the Retry-to-Replay gap to the 8px gap between the two replay buttons.
+   The result strip itself uses 12px, so reduce this one gap by 4px. */
+.sc-ui.sc-shadowing .sh-retry-weak-actions { margin-bottom: -4px; }

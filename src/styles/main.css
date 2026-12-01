@@ -4673,3 +4673,4 @@ body {
 .shadowing-page .sh-result-actions .sh-report-playback-actions .btn { display:flex; justify-content:center; align-items:center; width:100%; min-height:48px; }
 .shadowing-page .sh-result-actions .sh-report-playback-actions { display:flex; flex-direction:column; gap:8px; }
 .sh-recognizer-output-notice { margin:7px 0 0; color:var(--text-secondary); font-size:.76rem; line-height:1.4; overflow-wrap:anywhere; }
+

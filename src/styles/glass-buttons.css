@@ -203,14 +203,15 @@ html[data-theme="dark"] {
   backdrop-filter: blur(8px) saturate(1.35);
 }
 
-/* Compact floating navigation tray: only spans the three primary tabs. */
+/* Floating navigation tray: keep the existing glass treatment while giving
+   the tray and all three tabs a shared 80vw footprint. */
 .bottom-nav {
   left: 50% !important;
   right: auto !important;
   bottom: -8px !important;
   transform: translateX(-50%) !important;
-  width: max-content !important;
-  max-width: calc(100vw - 24px) !important;
+  width: calc(100vw - 20px) !important;
+  max-width: min(640px, calc(100vw - 20px)) !important;
   display: flex !important;
   align-items: stretch;
   justify-content: center;
@@ -226,10 +227,10 @@ html[data-theme="dark"] {
   overflow: hidden;
 }
 .bottom-nav .nav-btn {
-  flex: 0 1 104px;
-  min-width: 82px;
-  min-height: 58px !important;
-  height: 58px;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 64px !important;
+  height: 64px;
   margin: 0 0 -8px;
   padding: 7px 8px 15px !important;
   border: 0 !important;
@@ -244,7 +245,11 @@ html[data-theme="dark"] {
   color: var(--accent) !important;
   background: var(--accent-soft) !important;
 }
-.bottom-nav .nav-btn svg { color: currentColor !important; stroke: currentColor; }
+.bottom-nav .nav-btn svg {
+  color: currentColor !important;
+  stroke: currentColor;
+  transform: translateY(-4px);
+}
 
 /* Light appearance: neutral-control glyphs must be dark enough on pale glass.
    Dark appearance rules above remain unchanged. */
@@ -273,26 +278,318 @@ html[data-theme="light"] :where(button, [role="button"]):not(.api-health-lamp):n
 .bottom-nav .nav-btn svg { color: currentColor !important; }
 .bottom-nav .nav-btn.active svg { color: var(--accent) !important; }
 
-/* Give the three primary destinations a wider, taller touch surface while
-   lifting and enlarging their icons away from the screen edge. */
+/* Align the tab surfaces with the tray's top and outer edges without
+   changing the tray's glass shape or the buttons' lower-edge treatment. */
+.bottom-nav .nav-btn {
+  margin-top: -5px;
+}
+.bottom-nav .nav-btn:first-child { margin-left: -8px; }
+.bottom-nav .nav-btn:last-child { margin-right: -8px; }
+
+/* Exact state matching for the two Shadowing translation toggles.
+   These rules intentionally come last to beat generic light-theme SVG colors. */
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-on {
+  background: var(--sc-accent) !important;
+  background-image: var(--gl-color-sheen) !important;
+  border-color: var(--gl-color-border) !important;
+  box-shadow: var(--gl-color-shadow) !important;
+  -webkit-backdrop-filter: var(--gl-blur) !important;
+  backdrop-filter: var(--gl-blur) !important;
+  opacity: 1 !important;
+  color: var(--sc-on-accent) !important;
+}
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-on svg {
+  color: var(--sc-on-accent) !important;
+  stroke: currentColor !important;
+}
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-off {
+  background: var(--sc-elevated) !important;
+  background-image: none !important;
+  border: 1px solid var(--sc-border) !important;
+  color: var(--sc-text-2) !important;
+}
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-off svg {
+  color: var(--sc-text-2) !important;
+  stroke: currentColor !important;
+}
+.sc-ui.sc-shadowing .sh-translation-toggle.is-on {
+  background: var(--sc-accent-soft) !important;
+  background-image: none !important;
+  border: 1px solid var(--sc-accent) !important;
+  color: var(--sc-accent) !important;
+}
+.sc-ui.sc-shadowing .sh-translation-toggle.is-on svg {
+  color: var(--sc-accent) !important;
+  stroke: currentColor !important;
+}
+.sc-ui.sc-shadowing .sh-translation-toggle.is-off {
+  background: var(--sc-elevated) !important;
+  background-image: none !important;
+  border: 1px solid var(--sc-border) !important;
+  color: var(--sc-text-2) !important;
+}
+.sc-ui.sc-shadowing .sh-translation-toggle.is-off svg {
+  color: var(--sc-text-2) !important;
+  stroke: currentColor !important;
+}
+
+/* Preserve the intentionally flat Quick Setup disclosure row. */
+html .stitch-scope .quick-setup-toggle {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html .stitch-scope .quick-setup-toggle .quick-setup-toggle-icon {
+  color: var(--text-secondary) !important;
+  border-color: var(--text-secondary) !important;
+}
+
+/* =====================================================================
+   glass-buttons.css — ROUND 2 (append at the VERY END of the file)
+   Why: in the real app the first version only applied the gradient.
+   Measured with the repo's real CSS:
+     - neutral buttons still had an opaque #23262E fill, a grey border
+       (#2E323C) and box-shadow: none  -> no rim light, no depth
+     - colored buttons (#sh-generate-ai-btn, .btn-record) had a transparent
+       border -> no white rim
+     - `.is-playing svg {color: accent}` made the Play icon purple ON the
+       lavender Play button; `stroke: currentColor` put an outline on the
+       fill-based Auto-play toggle icon
+   Reference = the uploaded code.html (backdrop-blur-2xl, saturate-150,
+   inset rim light, hover from-white/15).
+   ===================================================================== */
+
+/* ---- extra tokens (hover + small chips) ---------------------------- */
+:root {
+  --gl-neutral-bg-hover: linear-gradient(to bottom right,
+    rgba(255,255,255,1), rgba(255,255,255,.70) 50%, rgba(239,241,245,.85));
+  --gl-neutral-border-hover: rgba(18,19,22,.20);
+  --gl-color-sheen-hover: linear-gradient(to bottom right, rgba(255,255,255,.28), rgba(255,255,255,0));
+  --gl-chip-shadow:
+    inset 0 1px 1px rgba(255,255,255,.55), inset 0 -1px 1px rgba(255,255,255,.10),
+    inset 0 0 5px rgba(255,255,255,.18), 0 2px 6px rgba(18,19,22,.12);
+}
+html[data-theme="dark"] {
+  --gl-neutral-bg-hover: linear-gradient(to bottom right,
+    rgba(255,255,255,.15), rgba(35,38,46,.60) 50%, rgba(35,38,46,.70));
+  --gl-neutral-border-hover: rgba(255,255,255,.40);
+  --gl-color-sheen-hover: linear-gradient(to bottom right, rgba(255,255,255,.15), rgba(255,255,255,0));
+  --gl-chip-shadow:
+    inset 0 1px 1px rgba(255,255,255,.38), inset 0 -1px 1px rgba(255,255,255,.08),
+    inset 0 0 5px rgba(255,255,255,.12), 0 2px 6px rgba(0,0,0,.20);
+}
+
+/* ---- 1. NEUTRAL: real glass = transparent fill + rim border + shadow ---- */
+:where(button, [role="button"]):not(:where(
+  .btn-primary, .btn-danger, .btn-record, #sh-generate-ai-btn, #sh-play-normal-btn, #ielts-skip-question-btn,
+  .sh-play-main-btn, #sh-record-btn, .sh-translate-btn, .sh-grammar-btn, .settings-save-button,
+  .ielts-set-start, .ielts-refresh-btn, .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle,
+  [data-variant="primary"], [data-tone="danger"],
+  .quick-setup-toggle, .nav-btn, .api-health-lamp, .sh-history-arrow)) {
+  background-color: transparent !important;            /* was opaque -> glass could not show through */
+  border-color: var(--gl-neutral-border) !important;   /* was grey #2E323C */
+  box-shadow: var(--gl-neutral-shadow) !important;     /* was "none" */
+}
+
+/* ---- 2. COLORED: keep fill colour, force white rim + shadow ---------- */
+:where(button, [role="button"]):where(
+  .btn-primary, .btn-danger, .btn-record, #sh-generate-ai-btn, #sh-play-normal-btn, #ielts-skip-question-btn,
+  .sh-play-main-btn, #sh-record-btn, .sh-translate-btn, .sh-grammar-btn, .settings-save-button,
+  .ielts-set-start, .ielts-refresh-btn, .sh-grammar-chat-send,
+  [data-variant="primary"], [data-tone="danger"]) {
+  border-color: var(--gl-color-border) !important;     /* was transparent */
+  box-shadow: var(--gl-color-shadow) !important;
+}
+/* tinted small buttons keep their semantic border colour, only the shadow is fixed */
+:where(button, [role="button"]):where(.sh-result-chip, .sh-api-notice-toggle) {
+  box-shadow: var(--gl-chip-shadow) !important;
+}
+/* the Play/Stop button must keep its dark icon while "playing" (no purple on lavender) */
+:where(button, [role="button"]):is(.btn-primary, .btn-danger, .btn-record, #sh-generate-ai-btn,
+  #sh-play-normal-btn, .sh-play-main-btn, #sh-record-btn, .sh-translate-btn, .sh-grammar-btn,
+  .settings-save-button, .ielts-set-start, .ielts-refresh-btn, .sh-grammar-chat-send):is(
+  .is-playing, .is-on, .active, [aria-pressed="true"]) svg { color: inherit !important; }
+
+/* ---- 3. ON state + press feedback (neutral buttons only) ------------- */
+:where(button, [role="button"]):is(
+  [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], [aria-expanded="true"],
+  [aria-checked="true"], .is-on, .active, .is-playing):not(:where(
+  .btn-primary, .btn-danger, .btn-record, #sh-generate-ai-btn, #sh-play-normal-btn, #ielts-skip-question-btn,
+  .sh-play-main-btn, #sh-record-btn, .sh-translate-btn, .sh-grammar-btn, .settings-save-button,
+  .ielts-set-start, .ielts-refresh-btn, .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle,
+  [data-variant="primary"], [data-tone="danger"], .quick-setup-toggle, .nav-btn, .api-health-lamp, .sh-history-arrow)),
+:where(button, [role="button"]).gl-tap:not(:where(
+  .btn-primary, .btn-danger, .btn-record, #sh-generate-ai-btn, #sh-play-normal-btn, #ielts-skip-question-btn,
+  .sh-play-main-btn, #sh-record-btn, .sh-translate-btn, .sh-grammar-btn, .settings-save-button,
+  .ielts-set-start, .ielts-refresh-btn, .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle,
+  [data-variant="primary"], [data-tone="danger"], .quick-setup-toggle, .nav-btn, .api-health-lamp, .sh-history-arrow)) {
+  background-color: transparent !important;
+  background-image: linear-gradient(to bottom right,
+    rgba(255,255,255,.10),
+    color-mix(in srgb, var(--gl-accent) 20%, transparent) 50%,
+    color-mix(in srgb, var(--gl-accent) 10%, transparent)) !important;
+  border-color: var(--gl-on-border) !important;
+  box-shadow: var(--gl-on-shadow) !important;
+  color: var(--gl-accent) !important;                  /* also colours ::before / mask icons */
+}
+
+/* ---- 4. Joined "3/12" stepper = ONE glass box, arrows are transparent cells ---- */
+.sc-ui .sh-history-controls {
+  background-color: transparent !important;
+  background-image: var(--gl-neutral-bg) !important;
+  border-color: var(--gl-neutral-border) !important;
+  box-shadow: var(--gl-neutral-shadow) !important;
+  -webkit-backdrop-filter: var(--gl-blur);
+          backdrop-filter: var(--gl-blur);
+}
+.sc-ui .sh-history-position {
+  border-left-color: var(--gl-neutral-border) !important;
+  border-right-color: var(--gl-neutral-border) !important;
+}
+.sc-ui .sh-history-arrow {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+  border-radius: 0;
+  color: #fff;                                         /* light theme: use #3D4650 */
+}
+html[data-theme="light"] .sc-ui .sh-history-arrow { color: #3D4650; }
+.sc-ui .sh-history-arrow.gl-tap,
+.sc-ui .sh-history-arrow:not(:disabled):active {
+  color: var(--gl-accent) !important;
+  background: color-mix(in srgb, var(--gl-accent) 16%, transparent) !important;
+}
+
+/* ---- 5. Hover (desktop / mouse only: touch screens keep no sticky hover) ---- */
+@media (hover: hover) {
+  :where(button, [role="button"]):not(:where(
+    .btn-primary, .btn-danger, .btn-record, #sh-generate-ai-btn, #sh-play-normal-btn, #ielts-skip-question-btn,
+    .sh-play-main-btn, #sh-record-btn, .sh-translate-btn, .sh-grammar-btn, .settings-save-button,
+    .ielts-set-start, .ielts-refresh-btn, .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle,
+    [data-variant="primary"], [data-tone="danger"], .quick-setup-toggle, .nav-btn, .api-health-lamp, .sh-history-arrow)):not(
+    :disabled):not(.gl-tap):not([aria-pressed="true"], [aria-selected="true"], [aria-expanded="true"],
+    [aria-current="page"], [aria-checked="true"], .is-on, .active, .is-playing):hover {
+    background-image: var(--gl-neutral-bg-hover) !important;
+    border-color: var(--gl-neutral-border-hover) !important;
+  }
+  :where(button, [role="button"]):where(.btn-primary, .btn-danger, .btn-record, #sh-generate-ai-btn,
+    #sh-play-normal-btn, .sh-play-main-btn, #sh-record-btn, .sh-translate-btn, .sh-grammar-btn,
+    .settings-save-button, .ielts-set-start, .ielts-refresh-btn, .sh-grammar-chat-send):not(:disabled):hover {
+    background-image: var(--gl-color-sheen-hover) !important;
+  }
+}
+
+/* ---- 6. Fill-based icons must not get an outline ---------------------- */
+.sh-autoplay-toggle svg { stroke: none !important; }   /* icon-off keeps its own stroke attributes */
+
+/* ---- 7. Disabled: no glow ---------------------------------------------- */
+:where(button, [role="button"]):disabled,
+:where(button, [role="button"])[aria-disabled="true"] { box-shadow: none !important; }
+
+
+/* Follow-up corrections: keep paired set steppers symmetrical and restore
+   the divider that the generic transparent-arrow rule intentionally clears. */
+.sc-ui.sc-shadowing #sh-history-next-btn {
+  border-left: 1px solid color-mix(in srgb, var(--sc-accent) 50%, transparent) !important;
+}
+.sc-ui.sc-ielts.sc-home .ielts-library-actions.ielts-generation-nav > button.btn {
+  background-color: transparent !important;
+  background-image: var(--gl-neutral-bg) !important;
+  border-top: 0 !important;
+  border-bottom: 0 !important;
+  box-shadow: var(--gl-neutral-shadow) !important;
+  -webkit-backdrop-filter: var(--gl-blur);
+  backdrop-filter: var(--gl-blur);
+}
+.sc-ui.sc-ielts.sc-home .ielts-library-actions.ielts-generation-nav > button.btn#ielts-generation-next-btn {
+  border-left: 1px solid color-mix(in srgb, var(--sc-accent) 50%, transparent) !important;
+}
+.sc-ui.sc-ielts.sc-home .ielts-library-actions.ielts-generation-nav > button.btn:disabled {
+  box-shadow: none !important;
+}
+
+/* The bottom navigation tray is deliberately a little wider than page cards
+   (page content has 16px side insets). Flex keeps all three tabs equally wide. */
 .bottom-nav {
-  width: min(84vw, 540px) !important;
-  max-width: calc(100vw - 24px) !important;
-  gap: 7px !important;
-  padding: 7px 10px 0 !important;
+  width: calc(100vw - 20px) !important;
+  max-width: min(640px, calc(100vw - 20px)) !important;
 }
 .bottom-nav .nav-btn {
+  box-sizing: border-box;
   flex: 1 1 0;
   min-width: 0;
-  min-height: 66px !important;
-  height: 66px;
-  padding: 7px 8px 19px !important;
-  justify-content: center;
-  gap: 4px;
+  border: 1px solid var(--gl-neutral-border) !important;
+  border-bottom: 0 !important;
+  background-color: transparent !important;
+  background-image: var(--gl-neutral-bg) !important;
+  box-shadow: var(--gl-neutral-shadow) !important;
+  -webkit-backdrop-filter: var(--gl-blur);
+  backdrop-filter: var(--gl-blur);
+  color: var(--text-secondary);
 }
-.bottom-nav .nav-btn svg {
-  width: 25px;
-  height: 25px;
-  flex: 0 0 25px;
-  transform: translateY(-2px);
+.bottom-nav .nav-btn.active {
+  border-color: var(--gl-on-border) !important;
+  background-color: transparent !important;
+  background-image: linear-gradient(to bottom right,
+    rgba(255,255,255,.12),
+    color-mix(in srgb, var(--gl-accent) 22%, transparent) 52%,
+    color-mix(in srgb, var(--gl-accent) 12%, transparent)) !important;
+  box-shadow: var(--gl-on-shadow) !important;
+  color: var(--accent) !important;
+}
+.bottom-nav .nav-btn svg { color: currentColor !important; }
+.bottom-nav .nav-btn.active svg { color: var(--accent) !important; }
+html[data-theme="light"] .bottom-nav .nav-btn:not(.active) { color: #3D4650 !important; }
+.bottom-nav .nav-btn.gl-tap:not(.active) {
+  border-color: var(--gl-on-border) !important;
+  background-color: transparent !important;
+  background-image: linear-gradient(to bottom right,
+    rgba(255,255,255,.10),
+    color-mix(in srgb, var(--gl-accent) 20%, transparent) 50%,
+    color-mix(in srgb, var(--gl-accent) 10%, transparent)) !important;
+  box-shadow: var(--gl-on-shadow) !important;
+  color: var(--gl-accent) !important;
+}
+.bottom-nav .nav-btn.gl-tap:not(.active) svg { color: var(--gl-accent) !important; }
+
+
+/* The Settings support link is an anchor rather than a button, so include it
+   explicitly in the shared glass treatment. Keep its existing layout/colors. */
+html .stitch-scope .settings-about-coffee {
+  background-color: transparent !important;
+  background-image: var(--gl-neutral-bg) !important;
+  border: 1px solid var(--gl-neutral-border) !important;
+  box-shadow: var(--gl-neutral-shadow) !important;
+  -webkit-backdrop-filter: var(--gl-blur);
+  backdrop-filter: var(--gl-blur);
+  transition: background .12s ease-out, background-image .12s ease-out,
+    border-color .12s ease-out, box-shadow .12s ease-out;
+}
+html .stitch-scope .settings-about-coffee:active {
+  background-color: transparent !important;
+  background-image: linear-gradient(to bottom right,
+    rgba(255,255,255,.10),
+    color-mix(in srgb, var(--gl-accent) 20%, transparent) 50%,
+    color-mix(in srgb, var(--gl-accent) 10%, transparent)) !important;
+  border-color: var(--gl-on-border) !important;
+  box-shadow: var(--gl-on-shadow) !important;
+}
+
+
+/* Remove only the shared backing panel behind the three bottom tabs.
+   Keep the navigation footprint and each tab's individual glass surface intact. */
+.bottom-nav {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  overflow: visible !important;
 }
