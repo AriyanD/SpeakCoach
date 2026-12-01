@@ -14,7 +14,11 @@
 ![Capacitor](https://img.shields.io/badge/Capacitor-6-119EFF)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
 
-<img src="docs/screenshots/overview-light.png" alt="صفحات SpeakCoach: امتیاز شدوئینگ، مجموعه سؤال‌های آیلتس، نتیجهٔ آیلتس و تنظیمات" width="100%">
+<h2><a href="https://github.com/AriyanD/SpeakCoach/releases">⬇️ Download here</a></h2>
+
+| شدوئینگ | امتیاز شدوئینگ | مجموعه سؤال‌های آیلتس | نتیجهٔ آیلتس | تنظیمات |
+|:--:|:--:|:--:|:--:|:--:|
+| <img src="docs/screenshots/dark-03-shadowing.png" width="160" alt="شدوئینگ، تم تاریک"> | <img src="docs/screenshots/dark-03b-shadowing-result.png" width="160" alt="امتیاز شدوئینگ، تم تاریک"> | <img src="docs/screenshots/dark-04-ielts.png" width="160" alt="مجموعه سؤال‌های آیلتس، تم تاریک"> | <img src="docs/screenshots/dark-05b-ielts-result.png" width="160" alt="نتیجهٔ آیلتس، تم تاریک"> | <img src="docs/screenshots/dark-06-settings.png" width="160" alt="تنظیمات، تم تاریک"> |
 
 </div>
 
