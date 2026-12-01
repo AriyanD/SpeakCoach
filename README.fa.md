@@ -14,7 +14,7 @@
 ![Capacitor](https://img.shields.io/badge/Capacitor-6-119EFF)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
 
-<h2><a href="https://github.com/AriyanD/SpeakCoach/releases">⬇️ Download here</a></h2>
+<h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">Download here</a> 👈</h2>
 
 | شدوئینگ | امتیاز شدوئینگ | مجموعه سؤال‌های آیلتس | نتیجهٔ آیلتس | تنظیمات |
 |:--:|:--:|:--:|:--:|:--:|
