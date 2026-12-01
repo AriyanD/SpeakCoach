@@ -202,7 +202,8 @@ describe('Shadowing batch request budget', () => {
     expect(mocks.calls).toBe(3);
     expect(mocks.prompts[0]).toContain('Generate 11 natural spoken English sentences');
     expect(mocks.prompts[1]).toContain('Generate 11 natural spoken English sentences');
-    expect(mocks.prompts[2]).toContain('Repair 5');
+    expect(mocks.prompts[2]).toContain('Generate 5 natural spoken English sentences');
+    expect(mocks.prompts[2]).toContain('Repair 5 slots (3 needed, 2 spares)');
     expect(mocks.prompts[0]).toContain('Spelling:');
     expect(mocks.prompts[1]).toContain('Focus must quote a word/sound');
   });

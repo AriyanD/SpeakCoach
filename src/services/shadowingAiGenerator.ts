@@ -524,7 +524,9 @@ async function generateAiShadowingSentences(
         avoidOpenings: [...avoidOpenings, ...collected.map(item => item.text.split(/\s+/u).slice(0, 2).join(' '))].slice(-16),
         avoidWords: Array.from(new Set([...avoidWords, ...collected.flatMap(item => item.text.split(/\s+/u))])).slice(-8),
         requestedTopic, promptVariantId: deck.promptVariantId, lightweight
-      }) + `\nRepair ${missing}; avoid accepted; rejects ${reasons}.`;
+      }) + (lightweight
+        ? `\nRepair ${unused.length} slots (${missing} needed, ${unused.length - missing} spares); avoid accepted; rejects ${reasons}.`
+        : `\nRepair ${missing}; avoid accepted; rejects ${reasons}.`);
       const repairAccount = first.account === 'primary' && secondaryReady.usable
         ? 'secondary'
         : first.account === 'secondary' && primaryReady.usable
