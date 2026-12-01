@@ -61,26 +61,24 @@ describe('stylesheet integrity', () => {
     expect(glassCss).toContain(':not(.api-health-lamp)');
     expect(glassCss).toMatch(/\.sc-ui \.api-health-lamp > span\s*\{/);
     expect(glassCss).toMatch(/\.bottom-nav \.nav-btn\s*\{[^}]*border-bottom:\s*0/i);
-    expect(glassCss).toMatch(/\.bottom-nav\s*\{[^}]*--nav-content-inset:\s*18px/i);
+    expect(glassCss).toMatch(/\.bottom-nav\s*\{[^}]*width:\s*max-content\s*!important/i);
     expect(glassCss).toMatch(/html\[data-theme="light"\].*?svg\s*\{/s);
   });
 
 
-  it('moves only the outer navigation-button edges to the fixed content-column edges', () => {
+  it('keeps the main compact tray dimensions and aligns only its outer tab buttons', () => {
     const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '');
-    const navRule = glassCss.match(/\.bottom-nav\s*\{[^}]*--nav-content-inset:\s*18px;[^}]*\}/);
-    expect(navRule?.[0]).toMatch(/min\(100vw,\s*620px\)/i);
-    expect(navRule?.[0]).toMatch(/-\s*var\(--nav-content-inset\)\s*-\s*var\(--nav-content-inset\)\s*\+\s*18px/i);
-    expect(navRule?.[0]).toMatch(/padding:\s*7px 8px 0/i);
-    expect(glassCss).toMatch(/@media\s*\(min-width:\s*520px\)\s*\{\s*\.bottom-nav\s*\{\s*--nav-content-inset:\s*22px/i);
-    expect(glassCss).toMatch(/@media\s*\(max-width:\s*390px\)\s*\{\s*\.bottom-nav\s*\{\s*--nav-content-inset:\s*13px/i);
-    expect(glassCss).toMatch(/@media\s*\(max-width:\s*360px\)\s*\{\s*\.bottom-nav\s*\{\s*--nav-content-inset:\s*12px/i);
-    const expandedNavButton = [...glassCss.matchAll(/\.bottom-nav \.nav-btn\s*\{[^}]*\}/g)]
-      .find(match => /flex:\s*1 1 0/i.test(match[0]));
-    expect(expandedNavButton?.[0]).toMatch(/min-width:\s*0/i);
-    expect(glassCss).toMatch(/\.bottom-nav \.nav-btn svg\s*\{[^}]*width:\s*25px/i);
-    expect(glassCss).toContain('transform: translateY(-2px)');
+    const trayRule = glassCss.match(/\.bottom-nav\s*\{[^}]*width:\s*max-content\s*!important;[^}]*\}/);
+    expect(trayRule?.[0]).toMatch(/max-width:\s*calc\(100vw\s*-\s*24px\)/i);
+    expect(trayRule?.[0]).toMatch(/padding:\s*5px 8px 0/i);
+    const buttonRule = [...glassCss.matchAll(/\.bottom-nav \.nav-btn\s*\{[^}]*\}/g)]
+      .map(match => match[0]).at(-1);
+    expect(buttonRule).toMatch(/margin-top:\s*-5px/i);
+    expect(glassCss).toMatch(/\.bottom-nav \.nav-btn:first-child\s*\{[^}]*margin-left:\s*-8px/i);
+    expect(glassCss).toMatch(/\.bottom-nav \.nav-btn:last-child\s*\{[^}]*margin-right:\s*-8px/i);
+    expect(glassCss).not.toContain('--nav-content-inset');
+    expect(glassCss).not.toMatch(/\.view-container\s*\{/);
   });
 
   it('keeps form controls outside the glass button selector scope', () => {
@@ -102,6 +100,9 @@ describe('stylesheet integrity', () => {
     const autoOff = glassCss.match(/\.sc-ui\.sc-shadowing \.sh-translation-toggle\.is-off\s*\{[^}]*\}/);
     const autoOffIcon = glassCss.match(/\.sc-ui\.sc-shadowing \.sh-translation-toggle\.is-off svg\s*\{[^}]*\}/);
     expect(grammarOn?.[0]).toMatch(/background:\s*var\(--sc-accent\)\s*!important/i);
+    expect(grammarOn?.[0]).toMatch(/background-image:\s*var\(--gl-color-sheen\)\s*!important/i);
+    expect(grammarOn?.[0]).toMatch(/box-shadow:\s*var\(--gl-color-shadow\)\s*!important/i);
+    expect(grammarOn?.[0]).toMatch(/backdrop-filter:\s*var\(--gl-blur\)\s*!important/i);
     expect(grammarOn?.[0]).toMatch(/color:\s*#0F1115\s*!important/i);
     expect(grammarOnIcon?.[0]).toMatch(/color:\s*#0F1115\s*!important/i);
     expect(grammarOff?.[0]).toMatch(/background:\s*var\(--sc-elevated\)\s*!important/i);
