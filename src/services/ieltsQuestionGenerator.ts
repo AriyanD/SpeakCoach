@@ -772,7 +772,7 @@ export async function generateIeltsQuestionSets(
           const errorMessage = error instanceof Error ? error.message : String(error);
           const providerPressure = /HTTP\s*(?:429|5\d\d)|rate limit|overloaded|temporarily unavailable|timed?\s*out|ETIMEDOUT|ECONNRESET|ECONNABORTED|cooldown/i.test(errorMessage);
           if (lightweight && providerPressure) reduceOnProviderPressure();
-          else if (!lightweight && /HTTP\\s*(?:429|5\\d\\d)|rate limit|overloaded|timed?\\s*out|cooldown/i.test(errorMessage)) reducedConcurrency = true;
+          else if (!lightweight && /HTTP\s*(?:429|5\d\d)|rate limit|overloaded|timed?\s*out|cooldown/i.test(errorMessage)) reducedConcurrency = true;
           if (!(error instanceof LlmQuestionGenerationError) || !error.retryable) {
             fatalError = error;
             return;
