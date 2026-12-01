@@ -134,8 +134,6 @@ const fa: Dictionary = {
   "Practice weak word": "تمرین واژهٔ دشوار",
   "Retry weak words": "تمرین دوبارهٔ واژه‌های دشوار",
   "Retry remaining weak words": "تمرین دوبارهٔ واژه‌های باقی‌مانده",
-  "All target words matched.": "همهٔ واژه‌های هدف درست تشخیص داده شدند.",
-  "Correct words": "واژه‌های درست",
   "Each chip shows the latest result for that target word.": "هر برچسب، آخرین نتیجهٔ آن واژهٔ هدف را نشان می‌دهد.",
   "Improved": "بهبود یافته",
   "No change": "بدون تغییر",
