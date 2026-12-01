@@ -20,6 +20,7 @@ import { ensureOfflineIeltsStarterSets, getIeltsQuestionSets, getIeltsQuestionGe
 import { confirmInApp } from './confirmDialog';
 import { stitchIcon } from './shared/stitchIcons';
 import { bindApiHealthLamps, renderApiHealthLamp } from './shared/apiHealthLamp';
+import { isSlotConnected, renderApiSetupPanel, slotStatusDetail, type ApiSetupNotice } from './shared/apiSetupNotices';
 
 function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;');
@@ -55,6 +56,65 @@ export function renderIeltsView(
   let preTestCheckDone = false;
   let evaluatorWarningText: string | null = null;
   let lastRenderedViewKey: string | null = null;
+
+  function buildIeltsSetupNotices(): ApiSetupNotice[] {
+    const notices: ApiSetupNotice[] = [];
+    if (!isSlotConnected(summary, 'llm_generator')) {
+      notices.push({
+        id: 'generator',
+        title: 'Question generation',
+        body: ['New question sets need an AI text API. Connect and test one in Settings → Question & Sentence Generator. Your saved and built-in sets stay available.', slotStatusDetail(summary, 'llm_generator')].filter(Boolean).join(' ')
+      });
+    }
+    if (!isSlotConnected(summary, 'voice_tts')) {
+      notices.push({
+        id: 'tts',
+        title: 'Examiner voice (text-to-speech)',
+        body: ['The examiner is read with the basic offline voice. For a more natural examiner, connect and test a text-to-speech API in Settings → Voice.', slotStatusDetail(summary, 'voice_tts')].filter(Boolean).join(' ')
+      });
+    }
+    if (!isSlotConnected(summary, 'ielts_stt')) {
+      notices.push({
+        id: 'stt',
+        title: 'Answer transcription (speech-to-text)',
+        body: ['Answers are transcribed with your device\'s speech recognizer. Depending on your Android speech service it may use online services, and accuracy can vary with accents and background noise. A tested AI speech-to-text API usually gives more consistent results (Settings → Speech-to-Text for IELTS Answers).', slotStatusDetail(summary, 'ielts_stt')].filter(Boolean).join(' ')
+      });
+    }
+    if (!isSlotConnected(summary, 'llm_evaluator')) {
+      notices.push({
+        id: 'evaluator',
+        title: 'AI evaluation',
+        body: ['IELTS scoring and feedback need an AI text API. Connect and test one in Settings → LLM Evaluator. If evaluation cannot be completed, your answers are saved and you can retry from Test History.', slotStatusDetail(summary, 'llm_evaluator')].filter(Boolean).join(' ')
+      });
+    } else if (evaluatorWarningText) {
+      notices.push({ id: 'evaluator', title: 'AI evaluation', body: evaluatorWarningText });
+    }
+    return notices;
+  }
+
+  function renderIeltsSetupPanel(open = false): string {
+    return renderApiSetupPanel({ panelId: 'ielts-guidance-panel', panelClass: 'ielts-guidance-panel', hintClass: 'ielts-guidance-hint', contentClass: 'ielts-guidance-content', actionsClass: 'ielts-guidance-actions', openSettingsId: 'ielts-open-settings-btn', moveBottomId: 'ielts-guidance-move-bottom-btn', notices: buildIeltsSetupNotices(), open });
+  }
+
+  function bindIeltsSetupPanel(): void {
+    container.querySelector<HTMLButtonElement>('#ielts-open-settings-btn')?.addEventListener('click', () => callbacks.onOpenSettings?.());
+    container.querySelector<HTMLButtonElement>('#ielts-guidance-move-bottom-btn')?.addEventListener('click', () => {
+      const panel = container.querySelector<HTMLDetailsElement>('#ielts-guidance-panel');
+      const page = container.querySelector<HTMLElement>('.ielts-library-page');
+      if (panel && page) { panel.open = false; page.append(panel); }
+    });
+  }
+
+  function refreshIeltsSetupPanel(): void {
+    const existing = container.querySelector<HTMLDetailsElement>('#ielts-guidance-panel');
+    const html = renderIeltsSetupPanel(existing?.open ?? false);
+    if (existing) {
+      if (html) existing.outerHTML = html; else existing.remove();
+    } else if (html) {
+      container.querySelector<HTMLElement>('.ielts-library-page .page-heading')?.insertAdjacentHTML('afterend', html);
+    }
+    bindIeltsSetupPanel();
+  }
 
   function formatTime(sec: number): string {
     const m = Math.floor(sec / 60);
@@ -242,14 +302,7 @@ export function renderIeltsView(
             </div>
           </div>
 
-          <details class="ielts-guidance-panel" id="ielts-guidance-panel">
-            <summary><span>Read before use</span><span class="ielts-guidance-hint">Important information</span></summary>
-            <div class="ielts-guidance-content">
-              ${summary.slots.llm_evaluator.tier === 3 || evaluatorWarningText ? `<section><h3>AI evaluation</h3><p id="ielts-eval-warning-text">${escapeHtml(evaluatorWarningText || 'An AI API is required for IELTS evaluation. Your answers are saved if evaluation cannot be completed. Reconnect your evaluator and retry from Test History.')}</p><button type="button" class="btn btn-secondary" id="ielts-open-settings-btn">Review Settings</button></section>` : ''}
-              ${summary.slots.ielts_stt.tier === 3 ? `<section><h3>Speech recognition accuracy</h3><p>Answers are currently transcribed with the device's system speech recognizer. Depending on your Android speech service and device settings, it may use online services. Accuracy can vary, especially with accents or background noise; a tested AI speech-to-text provider may offer more consistent results.</p></section>` : ''}
-              <div class="btn-row ielts-guidance-actions"><button type="button" class="btn btn-secondary" id="ielts-guidance-move-bottom-btn">Move to bottom</button></div>
-            </div>
-          </details>
+          ${renderIeltsSetupPanel()}
 
           <div id="ielts-draft-banner" class="ielts-draft-banner" style="${activeDraft ? 'display:block;' : 'display:none;'}">
             <strong class="ielts-draft-title">A saved session is waiting</strong>
@@ -315,19 +368,8 @@ export function renderIeltsView(
         loadAllSlotsConfig().then(async (allConfigs) => {
           const testRes = await testSlotConnection(allConfigs.llm_evaluator, { recordRuntimeFailure: false });
           if (!testRes.ok) {
-            evaluatorWarningText = `Evaluator pre-test warning (${testRes.message}). Your answers are still saved if evaluation fails.`;
-            const guidance = container.querySelector<HTMLElement>('.ielts-guidance-content');
-            if (guidance) {
-              let warningText = guidance.querySelector<HTMLElement>('#ielts-eval-warning-text');
-              if (!warningText) {
-                const section = document.createElement('section');
-                section.innerHTML = '<h3>AI evaluation</h3><p id="ielts-eval-warning-text"></p><button type="button" class="btn btn-secondary" id="ielts-open-settings-btn">Review Settings</button>';
-                guidance.prepend(section);
-                warningText = section.querySelector<HTMLElement>('#ielts-eval-warning-text');
-                section.querySelector<HTMLButtonElement>('#ielts-open-settings-btn')?.addEventListener('click', () => callbacks.onOpenSettings?.());
-              }
-              if (warningText) warningText.textContent = evaluatorWarningText;
-            }
+            evaluatorWarningText = `The evaluator failed a connection check (${testRes.message}). Your answers are still saved if evaluation fails.`;
+            refreshIeltsSetupPanel();
           }
         }).catch(() => {});
       }
@@ -347,13 +389,8 @@ export function renderIeltsView(
         });
       }
 
-      container.querySelector<HTMLButtonElement>('#ielts-open-settings-btn')?.addEventListener('click', () => callbacks.onOpenSettings?.());
+      bindIeltsSetupPanel();
       container.querySelector<HTMLButtonElement>('#ielts-empty-settings-btn')?.addEventListener('click', () => callbacks.onOpenSettings?.());
-      container.querySelector<HTMLButtonElement>('#ielts-guidance-move-bottom-btn')?.addEventListener('click', () => {
-        const panel = container.querySelector<HTMLDetailsElement>('#ielts-guidance-panel');
-        const page = container.querySelector<HTMLElement>('.ielts-library-page');
-        if (panel && page) { panel.open = false; page.append(panel); }
-      });
 
       const modeSelect = container.querySelector<HTMLSelectElement>('#ielts-set-mode');
       const modeButtons = Array.from(container.querySelectorAll<HTMLButtonElement>('[data-mode-choice]'));

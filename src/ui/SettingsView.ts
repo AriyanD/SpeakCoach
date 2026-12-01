@@ -800,13 +800,13 @@ export async function renderSettingsView(
           ${SLOT_ORDER.map((slotId) => `<li data-progress-slot="${slotId}" data-state="queued"><span>${escapeHtml(slotDisplayCopy[slotId].title)}</span><span class="test-all-progress-state">Queued</span></li>`).join('')}
         </ul>
       </div>
-      <div id="backup-status" class="status-box info" role="status" aria-live="polite">AI settings can be exported with API keys for device migration, or without keys for safer sharing. Importing a no-key backup leaves the API keys already stored on this device unchanged.</div>
+      <div id="backup-status" class="status-box info" role="status" aria-live="polite"></div>
     </section>
     <section class="card backup-card">
       <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.backup}</span><h2 class="card-title">Backup &amp; Restore</h2></div>
       <div class="backup-section">
         <h3 class="section-heading">AI provider settings</h3>
-        
+        <p class="card-subtitle backup-intro">AI settings can be exported with API keys for device migration, or without keys for safer sharing. Importing a no-key backup leaves the API keys already stored on this device unchanged.</p>
         <aside class="backup-security-warning" role="note" aria-label="Security warning"><strong class="backup-security-title">Security warning</strong><p><strong>Export AI settings</strong> includes your API keys. Anyone who gets that file could use those keys. Keep it private and store it securely. For sharing or cloud storage, use the no-key export instead.</p></aside>
         <div class="btn-row">
           <button type="button" class="btn btn-secondary" id="export-ai-backup">Export AI settings (with keys)</button>

@@ -120,13 +120,13 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     expect(evaluationNotice).toBeNull();
     expect(guidancePanel).not.toBeNull();
     expect(guidancePanel?.open).toBe(false);
-    expect(guidancePanel?.textContent).toContain('Speech recognition accuracy');
+    expect(guidancePanel?.textContent).toContain('Answer transcription');
     const moveToBottom = guidancePanel?.querySelector<HTMLButtonElement>('#ielts-guidance-move-bottom-btn');
     expect(moveToBottom).not.toBeNull();
     moveToBottom?.click();
     expect(guidancePanel?.open).toBe(false);
     expect(guidancePanel?.parentElement?.lastElementChild).toBe(guidancePanel);
-    expect(container.textContent).toContain('An AI API is required for IELTS evaluation');
+    expect(container.textContent).toContain('IELTS scoring and feedback need an AI text API');
     expect(container.textContent).not.toContain('A calm space to practise with your saved speaking sets');
     expect(container.querySelectorAll('.ielts-set-row')).toHaveLength(1);
     expect(container.querySelectorAll('.ielts-set-start.btn-primary')).toHaveLength(1);
@@ -438,12 +438,11 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     // Wait for the async pre-test check to finish (default slot has no key stored, so it will fail)
     await new Promise((resolve) => setTimeout(resolve, 80));
 
-    const warningBanner = container.querySelector<HTMLElement>('#ielts-eval-warning-text');
+    const warningBanner = container.querySelector<HTMLElement>('[data-notice="evaluator"] p');
     expect(warningBanner).not.toBeNull();
-    expect(warningBanner?.style.display).not.toBe('none');
-    expect(container.innerHTML.toLowerCase()).toContain('evaluator pre-test warning');
+    expect(container.innerHTML.toLowerCase()).toContain('failed a connection check');
     expect(container.innerHTML).toContain('API key is empty');
-    expect(warningBanner?.textContent).toContain('Evaluator pre-test warning');
+    expect(warningBanner?.textContent).toContain('failed a connection check');
     expect(container.querySelector('#ielts-guidance-panel')).not.toBeNull();
     container.querySelector<HTMLButtonElement>('#ielts-open-settings-btn')?.click();
     expect(onOpenSettings).toHaveBeenCalled();

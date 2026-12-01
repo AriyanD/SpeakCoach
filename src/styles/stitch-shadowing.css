@@ -633,8 +633,6 @@
 .sc-ui.sc-shadowing .sh-guidance-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .sc-ui.sc-shadowing .sh-guidance-actions .btn { flex: 1 1 140px; }
 .sc-ui.sc-shadowing .sh-language-picker-field:has(#sh-language-select) .sh-language-picker-label { width: 100%; }
-.sc-ui.sc-shadowing .sh-language-picker-field:has(#sh-language-select) .sh-language-picker-label span { order: 0; }
-.sc-ui.sc-shadowing .sh-language-picker-field:has(#sh-language-select) .sh-language-picker-label svg { order: 1; margin-left: auto; }
 .sc-ui.sc-shadowing #sh-play-normal-btn .sh-inline-icon { width: 26px; height: 26px; fill: var(--sc-player-icon); color: var(--sc-player-icon); stroke: none; stroke-width: 0; }
 .sc-ui.sc-shadowing #sh-play-normal-btn .sh-inline-icon path { fill: var(--sc-player-icon); stroke: none; }
 
