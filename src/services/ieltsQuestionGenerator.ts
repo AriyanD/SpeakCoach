@@ -656,7 +656,7 @@ export async function generateIeltsPlanWithTierFallback(options?: {
   } catch (err: any) {
     fallbackReason = err instanceof Error ? err.message : String(err);
     console.warn('[ieltsQuestionGenerator] Online AI question generation failed:', err);
-    const retryableContentError = err instanceof Error && (/parse LLM question JSON|empty response|missing valid part|must generate|must contain|must include|topic mismatch|duplicate question|repeats or closely paraphrases|Part 1 must contain|Part 2 cue card did not sufficiently reflect its assigned subject|Part 3 questions must remain connected to the Part 2 cue-card theme/i.test(err.message) || (params.lightweightGeneration === true && /HTTP\\s*(?:429|5\\d\\d)|rate limit|overloaded|temporarily unavailable|timed?\\s*out|ETIMEDOUT|ECONNRESET|ECONNABORTED|cooldown/i.test(err.message)));
+    const retryableContentError = err instanceof Error && (/parse LLM question JSON|empty response|missing valid part|must generate|must contain|must include|topic mismatch|duplicate question|repeats or closely paraphrases|Part 1 must contain|Part 2 cue card did not sufficiently reflect its assigned subject|Part 3 questions must remain connected to the Part 2 cue-card theme/i.test(err.message) || (params.lightweightGeneration === true && /HTTP\s*(?:429|5\d\d)|rate limit|overloaded|temporarily unavailable|timed?\s*out|ETIMEDOUT|ECONNRESET|ECONNABORTED|cooldown/i.test(err.message)));
     throw new LlmQuestionGenerationError(
       `${configuredProviderName || 'AI Question Generator'}${configuredModelName ? ` (${configuredModelName})` : ''}: ${fallbackReason}`,
       configuredProviderName,
@@ -770,13 +770,13 @@ export async function generateIeltsQuestionSets(
           try { options?.onProgress?.({ completed: alreadySaved + generated.filter(Boolean).length, total: 5 }); } catch { /* Ignore progress callback errors. */ }
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : String(error);
-          const providerPressure = /HTTP\\s*(?:429|5\\d\\d)|rate limit|overloaded|temporarily unavailable|timed?\\s*out|ETIMEDOUT|ECONNRESET|ECONNABORTED|cooldown/i.test(errorMessage);
+          const providerPressure = /HTTP\s*(?:429|5\d\d)|rate limit|overloaded|temporarily unavailable|timed?\s*out|ETIMEDOUT|ECONNRESET|ECONNABORTED|cooldown/i.test(errorMessage);
           if (providerPressure) reduceOnProviderPressure();
           if (!(error instanceof LlmQuestionGenerationError) || !error.retryable) {
             fatalError = error;
             return;
           }
-          lastRetryReason = errorMessage.replace(/\\s+/gu, ' ').slice(0, 240);
+          lastRetryReason = errorMessage.replace(/\s+/gu, ' ').slice(0, 240);
           retryGuidance = getQuestionSetRetryGuidance(errorMessage);
           retryGuidanceByIndex.set(index, retryGuidance);
           console.warn('[ieltsQuestionGenerator] Retrying AI question set (' + attempts + '/' + maxAttempts + '):', errorMessage);
