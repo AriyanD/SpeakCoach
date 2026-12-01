@@ -885,7 +885,7 @@ export async function renderSettingsView(
       <div class="btn-row">
         <button type="button" class="btn btn-secondary" id="check-speakcoach-update">Check for updates</button>
       </div>
-      <div id="speakcoach-update-status" class="status-box info" role="status" aria-live="polite"></div>
+      <div id="speakcoach-update-status" class="status-box info" role="status" aria-live="polite" hidden></div>
       <div id="speakcoach-update-available" hidden>
         <p><strong id="speakcoach-update-version"></strong></p>
         <p class="card-subtitle" id="speakcoach-update-notes"></p>
@@ -1500,6 +1500,7 @@ export async function renderSettingsView(
     if (!updateStatus) return;
     updateStatus.className = `status-box ${kind}`;
     updateStatus.textContent = message;
+    updateStatus.hidden = message.trim().length === 0;
   };
 
   checkUpdateButton?.addEventListener('click', async () => {
