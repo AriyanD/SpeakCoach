@@ -6,6 +6,9 @@
 - Lightweight IELTS question-library generation now starts up to five concurrent workers and steps down to two and then one under provider pressure, while preserving strict validation and per-set saves.
 - Refined generation-button attention states and Persian interface coverage; removed redundant settings and update notices.
 
+### Fixed
+- Corrected the Persian RTL placement styling of the Shadowing grammar-language toggle, keeping its outer rounded edge and active-state divider aligned with its RTL position without mirroring its bilingual icon.
+
 ### Compatibility
 - The standard generation path retains its prior prompts, request-body fields, concurrency limits, request counts, and validation behavior.
 
