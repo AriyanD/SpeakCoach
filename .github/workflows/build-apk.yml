@@ -10,6 +10,7 @@ on:
       - fix/generation-variety-review
       - fix/settings-stitch-width
       - NEW-2
+      - new2
       - setting+questiongeneration
       - jadid
       - jadid-backup-5
