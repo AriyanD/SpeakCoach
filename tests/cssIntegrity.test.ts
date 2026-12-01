@@ -55,6 +55,16 @@ describe('stylesheet integrity', () => {
     expect(withoutComments).toContain('[aria-pressed="true"]');
   });
 
+  it('limits API lamp glass styling to the status dot and preserves compact navigation geometry', () => {
+    const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(glassCss).toContain(':not(.api-health-lamp)');
+    expect(glassCss).toMatch(/\.sc-ui \.api-health-lamp > span\s*\{/);
+    expect(glassCss).toMatch(/\.bottom-nav\s*\{[^}]*width:\s*max-content/i);
+    expect(glassCss).toMatch(/\.bottom-nav \.nav-btn\s*\{[^}]*border-bottom:\s*0/i);
+    expect(glassCss).toMatch(/html\[data-theme="light"\].*?svg\s*\{/s);
+  });
+
   it('keeps form controls outside the glass button selector scope', () => {
     const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '');
