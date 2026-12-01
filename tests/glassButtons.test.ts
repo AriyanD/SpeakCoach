@@ -57,6 +57,24 @@ describe('glass button feedback', () => {
     }
   });
 
+
+  it('gives inactive bottom tabs temporary feedback but keeps the active tab persistent', () => {
+    vi.useFakeTimers();
+    installGlassButtonFeedback(document);
+    document.body.innerHTML = [
+      '<button id="inactive-tab" class="nav-btn">IELTS</button>',
+      '<button id="active-tab" class="nav-btn active">Shadowing</button>'
+    ].join('');
+    const inactive = document.getElementById('inactive-tab')!;
+    const active = document.getElementById('active-tab')!;
+    inactive.click();
+    active.click();
+    expect(inactive.classList.contains('gl-tap')).toBe(true);
+    expect(active.classList.contains('gl-tap')).toBe(false);
+    vi.advanceTimersByTime(351);
+    expect(inactive.classList.contains('gl-tap')).toBe(false);
+  });
+
   it('installs only one delegated click listener per document', () => {
     vi.useFakeTimers();
     installGlassButtonFeedback(document);
