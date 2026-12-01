@@ -35,4 +35,38 @@ describe('glass button feedback', () => {
     disabled.click();
     expect(disabled.classList.contains('gl-tap')).toBe(false);
   });
+
+  it('does not add temporary feedback to colored, selected, or toggle controls', () => {
+    vi.useFakeTimers();
+    installGlassButtonFeedback(document);
+    document.body.innerHTML = [
+      '<button id="colored" class="btn-primary"><svg></svg></button>',
+      '<button id="pressed" aria-pressed="true"><svg></svg></button>',
+      '<button id="selected" class="active"><svg></svg></button>',
+      '<button id="quick" class="quick-setup-toggle"><svg></svg></button>'
+    ].join('');
+
+    for (const id of ['colored', 'pressed', 'selected', 'quick']) {
+      const control = document.getElementById(id)!;
+      control.click();
+      expect(control.classList.contains('gl-tap'), id).toBe(false);
+    }
+    vi.advanceTimersByTime(351);
+    for (const id of ['colored', 'pressed', 'selected', 'quick']) {
+      expect(document.getElementById(id)!.classList.contains('gl-tap'), id).toBe(false);
+    }
+  });
+
+  it('installs only one delegated click listener per document', () => {
+    vi.useFakeTimers();
+    installGlassButtonFeedback(document);
+    installGlassButtonFeedback(document);
+    document.body.innerHTML = '<button id="once">Tap</button>';
+    const control = document.querySelector<HTMLButtonElement>('#once')!;
+    control.click();
+    expect(control.classList.contains('gl-tap')).toBe(true);
+    vi.advanceTimersByTime(351);
+    expect(control.classList.contains('gl-tap')).toBe(false);
+  });
+
 });
