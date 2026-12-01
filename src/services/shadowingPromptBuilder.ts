@@ -16,6 +16,7 @@ export function buildShadowingPrompt(params: {
   avoidOpenings: string[]; avoidWords: string[]; requestedTopic?: string; promptVariantId: string;
   rowNumbers?: number[];
   lightweight?: boolean;
+  openingConstraint?: { allowedFirstWords: string[]; label: string };
 }): string {
   const language = getShadowingLanguage(params.languageCode);
   const profile = SHADOWING_LANGUAGE_PROFILES[params.languageCode];
@@ -27,13 +28,19 @@ export function buildShadowingPrompt(params: {
   const topic = topicValue ? `Topic: ${topicValue}.` : '';
   const avoid = `AVOID openings: ${params.avoidOpenings.slice(-8).join(', ') || 'none'}; recent key words: ${params.avoidWords.slice(-8).join(', ') || 'none'}.`;
   if (params.lightweight) {
+    const opening = params.openingConstraint
+      ? `Openings: ${params.openingConstraint.label}; first word must be one of [${params.openingConstraint.allowedFirstWords.join(', ')}].`
+      : 'Use varied, distinct first-two-word openings.';
     return [
       `Generate ${params.slots.length} natural spoken ${language.promptName} sentences. ${profile.register}; ${levelRubric(params.difficulty)}`,
+      `Spelling: ${profile.orthography}. Each sentence must follow its numbered row exactly.`,
       topic,
-      `Follow each numbered row's situation, speech act, grammar, length and pronunciation focus:`,
+      `Rows: situation, speech act, grammar, length and pronunciation focus:`,
       rows,
+      opening,
+      'Batch: distinct first two words; at most 3 first-person subjects. Focus must quote a word/sound present in its sentence.',
       avoid,
-      `Vary openings; use one clear idea per sentence. Return JSON only: {"sentences":[{"n":1,"topic":"...","text":"...","phoneticFocus":"..."}]}. Length: ${minWords}–${maxWords} words/units.`
+      `Use one clear idea per sentence. Return JSON only: {"sentences":[{"n":1,"topic":"...","text":"...","phoneticFocus":"..."}]}. Length: ${minWords}–${maxWords} words/units.`
     ].filter(Boolean).join('\n');
   }
   return [
