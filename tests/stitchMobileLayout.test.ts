@@ -25,7 +25,7 @@ describe('Stitch Shadowing mobile layout', () => {
     expect(mainCss).toContain('@media (max-width: 390px) {\n  .view-container { padding: 16px 13px 25px;');
     expect(mainCss).toContain('@media (max-width: 360px) {\n  .view-container { padding-inline: 12px;');
 
-    const trayRule = glassCss.match(/\.bottom-nav\s*\{[^}]*width:\s*max-content\s*!important;[^}]*\}/);
+    const trayRule = glassCss.match(/\.bottom-nav\s*\{[^}]*width:\s*80vw\s*!important;[^}]*\}/);
     expect(trayRule?.[0]).toMatch(/width:\s*80vw\s*!important/i);
     expect(trayRule?.[0]).toMatch(/max-width:\s*calc\(100vw\s*-\s*24px\)/i);
     expect(trayRule?.[0]).toMatch(/padding:\s*5px 8px 0/i);
