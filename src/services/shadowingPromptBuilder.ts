@@ -3,6 +3,44 @@ import { getShadowingLanguage, type ShadowingLanguageCode } from '../data/shadow
 import { SHADOWING_LANGUAGE_PROFILES } from '../data/shadowingLanguageProfiles';
 import { getPromptVariantLine, SHADOWING_LENGTH_BANDS, type VarietySlot } from './generationVariety';
 
+type OpeningStarterSets = Record<ShadowingLanguageCode, [string[], string[]]>;
+const LIGHTWEIGHT_OPENING_STARTERS: Partial<OpeningStarterSets> = {
+  en: [['When','After','Before','While','Although','Since','Whenever','During','Once','As','Until'], ['People','Local','Several','Some','Many','Each','Most','Every','Different','Community','Families']],
+  sv: [['När','Efter','Innan','Medan','Även','Eftersom','Så','Under','Om','Sedan','Då'], ['Många','Vissa','Den','Det','En','Ett','Flera','Lokala','Varje','Familjer','Människor']],
+  de: [['Wenn','Nachdem','Bevor','Während','Obwohl','Seit','Sobald','Als','Weil','Da','Falls'], ['Viele','Manche','Die','Der','Das','Ein','Eine','Menschen','Lokale','Jede','Familien']],
+  fr: [['Quand','Après','Avant','Pendant','Même','Puisque','Dès','Lorsque','Comme','Si','Depuis'], ['Les','Des','Un','Une','La','Le','Beaucoup','Certaines','Chaque','Plusieurs','Familles']],
+  es: [['Cuando','Después','Antes','Mientras','Aunque','Desde','Siempre','Durante','Como','Si','Cada'], ['La','El','Los','Las','Un','Una','Muchas','Algunas','Varias','Personas','Familias']],
+  it: [['Quando','Dopo','Prima','Mentre','Sebbene','Da','Ogni','Durante','Poiché','Se','Dopo'], ['La','Il','Le','I','Un','Una','Molti','Alcuni','Persone','Famiglie','Diverse']],
+  nl: [['Wanneer','Nadat','Voordat','Terwijl','Hoewel','Sinds','Zodra','Tijdens','Omdat','Als','Wanneer'], ['De','Het','Een','Veel','Sommige','Mensen','Lokale','Iedere','Familie','Verschillende','Veel']],
+  pt: [['Quando','Depois','Antes','Enquanto','Embora','Desde','Sempre','Durante','Como','Se','Após'], ['A','O','As','Os','Um','Uma','Muitas','Algumas','Várias','Pessoas','Famílias']],
+  ru: [['Когда','После','Перед','Пока','Хотя','С','Всякий','Во','Поскольку','Если','Прежде'], ['Многие','Некоторые','Люди','Каждый','Этот','Эта','Это','Один','Одна','Большинство','Семьи']],
+  tr: [['Eğer','Sonra','Önce','Rağmen','Sırasında','Çünkü','Her','Bir','Bu','Ne','Daha'], ['Birçok','Bazı','İnsanlar','Çoğu','Şu','Aileler','Yerel','Farklı','Topluluklar','Çalışanlar','Öğrenciler']],
+  fa: [['وقتی','پس','قبل','بعد','درحالی','اگر','باوجود','ازآنجا','هرزمان','چون','پس‌از'], ['بسیاری','برخی','مردم','هر','این','آن','یک','خانواده','دانشجویان','کارگران','گروه']],
+  ar: [['عندما','بعد','قبل','بينما','رغم','منذ','كلما','أثناء','لأن','إذا','حين'], ['كثير','بعض','الناس','كل','هذا','هذه','أحد','العديد','المجتمع','الأسر','مختلف']],
+  ko: [['언제','후에','전에','동안','비록','이후','만약','때','최근','매번','먼저'], ['많은','일부','사람들','각','이','그','한','지역','가족','여러','대부분']]
+};
+
+export function getLightweightOpeningConstraint(
+  languageCode: ShadowingLanguageCode, chunkIndex: number
+): { allowedFirstWords: string[]; label: string } | undefined {
+  const sets = LIGHTWEIGHT_OPENING_STARTERS[languageCode];
+  if (!sets) return undefined;
+  const index = chunkIndex === 0 ? 0 : 1;
+  return {
+    allowedFirstWords: sets[index],
+    label: index === 0 ? 'time/condition-led opening' : 'subject-led opening'
+  };
+}
+
+export function isLightweightOpeningAllowed(
+  text: string, languageCode: ShadowingLanguageCode,
+  constraint?: { allowedFirstWords: string[]; label: string }
+): boolean {
+  if (!constraint) return true;
+  const first = text.normalize('NFKC').trim().replace(/^[\\p{P}\\p{S}]+/u, '').split(/\\s+/u)[0]?.toLocaleLowerCase();
+  return !!first && constraint.allowedFirstWords.some(word => word.toLocaleLowerCase() === first);
+}
+
 function levelRubric(level: ShadowingDifficulty): string {
   switch (level) {
     case 'easy': return 'Easy: familiar daily situations, common words, direct patterns; natural, never childish.';
