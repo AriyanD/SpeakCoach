@@ -296,3 +296,39 @@ html[data-theme="light"] :where(button, [role="button"]):not(.api-health-lamp):n
   flex: 0 0 25px;
   transform: translateY(-2px);
 }
+
+
+/* The Settings support link is an anchor rather than a button, so include it
+   explicitly in the shared glass treatment. Keep its existing layout/colors. */
+html .stitch-scope .settings-about-coffee {
+  background-color: transparent !important;
+  background-image: var(--gl-neutral-bg) !important;
+  border: 1px solid var(--gl-neutral-border) !important;
+  box-shadow: var(--gl-neutral-shadow) !important;
+  -webkit-backdrop-filter: var(--gl-blur);
+  backdrop-filter: var(--gl-blur);
+  transition: background .12s ease-out, background-image .12s ease-out,
+    border-color .12s ease-out, box-shadow .12s ease-out;
+}
+html .stitch-scope .settings-about-coffee:active {
+  background-color: transparent !important;
+  background-image: linear-gradient(to bottom right,
+    rgba(255,255,255,.10),
+    color-mix(in srgb, var(--gl-accent) 20%, transparent) 50%,
+    color-mix(in srgb, var(--gl-accent) 10%, transparent)) !important;
+  border-color: var(--gl-on-border) !important;
+  box-shadow: var(--gl-on-shadow) !important;
+}
+
+/* Remove only the shared backing panel behind the three bottom tabs.
+   Keep the navigation footprint and each tab's individual glass surface intact. */
+.bottom-nav {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  overflow: visible !important;
+}
