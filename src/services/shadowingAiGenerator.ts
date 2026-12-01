@@ -186,7 +186,6 @@ async function requestSentences(params: {
       const content = body?.choices?.[0]?.message?.content ?? body?.output_text ?? body?.text ?? '';
       raw = typeof content === 'string' ? content : Array.isArray(content) ? content.map((part: any) => part?.text ?? '').filter(Boolean).join('\n') : '';
     }
-    const items = parseResponseItems(raw, params.expectedCount);
     const usage = wireFormat === 'gemini' ? body?.usageMetadata : body?.usage;
     logGenerationRequestMetrics({
       providerId: attemptConfig.providerId, model,
@@ -197,6 +196,7 @@ async function requestSentences(params: {
       completionTokens: usage?.candidatesTokenCount ?? usage?.completion_tokens,
       reasoningTokens: usage?.thoughtsTokenCount ?? usage?.completion_tokens_details?.reasoning_tokens
     });
+    const items = parseResponseItems(raw, params.expectedCount);
     return { items, providerName: preset.name, modelName: attemptConfig.modelOrVoice };
   }, { preferredAccount: params.account });
   return { ...attempt.result, account: attempt.account };
