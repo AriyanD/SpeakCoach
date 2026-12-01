@@ -273,14 +273,24 @@ html[data-theme="light"] :where(button, [role="button"]):not(.api-health-lamp):n
 .bottom-nav .nav-btn svg { color: currentColor !important; }
 .bottom-nav .nav-btn.active svg { color: var(--accent) !important; }
 
-/* Give the three primary destinations a wider, taller touch surface while
-   lifting and enlarging their icons away from the screen edge. */
+/* Keep the content panel unchanged. Expand only the navigation buttons so
+   their outer edges meet the .view-container content edges. #app is capped at 620px;
+   the 18px allowance is the tray border + its 8px inner padding on both sides. */
 .bottom-nav {
-  /* Match the app's 640px content column instead of shrinking to a floating 84vw tray. */
-  width: min(100vw, 640px) !important;
-  max-width: min(100vw, 640px) !important;
+  --nav-content-inset: 18px;
+  width: calc(min(100vw, 620px) - var(--nav-content-inset) - var(--nav-content-inset) + 18px) !important;
+  max-width: calc(min(100vw, 620px) - var(--nav-content-inset) - var(--nav-content-inset) + 18px) !important;
   gap: 7px !important;
-  padding: 7px 21px 0 !important;
+  padding: 7px 8px 0 !important;
+}
+@media (min-width: 520px) {
+  .bottom-nav { --nav-content-inset: 22px; }
+}
+@media (max-width: 390px) {
+  .bottom-nav { --nav-content-inset: 13px; }
+}
+@media (max-width: 360px) {
+  .bottom-nav { --nav-content-inset: 12px; }
 }
 .bottom-nav .nav-btn {
   flex: 1 1 0;
@@ -308,4 +318,48 @@ html[data-theme="light"] :where(button, [role="button"]):not(.api-health-lamp):n
 }
 @media (max-width: 360px) {
   .bottom-nav { padding-inline: 11px !important; }
+}
+
+
+/* Exact state matching for the two Shadowing translation toggles.
+   These rules intentionally come last to beat generic light-theme SVG colors. */
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-on {
+  background: var(--sc-accent) !important;
+  background-image: none !important;
+  opacity: 1 !important;
+  color: #0F1115 !important;
+}
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-on svg {
+  color: #0F1115 !important;
+  stroke: currentColor !important;
+}
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-off {
+  background: var(--sc-elevated) !important;
+  background-image: none !important;
+  border: 1px solid var(--sc-border) !important;
+  color: var(--sc-text-2) !important;
+}
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-off svg {
+  color: var(--sc-text-2) !important;
+  stroke: currentColor !important;
+}
+.sc-ui.sc-shadowing .sh-translation-toggle.is-on {
+  background: var(--sc-accent-soft) !important;
+  background-image: none !important;
+  border: 1px solid var(--sc-accent) !important;
+  color: var(--sc-accent) !important;
+}
+.sc-ui.sc-shadowing .sh-translation-toggle.is-on svg {
+  color: var(--sc-accent) !important;
+  stroke: currentColor !important;
+}
+.sc-ui.sc-shadowing .sh-translation-toggle.is-off {
+  background: var(--sc-elevated) !important;
+  background-image: none !important;
+  border: 1px solid var(--sc-border) !important;
+  color: var(--sc-text-2) !important;
+}
+.sc-ui.sc-shadowing .sh-translation-toggle.is-off svg {
+  color: var(--sc-text-2) !important;
+  stroke: currentColor !important;
 }
