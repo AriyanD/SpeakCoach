@@ -153,3 +153,16 @@ html .stitch-scope .settings-test-attention,
 /* Shadowing stepper: both halves fill the full height and split exactly at the centre */
 .sc-ui.sc-shadowing .sh-history-arrows { align-self: stretch; height: 100%; gap: 0; column-gap: 0; }
 .sc-ui.sc-shadowing .sh-history-arrow { flex: 1 1 0; align-self: stretch; height: auto; }
+
+
+/* Persian RTL: the grammar-language toggle becomes the left end of its group.
+   Keep its outer corner radius and active-state divider on that same edge.
+   The bilingual icon itself is intentionally not mirrored. */
+html[dir="rtl"] #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle {
+  border-radius: 12px 0 0 12px;
+}
+html[dir="rtl"] #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-on {
+  border-width: 0 1px 0 0;
+  border-right-color: color-mix(in srgb, var(--sc-on-accent) 20%, transparent);
+  border-left: 0;
+}
