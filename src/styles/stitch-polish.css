@@ -50,9 +50,15 @@
 }
 .sc-ui.sc-ielts .ielts-set-status.partial { color:var(--warning, #c99a4b); }
 
-html .stitch-scope .settings-test-attention { animation: settings-test-attention 1.05s ease-in-out infinite; filter:brightness(1.16); transform:translateZ(0); }
-@keyframes settings-test-attention { 0%,100% { box-shadow:0 0 0 0 transparent, 0 0 0 transparent; filter:brightness(1); } 50% { box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent), 0 0 22px 7px color-mix(in srgb, var(--accent) 48%, transparent); filter:brightness(1.28); } }
-@media (prefers-reduced-motion: reduce) { html .stitch-scope .settings-test-attention { animation:none; box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 34%, transparent), 0 0 18px 5px color-mix(in srgb, var(--accent) 35%, transparent); filter:brightness(1.18); } }
+html .stitch-scope .settings-test-attention,
+.sc-ui.sc-shadowing #sh-generate-ai-btn.settings-test-attention,
+.sc-ui.sc-ielts.sc-home .ielts-refresh-btn.settings-test-attention { animation:settings-test-attention 1.05s ease-in-out infinite; filter:brightness(1.16); transform:translateZ(0); }
+@keyframes settings-test-attention { 0%,100% { box-shadow:0 0 0 0 transparent, 0 0 0 transparent; filter:brightness(1); } 50% { box-shadow:0 0 0 4px color-mix(in srgb, var(--accent, var(--sc-accent)) 30%, transparent), 0 0 22px 7px color-mix(in srgb, var(--accent, var(--sc-accent)) 48%, transparent); filter:brightness(1.28); } }
+@media (prefers-reduced-motion: reduce) {
+  html .stitch-scope .settings-test-attention,
+  .sc-ui.sc-shadowing #sh-generate-ai-btn.settings-test-attention,
+  .sc-ui.sc-ielts.sc-home .ielts-refresh-btn.settings-test-attention { animation:none; box-shadow:0 0 0 4px color-mix(in srgb, var(--accent, var(--sc-accent)) 34%, transparent), 0 0 18px 5px color-mix(in srgb, var(--accent, var(--sc-accent)) 35%, transparent); filter:brightness(1.18); }
+}
 
 /* =====================================================================
    Shadowing
@@ -107,14 +113,6 @@ html .stitch-scope .settings-test-attention { animation: settings-test-attention
 @media (max-width: 360px) {
   .sc-ui.sc-ielts.sc-home .ielts-topic-field { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
 }
-
-/* 2. Gentle halo pulse draws attention to the New set action when the user reaches the end of history. */
-.sc-ui.sc-shadowing #sh-generate-ai-btn.sh-attention-pulse { animation: sh-new-set-attention 1.8s ease-in-out infinite; }
-@keyframes sh-new-set-attention {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sc-accent) 0%, transparent); }
-  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--sc-accent) 24%, transparent), 0 0 12px color-mix(in srgb, var(--sc-accent) 20%, transparent); }
-}
-@media (prefers-reduced-motion: reduce) { .sc-ui.sc-shadowing #sh-generate-ai-btn.sh-attention-pulse { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--sc-accent) 24%, transparent); } }
 
 /* 3. Every "Start" button uses the accent colour of the first one. */
 .sc-ui.sc-ielts.sc-home .ielts-set-row .ielts-set-start,

@@ -328,7 +328,7 @@ export function renderIeltsView(
               <button type="button" class="btn btn-secondary" id="ielts-random-topic-btn">Random topic</button>
             </div>
             <div class="ielts-topic-generate-action">
-              <button type="button" class="btn btn-primary ielts-refresh-btn ${generationNavigationNotice ? 'ielts-attention' : ''}" id="ielts-refresh-sets-btn" ${isRegeneratingQuestions ? 'disabled aria-busy="true"' : 'aria-busy="false"'}>${isRegeneratingQuestions ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>0 of 5 ready</span></span>' : 'Get new question sets'}</button>
+              <button type="button" class="btn btn-primary ielts-refresh-btn ${generationNavigationNotice ? 'settings-test-attention' : ''}" id="ielts-refresh-sets-btn" ${isRegeneratingQuestions ? 'disabled aria-busy="true"' : 'aria-busy="false"'}>${isRegeneratingQuestions ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>0 of 5 ready</span></span>' : 'Get new question sets'}</button>
             </div>
             <div class="ielts-library-actions ielts-generation-nav">
               <button type="button" class="btn btn-secondary" id="ielts-generation-prev-btn" aria-label="Previous set" ${generationIndex <= 0 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronLeft')}</button>

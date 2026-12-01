@@ -865,15 +865,15 @@ export async function renderSettingsView(
           <input type="checkbox" id="shadowing-prefetch-enabled" ${appSettings.prefetchShadowingAudio ? 'checked' : ''} />
         </label>
         <p class="card-subtitle">When enabled, SpeakCoach prepares up to four upcoming sentences in the background to reduce waiting. This uses your configured TTS provider's quota, even if you do not reach every sentence. Turn it off to avoid background TTS requests.</p>
-        <div id="shadowing-prefetch-status" class="appearance-status" role="status" aria-live="polite">This preference is saved on this device.</div>
+        <div id="shadowing-prefetch-status" class="appearance-status" role="status" aria-live="polite"></div>
       </div>
       <div class="appearance-setting settings-pref-group settings-pref-group-toggle lightweight-generation-setting">
         <label class="settings-toggle-row lightweight-generation-toggle-row" for="lightweight-generation-enabled">
           <span class="settings-toggle-label">Use lightweight generation</span>
           <input type="checkbox" id="lightweight-generation-enabled" ${appSettings.lightweightGeneration ? 'checked' : ''} />
         </label>
-        <p class="card-subtitle">Uses a faster, separate generation path for Shadowing sentence sets and IELTS question-library sets. It requests only the needed output, limits response length and generates up to three IELTS sets in parallel. Some history-based variety checks are skipped, so results may be more repetitive. IELTS session questions and the normal generation process remain unchanged.</p>
-        <div id="lightweight-generation-status" class="appearance-status" role="status" aria-live="polite">This preference is saved on this device.</div>
+        <p class="card-subtitle">Uses a separate, faster generation path for Shadowing sentence sets and IELTS question-library sets. It avoids a restrictive output-token cap and can generate up to five IELTS sets concurrently, reducing concurrency if the provider becomes overloaded. Some history-based variety checks are skipped, so results may be more repetitive. IELTS session questions and standard generation remain unchanged.</p>
+        <div id="lightweight-generation-status" class="appearance-status" role="status" aria-live="polite"></div>
       </div>
     </section>
     <section class="card settings-update-card" aria-labelledby="settings-update-title">
@@ -885,7 +885,7 @@ export async function renderSettingsView(
       <div class="btn-row">
         <button type="button" class="btn btn-secondary" id="check-speakcoach-update">Check for updates</button>
       </div>
-      <div id="speakcoach-update-status" class="status-box info" role="status" aria-live="polite">Updates are checked against the public SpeakCoach repository.</div>
+      <div id="speakcoach-update-status" class="status-box info" role="status" aria-live="polite"></div>
       <div id="speakcoach-update-available" hidden>
         <p><strong id="speakcoach-update-version"></strong></p>
         <p class="card-subtitle" id="speakcoach-update-notes"></p>

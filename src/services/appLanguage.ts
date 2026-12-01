@@ -3,6 +3,21 @@ import { loadAppSettings, type AppLanguage } from '../storage/appSettings';
 type Dictionary = Record<string, string>;
 
 const fa: Dictionary = {
+  'Use lightweight generation': 'استفاده از تولید سبک‌تر',
+  'Uses a separate, faster generation path for Shadowing sentence sets and IELTS question-library sets. It avoids a restrictive output-token cap and can generate up to five IELTS sets concurrently, reducing concurrency if the provider becomes overloaded. Some history-based variety checks are skipped, so results may be more repetitive. IELTS session questions and standard generation remain unchanged.': 'برای ساخت مجموعه‌های جملهٔ Shadowing و مجموعه‌سؤال‌های کتابخانهٔ IELTS از مسیر جداگانه و سریع‌تری استفاده می‌کند. محدودیت سخت‌گیرانهٔ توکن خروجی اعمال نمی‌شود و امکان تولید هم‌زمان حداکثر پنج مجموعهٔ IELTS وجود دارد؛ اگر Provider تحت فشار قرار بگیرد، تعداد درخواست‌های هم‌زمان کاهش می‌یابد. برخی بررسی‌های تنوع مبتنی بر تاریخچه انجام نمی‌شوند و در نتیجه ممکن است تکرار بیشتری دیده شود. سؤال‌های داخل نشست IELTS و مسیر استاندارد تولید بدون تغییر می‌مانند.',
+  'When enabled, SpeakCoach prepares up to four upcoming sentences in the background to reduce waiting. This uses your configured TTS provider\'s quota, even if you do not reach every sentence. Turn it off to avoid background TTS requests.': 'با فعال بودن این گزینه، SpeakCoach برای کاهش زمان انتظار، صدای حداکثر چهار جملهٔ بعدی را در پس‌زمینه آماده می‌کند. این کار حتی برای جمله‌هایی که به آن‌ها نمی‌رسید نیز از سهمیهٔ Provider مربوط به TTS استفاده می‌کند. برای جلوگیری از درخواست‌های پس‌زمینهٔ TTS، این گزینه را خاموش کنید.',
+  'New set': 'مجموعهٔ جدید',
+  'Get new question sets': 'دریافت مجموعه‌سؤال‌های جدید',
+  'Click for technical details': 'برای مشاهدهٔ جزئیات فنی کلیک کنید',
+  'Optional topic for Parts 2 & 3': 'موضوع دلخواه برای بخش‌های ۲ و ۳',
+  'Leave blank for fully random topics.': 'برای انتخاب کاملاً تصادفی موضوع‌ها، این قسمت را خالی بگذارید.',
+  'Random topic': 'موضوع تصادفی',
+  'Your question sets': 'مجموعه‌سؤال‌های شما',
+  'Test mode': 'حالت آزمون',
+  'Full test': 'آزمون کامل',
+  'Part 1': 'بخش ۱',
+  'Part 2': 'بخش ۲',
+  'Part 3': 'بخش ۳',
   'Voice / TTS': 'صدا / TTS',
   'Shadowing analysis (pronunciation)': 'تحلیل شدوئینگ (تلفظ)',
   'IELTS Speech-to-Text': 'تبدیل گفتار به متن IELTS',

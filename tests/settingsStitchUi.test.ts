@@ -67,6 +67,17 @@ describe('Settings visual refresh (Stitch)', () => {
     expect(updates?.querySelector('.settings-update-body')).not.toBeNull();
   });
 
+  it('starts preference and updater status areas empty without the removed notices', async () => {
+    const container = await renderSettings();
+    expect(container.querySelector('#shadowing-prefetch-status')?.textContent).toBe('');
+    expect(container.querySelector('#lightweight-generation-status')?.textContent).toBe('');
+    expect(container.querySelector('#speakcoach-update-status')?.textContent).toBe('');
+    expect(container.textContent).not.toContain('This preference is saved on this device');
+    expect(container.textContent).not.toContain('Updates are checked against the public SpeakCoach repository.');
+    expect(container.querySelector('#lightweight-generation-enabled')).not.toBeNull();
+    expect(container.querySelector('.lightweight-generation-toggle-row .settings-toggle-label')?.textContent).toBe('Use lightweight generation');
+  });
+
   it('keeps the API 2 switch on its intended track dimensions', async () => {
     const container = await renderSettings();
     const toggle = container.querySelector<HTMLInputElement>('.secondary-api-switch');
