@@ -308,6 +308,28 @@ describe('IELTS Question Generator (Slot 5 Online AI + Deduplication + Tier Fall
   });
 
 
+  it('preserves DEFAULT OpenAI finish_reason length handling and makes exactly one request', async () => {
+    let requestCount = 0;
+    const mockTransport = async (opts: HttpOptions): Promise<HttpResponse> => {
+      requestCount++;
+      const payload = typeof opts.data === 'string' ? JSON.parse(opts.data) : opts.data;
+      expect(Object.keys(payload).sort()).toEqual(['messages', 'model', 'response_format', 'temperature']);
+      return {
+        status: 200, headers: { 'content-type': 'application/json' }, url: opts.url,
+        data: { choices: [{ message: { content: JSON.stringify(validPlanJson) }, finish_reason: 'length' }] }
+      };
+    };
+    const plan = await requestLlmSessionPlan({
+      slotConfig: {
+        slotId: 'llm_generator', providerId: 'openai_compat_gen',
+        baseUrl: 'https://api.openai.com/v1', modelOrVoice: 'gpt-4o-mini', authStyle: 'bearer'
+      },
+      apiKey: 'sk-test-key', transport: mockTransport, lightweightGeneration: false
+    });
+    expect(plan.part1Questions).toHaveLength(8);
+    expect(requestCount).toBe(1);
+  });
+
   it('uses documented minimal reasoning options and no fixed output cap in Gemini lightweight mode', async () => {
     let sentPayload: any = null;
     const mockTransport = vi.fn(async (opts: HttpOptions): Promise<HttpResponse> => {
