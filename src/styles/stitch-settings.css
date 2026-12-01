@@ -354,3 +354,21 @@ html .stitch-scope .diag-log-row { padding:6px 0; font-family:var(--stitch-mono)
 html .stitch-scope .diag-log-title, html .stitch-scope .diag-log-detail, html .stitch-scope .diag-log-error, html .stitch-scope .diag-error-mono { font-family:var(--stitch-mono); }
 html .stitch-scope .diag-log-badge { padding:2px 8px; font-size:11px; }
 html .stitch-scope #diag-clear-ielts-logs-btn, html .stitch-scope #diag-clear-shadowing-attempt-btn { width:auto; }
+
+
+/* Lightweight generation: keep the label left and the switch at the right edge in every app language. */
+html .stitch-scope .lightweight-generation-toggle-row {
+  direction:ltr;
+  justify-content:space-between;
+  text-align:left;
+}
+html .stitch-scope .lightweight-generation-toggle-row .settings-toggle-label {
+  flex:1;
+  min-width:0;
+  text-align:left;
+}
+html .stitch-scope .lightweight-generation-toggle-row input[type="checkbox"] {
+  flex:0 0 44px;
+  margin-left:auto;
+  margin-right:0;
+}

@@ -59,9 +59,9 @@ export function buildIeltsShadowingSlots(requestedTopic = ''): IeltsShadowingSlo
 export function buildIeltsShadowingPrompt(slots: IeltsShadowingSlot[], repair = false, lightweight = false): string {
   const questions = Array.from(new Map(slots.map(slot => [slot.q, `q${slot.q} ${slot.topic}: ${slot.question}`])).values()).join('\n');
   const rows = slots.map(slot => `${slot.q}:${slot.fn} ${slot.grammar}/${FUNCTION_LABEL[slot.fn]}/${slot.bandFeature}/${slot.focus}`).join('\n');
-  const spare = repair ? '' : `\nSPARES: two alternative candidates for ${slots[0]?.q}:${slots[0]?.fn} and ${slots[1]?.q}:${slots[1]?.fn}.`;
+  const spare = repair || lightweight ? '' : `\nSPARES: two alternative candidates for ${slots[0]?.q}:${slots[0]?.fn} and ${slots[1]?.q}:${slots[1]?.fn}.`;
   if (lightweight) {
-    return `Write ${repair ? 'only the missing' : '20 assigned plus two spare'} natural IELTS Speaking sentences (not official answers). Keep one consistent first-person speaker per question group. Each sentence must be spoken, standalone and 18–30 words. Follow the assigned function, grammar and pronunciation focus; vary openings and avoid clichés.
+    return `Write ${repair ? 'only the missing' : 'exactly 20 assigned'} natural IELTS Speaking sentences (not official answers). Keep one consistent first-person speaker per question group. Each sentence must be spoken, standalone and 18–30 words. Follow the assigned function, grammar and pronunciation focus; vary openings and avoid clichés.
 Questions:
 ${questions}
 Rows:

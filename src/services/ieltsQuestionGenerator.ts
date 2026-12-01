@@ -485,7 +485,8 @@ export async function requestLlmSessionPlan(params: {
           ],
           generationConfig: {
             temperature: 0.95,
-            responseMimeType: 'application/json'
+            responseMimeType: 'application/json',
+            ...(lightweight ? { maxOutputTokens: 2400 } : {})
           }
         },
         timeoutMs: 45000,
@@ -525,7 +526,8 @@ export async function requestLlmSessionPlan(params: {
             { role: 'user', content: prompt.user }
           ],
           temperature: 0.95,
-          response_format: { type: 'json_object' }
+          response_format: { type: 'json_object' },
+          ...(lightweight ? { max_tokens: 2400 } : {})
         },
         timeoutMs: 45000,
         maxRetries: 0 // IELTS uses slot-level API 2 fallback; do not replay a billable request on HTTP 429.
@@ -690,6 +692,7 @@ export async function generateIeltsQuestionSets(
   const currentGeneration = getCurrentIeltsQuestionGeneration();
   const alreadySaved = currentGeneration && currentGeneration.sets.length < 5 ? currentGeneration.sets.length : 0;
   const target = Math.min(requestedCount, Math.max(1, 5 - alreadySaved));
+  const lightweight = (await loadAppSettings()).lightweightGeneration;
   const baseMemory = getCompactLlmGenerationMemory();
   const maxAttempts = target + 5;
   const generated: Array<{ plan: IeltsTestSessionPlan; providerName?: string; modelName?: string } | undefined> = new Array(target);
@@ -770,7 +773,8 @@ export async function generateIeltsQuestionSets(
       }
     }
   };
-  await Promise.all(Array.from({ length: target >= 5 ? 2 : 1 }, (_, index) => worker(index)));
+  const workerCount = lightweight ? Math.min(target, 3) : target >= 5 ? 2 : 1;
+  await Promise.all(Array.from({ length: workerCount }, (_, index) => worker(index)));
   const completed = generated.filter((item): item is NonNullable<typeof item> => Boolean(item));
   if (fatalError) {
     const detail = fatalError instanceof Error ? fatalError.message : String(fatalError);
