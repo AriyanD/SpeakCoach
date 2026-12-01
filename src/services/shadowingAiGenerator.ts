@@ -210,6 +210,9 @@ async function requestSentences(params: {
 async function generateIeltsEnglishShadowingSet(
   requestedTopic: string, transport?: (opts: any) => Promise<any>, lightweight = false
 ): Promise<GeneratedShadowingSentence[]> {
+  const generationStartedAt = Date.now();
+  let actualRequests = 0;
+  const trackRequest = () => { actualRequests++; };
   const languageCode: ShadowingLanguageCode = 'en';
   let history: Awaited<ReturnType<typeof getVarietyMemory>> = [];
   if (!lightweight) {
@@ -246,7 +249,7 @@ async function generateIeltsEnglishShadowingSet(
       const settled = await Promise.allSettled(chunks.map(chunk => requestSentences({
         prompt: buildIeltsShadowingPrompt(chunk, false, true),
         difficulty: 'ielts', languageCode, expectedCount: chunk.length,
-        account: firstAccount, transport, lightweight: true
+        account: firstAccount, transport, lightweight: true, onRequest: trackRequest
       })));
       const successful = settled.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
       for (const result of settled) {
@@ -267,7 +270,7 @@ async function generateIeltsEnglishShadowingSet(
       try {
         first = await requestSentences({
           prompt: buildIeltsShadowingPrompt(slots, false, false), difficulty: 'ielts', languageCode,
-          expectedCount: 22, account: firstAccount, transport, lightweight: false
+          expectedCount: 22, account: firstAccount, transport, lightweight: false, onRequest: trackRequest
         });
       } catch (error) {
         lastError = error instanceof Error ? error.message : String(error);
@@ -277,7 +280,7 @@ async function generateIeltsEnglishShadowingSet(
         calls++;
         first = await requestSentences({
           prompt: buildIeltsShadowingPrompt(slots, false, false), difficulty: 'ielts', languageCode,
-          expectedCount: 22, account: fallback, transport, lightweight: false
+          expectedCount: 22, account: fallback, transport, lightweight: false, onRequest: trackRequest
         });
       }
       candidates = first.items.filter((item): item is IeltsShadowingCandidate =>
@@ -297,7 +300,7 @@ async function generateIeltsEnglishShadowingSet(
       const repair = await requestSentences({
         prompt: buildIeltsShadowingPrompt(repairSlots, true, lightweight),
         difficulty: 'ielts', languageCode, expectedCount: repairSlots.length,
-        account: repairAccount, transport, lightweight
+        account: repairAccount, transport, lightweight, onRequest: trackRequest
       });
       calls++;
       repairUsed = true;
@@ -322,6 +325,8 @@ async function generateIeltsEnglishShadowingSet(
     }));
   } catch (error) {
     throw new Error(`IELTS Shadowing generation failed within the ${lightweight ? 'two-chunk and one-repair' : 'two-request'} limit: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    logGenerationRunMetrics({ feature: 'shadowing', mode: lightweight ? 'lightweight' : 'default', wallTimeMs: Date.now() - generationStartedAt, requests: actualRequests });
   }
 }
 async function generateAiShadowingSentences(
@@ -384,7 +389,8 @@ async function generateAiShadowingSentences(
         const sentence = parseSentence(JSON.stringify(rawItem), difficulty, language.code);
         if (!focusMatchesSentence(sentence.phoneticFocus, sentence.text, language.code)) {
           rejectionCounts.set('focus', (rejectionCounts.get('focus') ?? 0) + 1);
-          sentence.phoneticFocus = deck.slots[slotIndices[rowIndex]]?.focus || sentence.phoneticFocus;
+          if (lightweight) sentence.phoneticFocus = deck.slots[slotIndices[rowIndex]]?.focus || sentence.phoneticFocus;
+          else continue;
         }
         candidates.push({
           sentence: { ...sentence, providerName, modelName, promptVariantId: deck.promptVariantId },

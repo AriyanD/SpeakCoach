@@ -72,7 +72,7 @@ export function buildShadowingPrompt(params: {
       ? `Openings: ${params.openingConstraint.label}; first word must be one of [${params.openingConstraint.allowedFirstWords.join(', ')}].`
       : 'Use varied, distinct first-two-word openings.';
     return [
-      `Generate ${params.slots.length} natural spoken ${language.promptName} sentences. ${profile.register}; ${levelRubric(params.difficulty)}`,
+      `Generate ${params.slots.length} natural spoken ${language.promptName} sentences. Language only: ${language.promptName}. ${profile.register}; ${levelRubric(params.difficulty)}`,
       `Spelling: ${profile.orthography}. Each sentence must follow its numbered row exactly.`,
       topic,
       `Rows: situation, speech act, grammar, length and pronunciation focus:`,
