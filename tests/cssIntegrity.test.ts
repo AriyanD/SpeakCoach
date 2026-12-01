@@ -56,8 +56,8 @@ describe('stylesheet integrity', () => {
   });
 
   it('keeps form controls outside the glass button selector scope', () => {
-    const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8');
-      .replace(/\/\*[\s\S]*?\*\//g, '')
+    const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
     expect(glassCss).not.toMatch(/(?:^|[,\s])(?:input|select|textarea|label)(?:[,\s.#:[>+~{])/m);
     expect(glassCss).toContain(':where(button, [role="button"])');
   });
