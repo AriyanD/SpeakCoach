@@ -83,10 +83,6 @@ const sentences: Array<{ topic: string; text: string; phoneticFocus: string }> =
   ['Whenever', 'Ben sends a quick message instead of leaving people waiting whenever plans change.']
 ] .map(([topic, text]) => ({ topic, text, phoneticFocus: `The word "${text.split(/\s+/u)[0].replace(/[^\p{L}\p{N}]/gu, '')}"` }));
 
-const lightweightChunkStarters = [
-  ['When', 'After', 'Before', 'While', 'Although', 'Since', 'Whenever', 'Once', 'As', 'Until', 'If'],
-  ['People', 'Local', 'Several', 'Some', 'Many', 'Each', 'Most', 'Every', 'Different', 'Community', 'Families']
-];
 const lightweightTexts = [
   'When Maya repaired the bicycle chain, she checked each link and tested the brakes before riding home.',
   'After Daniel compared two nearby cafés, he chose the quieter place for a meeting with colleagues.',
@@ -111,7 +107,7 @@ const lightweightTexts = [
   'Community groups shared equipment and coordinated their schedules to make the local repair service reliable.',
   'Families together planned a weekend clean-up and invited neighbours to help restore the riverside path.'
 ];
-function lightweightItems(texts: string[], offset = 0) {
+function lightweightItems(texts: string[]) {
   return texts.map((text, index) => ({
     topic: 'Everyday activity',
     text,
