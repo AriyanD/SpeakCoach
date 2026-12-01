@@ -56,12 +56,25 @@ function makeSlots(requestedTopic: string): IeltsShadowingSlot[] {
 export function buildIeltsShadowingSlots(requestedTopic = ''): IeltsShadowingSlot[] {
   return makeSlots(requestedTopic);
 }
+export function splitIeltsShadowingSlotsForLightweight(slots: IeltsShadowingSlot[]): IeltsShadowingSlot[][] {
+  const partsByQuestion = new Map<number, Set<1 | 2 | 3>>();
+  for (const slot of slots) {
+    const parts = partsByQuestion.get(slot.q) ?? new Set<1 | 2 | 3>();
+    parts.add(slot.part);
+    partsByQuestion.set(slot.q, parts);
+  }
+  if ([...partsByQuestion.values()].some(parts => parts.size > 1)) {
+    throw new Error('An IELTS Shadowing question group spans multiple IELTS parts and cannot be safely chunked.');
+  }
+  return [slots.filter(slot => slot.part === 1 || slot.part === 2), slots.filter(slot => slot.part === 3)].filter(chunk => chunk.length > 0);
+}
+
 export function buildIeltsShadowingPrompt(slots: IeltsShadowingSlot[], repair = false, lightweight = false): string {
   const questions = Array.from(new Map(slots.map(slot => [slot.q, `q${slot.q} ${slot.topic}: ${slot.question}`])).values()).join('\n');
   const rows = slots.map(slot => `${slot.q}:${slot.fn} ${slot.grammar}/${FUNCTION_LABEL[slot.fn]}/${slot.bandFeature}/${slot.focus}`).join('\n');
   const spare = repair || lightweight ? '' : `\nSPARES: two alternative candidates for ${slots[0]?.q}:${slots[0]?.fn} and ${slots[1]?.q}:${slots[1]?.fn}.`;
   if (lightweight) {
-    return `Write ${repair ? 'only the missing' : 'exactly 20 assigned'} natural IELTS Speaking sentences (not official answers). Keep one consistent first-person speaker per question group. Each sentence must be spoken, standalone and 18–30 words. Follow the assigned function, grammar and pronunciation focus; vary openings and avoid clichés.
+    return `Write ${repair ? 'only the missing' : `exactly ${slots.length} assigned`} natural IELTS Speaking sentences (not official answers). Keep one consistent first-person speaker per question group. Each sentence must be spoken, standalone and 18–30 words. Follow the assigned function, grammar and pronunciation focus; vary openings and avoid clichés.
 Questions:
 ${questions}
 Rows:

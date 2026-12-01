@@ -1,0 +1,136 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  generationTruncationError,
+  generationWasTruncated,
+  getLightweightReasoningParams,
+  logGenerationRequestMetrics,
+  resetLightweightReasoningFallbackCacheForTests,
+  withLightweightReasoningFallback
+} from '../src/services/lightweightGeneration';
+
+describe('lightweight generation request controls', () => {
+  afterEach(() => {
+    resetLightweightReasoningFallbackCacheForTests();
+    vi.restoreAllMocks();
+  });
+
+  it('uses minimal Gemini thinking only for an explicitly supported official model', () => {
+    expect(getLightweightReasoningParams({
+      wireFormat: 'gemini', providerId: 'gemini_gen',
+      baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+      model: 'gemini-3.5-flash-lite'
+    })).toEqual({
+      fields: { thinkingConfig: { thinkingLevel: 'MINIMAL' } },
+      parameterName: 'thinkingConfig'
+    });
+  });
+
+  it('does not send Gemini thinking options to unknown or proxy models', () => {
+    expect(getLightweightReasoningParams({
+      wireFormat: 'gemini', providerId: 'gemini_gen',
+      baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+      model: 'gemini-2.5-flash'
+    })).toBeNull();
+    expect(getLightweightReasoningParams({
+      wireFormat: 'gemini', providerId: 'custom_openai_gen',
+      baseUrl: 'https://gateway.example/v1',
+      model: 'gemini-3.5-flash-lite'
+    })).toBeNull();
+  });
+
+  it('uses only Groq model-specific reasoning values', () => {
+    const baseUrl = 'https://api.groq.com/openai/v1';
+    expect(getLightweightReasoningParams({
+      wireFormat: 'openai', providerId: 'custom_openai_gen',
+      baseUrl, model: 'openai/gpt-oss-120b'
+    })?.fields).toEqual({ reasoning_effort: 'low' });
+    expect(getLightweightReasoningParams({
+      wireFormat: 'openai', providerId: 'custom_openai_gen',
+      baseUrl, model: 'qwen/qwen3-32b'
+    })?.fields).toEqual({ reasoning_effort: 'none' });
+  });
+
+  it('never sends reasoning_effort to ordinary or unknown OpenAI-compatible models', () => {
+    expect(getLightweightReasoningParams({
+      wireFormat: 'openai', providerId: 'openai_compat_gen',
+      baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini'
+    })).toBeNull();
+    expect(getLightweightReasoningParams({
+      wireFormat: 'openai', providerId: 'custom_openai_gen',
+      baseUrl: 'https://gateway.example/v1', model: 'openai/gpt-oss-120b'
+    })).toBeNull();
+    expect(getLightweightReasoningParams({
+      wireFormat: 'openai', providerId: 'custom_openai_gen',
+      baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile'
+    })).toBeNull();
+  });
+
+  it('does not change the request fields when Lightweight is disabled', async () => {
+    const send = vi.fn(async (fields: Record<string, unknown>) => fields);
+    await withLightweightReasoningFallback({
+      enabled: false, wireFormat: 'openai', providerId: 'custom_openai_gen',
+      baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b'
+    }, send);
+    expect(send).toHaveBeenCalledExactlyOnceWith({});
+  });
+
+  it('retries once without a provider-rejected reasoning parameter', async () => {
+    const send = vi.fn()
+      .mockRejectedValueOnce(new Error("HTTP 400 Unsupported parameter: 'reasoning_effort'"))
+      .mockResolvedValueOnce({ ok: true });
+    const result = await withLightweightReasoningFallback({
+      enabled: true, wireFormat: 'openai', providerId: 'custom_openai_gen',
+      baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b'
+    }, send);
+    expect(result).toEqual({ ok: true });
+    expect(send).toHaveBeenNthCalledWith(1, { reasoning_effort: 'low' });
+    expect(send).toHaveBeenNthCalledWith(2, {});
+  });
+
+  it('remembers an unsupported parameter for the same provider/model during this session', async () => {
+    const options = {
+      enabled: true, wireFormat: 'gemini' as const, providerId: 'gemini_gen',
+      baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+      model: 'gemini-3.5-flash-lite'
+    };
+    const send = vi.fn()
+      .mockRejectedValueOnce(new Error('HTTP 400 thinkingConfig is not supported'))
+      .mockResolvedValueOnce('fallback')
+      .mockResolvedValueOnce('cached fallback');
+    await withLightweightReasoningFallback(options, send);
+    const second = await withLightweightReasoningFallback(options, send);
+    expect(second).toBe('cached fallback');
+    expect(send).toHaveBeenCalledTimes(3);
+    expect(send).toHaveBeenLastCalledWith({});
+  });
+
+  it('does not retry unrelated HTTP errors or non-400 failures', async () => {
+    const send = vi.fn().mockRejectedValue(new Error('HTTP 429 rate limit'));
+    await expect(withLightweightReasoningFallback({
+      enabled: true, wireFormat: 'openai', providerId: 'custom_openai_gen',
+      baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b'
+    }, send)).rejects.toThrow('HTTP 429');
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('detects token truncation without treating ordinary finish reasons as truncated', () => {
+    expect(generationWasTruncated('MAX_TOKENS')).toBe(true);
+    expect(generationWasTruncated('length')).toBe(true);
+    expect(generationWasTruncated('stop')).toBe(false);
+    expect(generationTruncationError().message).toContain('output limit');
+  });
+
+  it('logs only usage and timing metadata, not prompt or response text', () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    logGenerationRequestMetrics({
+      providerId: 'custom_openai_gen', model: 'openai/gpt-oss-120b',
+      promptChars: 1200, requestMs: 400, processingMs: 5,
+      finishReason: 'stop', promptTokens: 400, completionTokens: 80, reasoningTokens: 12
+    });
+    const payload = JSON.stringify(info.mock.calls);
+    expect(payload).toContain('promptChars');
+    expect(payload).toContain('reasoningTokens');
+    expect(payload).not.toContain('private prompt');
+    expect(payload).not.toContain('API key');
+  });
+});

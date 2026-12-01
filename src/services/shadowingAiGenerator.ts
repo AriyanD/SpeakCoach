@@ -15,13 +15,23 @@ import {
   buildVarietySlots, getVarietyMemory, rememberVarietySentences,
   seedVarietyMemory, validateVarietyBatch, openingKey, SHADOWING_LENGTH_BANDS
 } from './generationVariety';
-import { buildIeltsShadowingSlots, buildIeltsShadowingPrompt, validateIeltsShadowingCandidates, type IeltsShadowingCandidate } from './ieltsShadowingQuality';
+import { buildIeltsShadowingSlots, buildIeltsShadowingPrompt, splitIeltsShadowingSlotsForLightweight, validateIeltsShadowingCandidates, type IeltsShadowingCandidate } from './ieltsShadowingQuality';
+import { generationTruncationError, generationWasTruncated, logGenerationRequestMetrics, withLightweightReasoningFallback } from './lightweightGeneration';
 
 export interface GeneratedShadowingSentence extends ShadowingSentence {
   providerName: string;
   modelName: string;
 }
 const MAX_BATCH = 20;
+export function splitShadowingSlotIndexes(slotCount: number, chunkSize = 10): number[][] {
+  const total = Number.isFinite(slotCount) ? Math.max(0, Math.floor(slotCount)) : 0;
+  const size = Number.isFinite(chunkSize) ? Math.max(1, Math.floor(chunkSize)) : 10;
+  const chunks: number[][] = [];
+  for (let start = 0; start < total; start += size) {
+    chunks.push(Array.from({ length: Math.min(size, total - start) }, (_, offset) => start + offset));
+  }
+  return chunks;
+}
 export function clampShadowingSentenceBatchCount(count: number): number {
   const safeCount = Number.isFinite(count) ? Math.floor(count) : 20;
   return Math.max(2, Math.min(MAX_BATCH, safeCount));
@@ -125,40 +135,69 @@ async function requestSentences(params: {
     const preset = getPreset('llm_generator', attemptConfig.providerId);
     const baseUrl = normalizeBaseUrl(attemptConfig.baseUrl);
     const wireFormat = resolveWireFormat({ ...attemptConfig, baseUrl });
+    const model = (attemptConfig.modelOrVoice || preset.defaultModelOrVoice).trim();
     const temperature = Number((0.7 + Math.random() * 0.3).toFixed(2));
-    let raw = '';
+    const requestStartedAt = Date.now();
+    let response: any;
+
     if (wireFormat === 'gemini') {
-      const model = (attemptConfig.modelOrVoice || preset.defaultModelOrVoice).trim();
       const modelPath = model.startsWith('models/') ? model : `models/${model}`;
       const prepared = buildGeminiEndpointRequest({ baseUrl, defaultPath: `/${modelPath}:generateContent`, apiKey, slotConfig: attemptConfig });
-      const response = await nativeHttpRequest<any>({
+      response = await withLightweightReasoningFallback({
+        enabled: params.lightweight === true, wireFormat, providerId: attemptConfig.providerId, baseUrl, model
+      }, extraFields => nativeHttpRequest<any>({
         url: prepared.url, method: 'POST', headers: prepared.headers,
-        data: { contents: [{ role: 'user', parts: [{ text: params.prompt }] }], generationConfig: { temperature, responseMimeType: 'application/json', ...(params.lightweight ? { maxOutputTokens: 2400 } : {}) } },
+        data: {
+          contents: [{ role: 'user', parts: [{ text: params.prompt }] }],
+          generationConfig: { temperature, responseMimeType: 'application/json', ...extraFields }
+        },
         timeoutMs: 60000, maxRetries: 0
-      }, params.transport);
-      const body = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
-      const parts = body?.candidates?.[0]?.content?.parts;
-      raw = Array.isArray(parts) ? parts.map((part: any) => typeof part?.text === 'string' ? part.text : '').filter(Boolean).join('\n') : '';
+      }, params.transport));
     } else {
-      const model = (attemptConfig.modelOrVoice || preset.defaultModelOrVoice).trim();
       const prepared = buildCustomEndpointRequest({ baseUrl, defaultPath: '/chat/completions', apiKey, slotConfig: attemptConfig, defaultHeaders: { 'Content-Type': 'application/json' } });
-      const response = await nativeHttpRequest<any>({
+      response = await withLightweightReasoningFallback({
+        enabled: params.lightweight === true, wireFormat, providerId: attemptConfig.providerId, baseUrl, model
+      }, extraFields => nativeHttpRequest<any>({
         url: prepared.url, method: 'POST', headers: prepared.headers,
         data: {
           model, messages: [
             { role: 'system', content: `Generate idiomatic ${getShadowingLanguage(params.languageCode).promptName} practice material. Return valid JSON only.` },
             { role: 'user', content: params.prompt }
           ],
-          temperature, response_format: { type: 'json_object' },
-          ...(params.lightweight ? { max_tokens: 2400 } : {})
+          temperature, response_format: { type: 'json_object' }, ...extraFields
         },
         timeoutMs: 60000, maxRetries: 0
-      }, params.transport);
-      const body = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
-      const content = body?.choices?.[0]?.message?.content ?? body?.output_text ?? body?.text ?? '';
-      raw = typeof content === 'string' ? content : Array.isArray(content) ? content.map((part: any) => part?.text ?? '').filter(Boolean).join('\n') : '';
+      }, params.transport));
     }
-    return { items: parseResponseItems(raw, params.expectedCount), providerName: preset.name, modelName: attemptConfig.modelOrVoice };
+
+    const requestMs = Date.now() - requestStartedAt;
+    const processingStartedAt = Date.now();
+    const body = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
+    const finishReason = wireFormat === 'gemini'
+      ? body?.candidates?.[0]?.finishReason
+      : body?.choices?.[0]?.finish_reason;
+    if (generationWasTruncated(finishReason)) throw generationTruncationError();
+
+    let raw = '';
+    if (wireFormat === 'gemini') {
+      const parts = body?.candidates?.[0]?.content?.parts;
+      raw = Array.isArray(parts) ? parts.map((part: any) => typeof part?.text === 'string' ? part.text : '').filter(Boolean).join('\\n') : '';
+    } else {
+      const content = body?.choices?.[0]?.message?.content ?? body?.output_text ?? body?.text ?? '';
+      raw = typeof content === 'string' ? content : Array.isArray(content) ? content.map((part: any) => part?.text ?? '').filter(Boolean).join('\\n') : '';
+    }
+    const items = parseResponseItems(raw, params.expectedCount);
+    const usage = wireFormat === 'gemini' ? body?.usageMetadata : body?.usage;
+    logGenerationRequestMetrics({
+      providerId: attemptConfig.providerId, model,
+      promptChars: params.prompt.length, requestMs,
+      processingMs: Date.now() - processingStartedAt,
+      finishReason: typeof finishReason === 'string' ? finishReason : 'unknown',
+      promptTokens: usage?.promptTokenCount ?? usage?.prompt_tokens,
+      completionTokens: usage?.candidatesTokenCount ?? usage?.completion_tokens,
+      reasoningTokens: usage?.thoughtsTokenCount ?? usage?.completion_tokens_details?.reasoning_tokens
+    });
+    return { items, providerName: preset.name, modelName: attemptConfig.modelOrVoice };
   }, { preferredAccount: params.account });
   return { ...attempt.result, account: attempt.account };
 }
@@ -176,44 +215,71 @@ async function generateIeltsEnglishShadowingSet(
   const primaryReady = await getSlotAccountReadiness('llm_generator', 'primary');
   const secondaryReady = await getSlotAccountReadiness('llm_generator', 'secondary');
   const firstAccount = primaryReady.usable ? 'primary' : secondaryReady.usable ? 'secondary' : 'primary';
-  let first: Awaited<ReturnType<typeof requestSentences>>;
+  let first: Awaited<ReturnType<typeof requestSentences>> | undefined;
   let calls = 0;
   let candidates: IeltsShadowingCandidate[] = [];
   let lastError = '';
+  let repairUsed = false;
   try {
-    calls++;
-    try {
-      first = await requestSentences({
-        prompt: buildIeltsShadowingPrompt(slots, false, lightweight), difficulty: 'ielts', languageCode,
-        expectedCount: lightweight ? 20 : 22, account: firstAccount, transport, lightweight
-      });
-    } catch (error) {
-      lastError = error instanceof Error ? error.message : String(error);
-      const fallback = firstAccount === 'primary'
-        ? (secondaryReady.usable ? 'secondary' : 'primary')
-        : (primaryReady.usable ? 'primary' : 'secondary');
+    if (lightweight) {
+      const chunks = splitIeltsShadowingSlotsForLightweight(slots);
+      calls += chunks.length;
+      const settled = await Promise.allSettled(chunks.map(chunk => requestSentences({
+        prompt: buildIeltsShadowingPrompt(chunk, false, true),
+        difficulty: 'ielts', languageCode, expectedCount: chunk.length,
+        account: firstAccount, transport, lightweight: true
+      })));
+      const successful = settled.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
+      for (const result of settled) {
+        if (result.status === 'rejected') {
+          lastError = result.reason instanceof Error ? result.reason.message : String(result.reason);
+        }
+      }
+      if (!successful.length) throw new Error(lastError || 'Both IELTS Shadowing generation chunks failed.');
+      first = successful[0];
+      candidates = successful.flatMap(result => result.items.filter((item): item is IeltsShadowingCandidate =>
+        !!item && typeof item === 'object' &&
+        Number.isInteger((item as IeltsShadowingCandidate).q) &&
+        ['A','R','E','W'].includes(String((item as IeltsShadowingCandidate).fn))
+      ));
+    } else {
       calls++;
-      first = await requestSentences({
-        prompt: buildIeltsShadowingPrompt(slots, false, lightweight), difficulty: 'ielts', languageCode,
-        expectedCount: lightweight ? 20 : 22, account: fallback, transport, lightweight
-      });
+      try {
+        first = await requestSentences({
+          prompt: buildIeltsShadowingPrompt(slots, false, false), difficulty: 'ielts', languageCode,
+          expectedCount: 22, account: firstAccount, transport, lightweight: false
+        });
+      } catch (error) {
+        lastError = error instanceof Error ? error.message : String(error);
+        const fallback = firstAccount === 'primary'
+          ? (secondaryReady.usable ? 'secondary' : 'primary')
+          : (primaryReady.usable ? 'primary' : 'secondary');
+        calls++;
+        first = await requestSentences({
+          prompt: buildIeltsShadowingPrompt(slots, false, false), difficulty: 'ielts', languageCode,
+          expectedCount: 22, account: fallback, transport, lightweight: false
+        });
+      }
+      candidates = first.items.filter((item): item is IeltsShadowingCandidate =>
+        !!item && typeof item === 'object' &&
+        Number.isInteger((item as IeltsShadowingCandidate).q) &&
+        ['A','R','E','W'].includes(String((item as IeltsShadowingCandidate).fn))
+      );
     }
-    candidates = first.items.filter((item): item is IeltsShadowingCandidate =>
-      !!item && typeof item === 'object' &&
-      Number.isInteger((item as IeltsShadowingCandidate).q) &&
-      ['A','R','E','W'].includes(String((item as IeltsShadowingCandidate).fn))
-    );
+
     let validation = validateIeltsShadowingCandidates(candidates, slots, history);
-    if (validation.missing.length && calls < 2) {
-      const repairAccount = first.account === 'primary' && secondaryReady.usable
+    if (validation.missing.length && (lightweight ? !repairUsed : calls < 2)) {
+      const repairAccount = first!.account === 'primary' && secondaryReady.usable
         ? 'secondary'
-        : first.account === 'secondary' && primaryReady.usable ? 'primary' : first.account;
-      calls++;
+        : first!.account === 'secondary' && primaryReady.usable ? 'primary' : first!.account;
+      const repairSlots = validation.missing;
       const repair = await requestSentences({
-        prompt: buildIeltsShadowingPrompt(validation.missing, true, lightweight),
-        difficulty: 'ielts', languageCode, expectedCount: validation.missing.length,
+        prompt: buildIeltsShadowingPrompt(repairSlots, true, lightweight),
+        difficulty: 'ielts', languageCode, expectedCount: repairSlots.length,
         account: repairAccount, transport, lightweight
       });
+      calls++;
+      repairUsed = true;
       const repaired = repair.items.filter((item): item is IeltsShadowingCandidate =>
         !!item && typeof item === 'object' &&
         Number.isInteger((item as IeltsShadowingCandidate).q) &&
@@ -227,13 +293,12 @@ async function generateIeltsEnglishShadowingSet(
     }
     await rememberVarietySentences(languageCode, 'ielts', validation.sentences.map(sentence => sentence.text));
     return validation.sentences.map(sentence => ({
-      ...sentence, providerName: first.providerName, modelName: first.modelName
+      ...sentence, providerName: first!.providerName, modelName: first!.modelName
     }));
   } catch (error) {
-    throw new Error(`IELTS Shadowing generation failed within the two-request limit: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(`IELTS Shadowing generation failed within the ${lightweight ? 'two-chunk and one-repair' : 'two-request'} limit: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
-
 async function generateAiShadowingSentences(
   difficulty: ShadowingDifficulty, count: number, requestedTopic = '',
   transport?: (opts: any) => Promise<any>, languageCode: ShadowingLanguageCode = 'en'
@@ -270,6 +335,7 @@ async function generateAiShadowingSentences(
   const acceptedSlotFoci = new Set<string>();
   let lastError = '';
   let calls = 0;
+  let repairUsed = false;
 
   const rejectionCounts = new Map<string, number>();
   const consume = (items: unknown[], slotIndices: number[], rowNumbers: number[], providerName: string, modelName: string) => {
@@ -336,30 +402,58 @@ async function generateAiShadowingSentences(
     const primaryReady = await getSlotAccountReadiness('llm_generator', 'primary');
     const secondaryReady = await getSlotAccountReadiness('llm_generator', 'secondary');
     const firstAccount = primaryReady.usable ? 'primary' : secondaryReady.usable ? 'secondary' : 'primary';
-    calls++;
     let first: Awaited<ReturnType<typeof requestSentences>>;
-    try {
-      first = await requestSentences({
-        prompt: firstPrompt, difficulty, languageCode: language.code,
-        expectedCount: firstCount, account: firstAccount, transport, lightweight
-      });
-    } catch (firstError) {
-      lastError = firstError instanceof Error ? firstError.message : String(firstError);
-      const fallbackAccount = firstAccount === 'primary'
-        ? (secondaryReady.usable ? 'secondary' : 'primary')
-        : (primaryReady.usable ? 'primary' : 'secondary');
+    if (lightweight) {
+      const chunks = splitShadowingSlotIndexes(deck.slots.length, 10);
+      calls += chunks.length;
+      const settled = await Promise.allSettled(chunks.map(async slotIndices => {
+        const chunkSlots = slotIndices.map(index => deck.slots[index]);
+        const rowNumbers = slotIndices.map(index => index + 1);
+        const prompt = buildShadowingPrompt({
+          languageCode: language.code, difficulty, slots: chunkSlots,
+          rowNumbers, avoidOpenings, avoidWords, requestedTopic,
+          promptVariantId: deck.promptVariantId, lightweight: true
+        });
+        const result = await requestSentences({
+          prompt, difficulty, languageCode: language.code,
+          expectedCount: slotIndices.length, account: firstAccount, transport, lightweight: true
+        });
+        return { result, slotIndices, rowNumbers };
+      }));
+      const successful = settled.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
+      for (const result of settled) {
+        if (result.status === 'rejected') lastError = result.reason instanceof Error ? result.reason.message : String(result.reason);
+      }
+      if (!successful.length) throw new Error(lastError || 'All Shadowing generation chunks failed.');
+      first = successful[0].result;
+      for (const chunk of successful.sort((a, b) => a.slotIndices[0] - b.slotIndices[0])) {
+        consume(chunk.result.items, chunk.slotIndices, chunk.rowNumbers, chunk.result.providerName, chunk.result.modelName);
+      }
+    } else {
       calls++;
-      first = await requestSentences({
-        prompt: firstPrompt, difficulty, languageCode: language.code,
-        expectedCount: firstCount, account: fallbackAccount, transport, lightweight
-      });
+      try {
+        first = await requestSentences({
+          prompt: firstPrompt, difficulty, languageCode: language.code,
+          expectedCount: firstCount, account: firstAccount, transport, lightweight: false
+        });
+      } catch (firstError) {
+        lastError = firstError instanceof Error ? firstError.message : String(firstError);
+        const fallbackAccount = firstAccount === 'primary'
+          ? (secondaryReady.usable ? 'secondary' : 'primary')
+          : (primaryReady.usable ? 'primary' : 'secondary');
+        calls++;
+        first = await requestSentences({
+          prompt: firstPrompt, difficulty, languageCode: language.code,
+          expectedCount: firstCount, account: fallbackAccount, transport, lightweight: false
+        });
+      }
+      consume(first.items, deck.slots.map((_, index) => index), deck.slots.map((_, index) => index + 1), first.providerName, first.modelName);
     }
-    consume(first.items, deck.slots.map((_, index) => index), deck.slots.map((_, index) => index + 1), first.providerName, first.modelName);
 
     // One repair request is retained for providers that under-deliver a large
     // JSON array. It uses the other verified account where possible. The total
     // generation-request budget is always two, including provider fallback.
-    if (collected.length < count && calls < 2) {
+    if (collected.length < count && (lightweight ? !repairUsed : calls < 2)) {
       const missing = count - collected.length;
       const unused = deck.slots.map((slot, index) => ({ slot, index }))
         .filter(item => !usedSlots.has(item.index)).slice(0, missing);
@@ -379,6 +473,7 @@ async function generateAiShadowingSentences(
           ? 'primary'
           : first.account;
       calls++;
+      repairUsed = true;
       const repair = await requestSentences({
         prompt: repairPrompt, difficulty, languageCode: language.code,
         expectedCount: missing, account: repairAccount, transport, lightweight
