@@ -150,6 +150,24 @@ html[data-theme="dark"] {
   stroke: currentColor;
 }
 
+
+/* CSS-drawn and text chevrons follow the same neutral/selected icon states. */
+:where(button, [role="button"]):not(:is(
+  .btn-primary, .btn-danger, .btn-record, #sh-generate-ai-btn,
+  .sh-play-main-btn, #sh-record-btn, .sh-translate-btn, .sh-grammar-btn,
+  .settings-save-button, .ielts-set-start, .ielts-refresh-btn,
+  .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle,
+  [data-variant="primary"], [data-tone="danger"]
+)) :is(.quick-setup-toggle-icon, .provider-picker-chevron, .settings-chevron) {
+  color: #fff;
+  border-color: #fff;
+}
+:where(button, [role="button"]):is([aria-expanded="true"], .gl-tap)
+  :is(.quick-setup-toggle-icon, .provider-picker-chevron, .settings-chevron) {
+  color: var(--gl-accent) !important;
+  border-color: var(--gl-accent) !important;
+}
+
 :where(button, [role="button"]):disabled,
 :where(button, [role="button"])[aria-disabled="true"] {
   box-shadow: none;
