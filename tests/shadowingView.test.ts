@@ -79,7 +79,9 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     const autoTranslateToggle = root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle');
     expect(autoTranslateToggle?.classList.contains('is-off')).toBe(true);
     root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.click();
-    expect(autoTranslateToggle?.classList.contains('is-on')).toBe(true);
+    const updatedAutoTranslateToggle = root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle');
+    expect(updatedAutoTranslateToggle?.classList.contains('is-on')).toBe(true);
+    expect(updatedAutoTranslateToggle?.getAttribute('aria-pressed')).toBe('true');
     await new Promise(resolve => setTimeout(resolve, 30));
     const { loadAppSettings } = await import('../src/storage/appSettings');
     await expect(loadAppSettings()).resolves.toMatchObject({ autoPlayNextShadowing: true, autoTranslateSentenceSets: true });
