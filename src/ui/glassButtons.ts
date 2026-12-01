@@ -1,6 +1,20 @@
 const installedDocuments = new WeakSet<Document>();
 
-/** Adds visual-only post-click feedback to native and ARIA button controls. */
+/* Buttons that must NOT flash purple when tapped:
+   - colored buttons keep their own colour (type 2)
+   - toggles / selected pills show a persistent ON state instead (type 3)
+   - bottom navigation */
+const NO_TAP_FEEDBACK = [
+  '.btn-primary', '.btn-danger', '.btn-record', '#sh-generate-ai-btn', '#sh-play-normal-btn',
+  '#ielts-skip-question-btn', '.sh-play-main-btn', '#sh-record-btn', '.sh-translate-btn',
+  '.sh-grammar-btn', '.settings-save-button', '.ielts-set-start', '.ielts-refresh-btn',
+  '.sh-grammar-chat-send', '.sh-result-chip', '.sh-api-notice-toggle',
+  '[data-variant="primary"]', '[data-tone="danger"]',
+  '[aria-pressed]', '[aria-selected]', '[aria-checked]', '[aria-expanded]', '[aria-current]',
+  '.is-on', '.is-off', '.pill-btn', '.nav-btn', '.api-health-lamp',
+].join(',');
+
+/** Visual-only: adds `.gl-tap` for 350 ms after a tap on a neutral (colourless) button. */
 export function installGlassButtonFeedback(doc: Document): void {
   if (installedDocuments.has(doc)) return;
   installedDocuments.add(doc);
@@ -11,6 +25,7 @@ export function installGlassButtonFeedback(doc: Document): void {
     if (!(target instanceof Element)) return;
     const control = target.closest<HTMLElement>('button, [role="button"]');
     if (!control || control.matches(':disabled, [aria-disabled="true"]')) return;
+    if (control.matches(NO_TAP_FEEDBACK)) return;
 
     const previousTimer = timers.get(control);
     if (previousTimer) clearTimeout(previousTimer);
