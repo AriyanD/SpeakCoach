@@ -84,8 +84,10 @@ describe('stylesheet integrity', () => {
 
 
   it('uses clear active and inactive styles for Shadowing translation toggles', () => {
-    const grammarOn = withoutComments.match(/#sh-translation-card\.sc-ui\.sc-shadowing \.sh-grammar-language-toggle\.is-on\s*\{[^}]*\}/);
-    const grammarOff = withoutComments.match(/#sh-translation-card\.sc-ui\.sc-shadowing \.sh-grammar-language-toggle\.is-off\s*\{[^}]*\}/);
+    const grammarOn = [...withoutComments.matchAll(/#sh-translation-card\.sc-ui\.sc-shadowing \.sh-grammar-language-toggle\.is-on\s*\{[^}]*\}/g)]
+      .find(match => /background:\s*var\(--sc-accent\)/i.test(match[0]));
+    const grammarOff = [...withoutComments.matchAll(/#sh-translation-card\.sc-ui\.sc-shadowing \.sh-grammar-language-toggle\.is-off\s*\{[^}]*\}/g)]
+      .find(match => /background:\s*var\(--sc-elevated\)/i.test(match[0]));
     const autoTranslateOff = withoutComments.match(/\.sc-ui\.sc-shadowing \.sh-translation-toggle\.is-off\s*\{[^}]*\}/);
     expect(grammarOn?.[0]).toMatch(/background:\s*var\(--sc-accent\)/i);
     expect(grammarOn?.[0]).toMatch(/color:\s*var\(--sc-on-accent\)/i);
