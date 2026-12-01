@@ -145,7 +145,7 @@ describe('stylesheet integrity', () => {
     expect(coffeeRule?.[0]).toMatch(/box-shadow:\s*var\(--gl-neutral-shadow\)\s*!important/i);
     expect(glassCss).toMatch(/\.settings-about-coffee:active\s*\{[^}]*var\(--gl-on-shadow\)/i);
     const shadowCss = readFileSync(resolve(stylesDirectory, 'stitch-shadowing.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(shadowCss).toMatch(/\.sc-ui\.sc-shadowing \.sh-retry-weak-actions\s*\{[^}]*margin-bottom:\s*-8px/i);
+    expect(shadowCss).toMatch(/\.sc-ui\.sc-shadowing \.sh-retry-weak-actions\s*\{[^}]*margin-bottom:\s*-4px/i);
   });
 
   it('does not scope Translation & Grammar selectors beneath the Shadowing trainer', () => {
