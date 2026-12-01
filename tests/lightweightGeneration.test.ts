@@ -43,7 +43,7 @@ describe('lightweight generation request controls', () => {
     expect(getLightweightReasoningParams({
       wireFormat: 'openai', providerId: 'custom_openai_gen',
       baseUrl, model: 'openai/gpt-oss-120b'
-    })?.fields).toEqual({ reasoning_effort: 'low' });
+    })?.fields).toEqual({ reasoning_effort: 'low', include_reasoning: false });
     expect(getLightweightReasoningParams({
       wireFormat: 'openai', providerId: 'custom_openai_gen',
       baseUrl, model: 'qwen/qwen3.8-27b'
@@ -101,7 +101,7 @@ describe('lightweight generation request controls', () => {
     const second = await withLightweightReasoningFallback(options, send);
     expect(second).toBe('cached fallback');
     expect(send).toHaveBeenCalledTimes(3);
-    expect(send).toHaveBeenLastCalledWith({ max_completion_tokens: 4096 });
+    expect(send).toHaveBeenLastCalledWith({});
   });
 
   it('does not retry unrelated HTTP errors or non-400 failures', async () => {
