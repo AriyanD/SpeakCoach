@@ -196,7 +196,7 @@ describe('lightweight generation request controls', () => {
     await expect(withLightweightTruncationRetry<{ finishReason: string }>({
       enabled: true, wireFormat: 'openai', providerId: 'custom_openai_gen',
       baseUrl: 'https://gateway.example/v1', model: 'gpt-4o-mini'
-    }, send, response => response.finishReason === 'length')).rejects.toThrow(/output limit/);
+    }, send, response => response.finishReason === 'length', response => response.finishReason)).rejects.toThrow(/Finish reason: length/);
     expect(send).toHaveBeenCalledTimes(2);
   });
 
