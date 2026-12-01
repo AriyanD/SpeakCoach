@@ -170,7 +170,7 @@ describe('lightweight generation request controls', () => {
     const send = vi.fn()
       .mockResolvedValueOnce({ finishReason: 'MAX_TOKENS' })
       .mockResolvedValueOnce({ finishReason: 'STOP' });
-    const result = await withLightweightTruncationRetry({
+    const result = await withLightweightTruncationRetry<{ finishReason: string }>({
       enabled: true, wireFormat: 'gemini', providerId: 'gemini_gen',
       baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
       model: 'gemini-3.5-flash-lite'
@@ -182,7 +182,7 @@ describe('lightweight generation request controls', () => {
 
   it('does not retry truncated responses in DEFAULT mode', async () => {
     const send = vi.fn().mockResolvedValue({ finishReason: 'length' });
-    await expect(withLightweightTruncationRetry({
+    await expect(withLightweightTruncationRetry<{ finishReason: string }>({
       enabled: false, wireFormat: 'openai', providerId: 'custom_openai_gen',
       baseUrl: 'https://gateway.example/v1', model: 'gpt-4o-mini'
     }, send, response => response.finishReason === 'length')).resolves.toEqual({ finishReason: 'length' });
@@ -193,7 +193,7 @@ describe('lightweight generation request controls', () => {
     const send = vi.fn()
       .mockResolvedValueOnce({ finishReason: 'length' })
       .mockResolvedValueOnce({ finishReason: 'length' });
-    await expect(withLightweightTruncationRetry({
+    await expect(withLightweightTruncationRetry<{ finishReason: string }>({
       enabled: true, wireFormat: 'openai', providerId: 'custom_openai_gen',
       baseUrl: 'https://gateway.example/v1', model: 'gpt-4o-mini'
     }, send, response => response.finishReason === 'length')).rejects.toThrow(/output limit/);

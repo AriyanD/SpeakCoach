@@ -108,7 +108,7 @@ const lightweightTexts = [
   'Families together planned a weekend clean-up and invited neighbours to help restore the riverside path.'
 ];
 function lightweightItems(texts: string[]) {
-  return texts.map((text, index) => ({
+  return texts.map(text => ({
     topic: 'Everyday activity',
     text,
     phoneticFocus: `The word "${text.split(/\s+/u)[0].replace(/[^\\p{L}\\p{N}]/gu, '')}"`
