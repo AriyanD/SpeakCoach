@@ -5,7 +5,7 @@ import { getPromptVariantLine, SHADOWING_LENGTH_BANDS, type VarietySlot } from '
 
 type OpeningStarterSets = Record<ShadowingLanguageCode, [string[], string[]]>;
 const LIGHTWEIGHT_OPENING_STARTERS: Partial<OpeningStarterSets> = {
-  en: [['When','After','Before','While','Although','Since','Whenever','During','Once','As','Until'], ['People','Local','Several','Some','Many','Each','Most','Every','Different','Community','Families']],
+  en: [['When','After','Before','While','Although','Since','Whenever','If','Once','As','Until'], ['People','Local','Several','Some','Many','Each','Most','Every','Different','Community','Families']],
   sv: [['När','Efter','Innan','Medan','Även','Eftersom','Så','Under','Om','Sedan','Då'], ['Många','Vissa','Den','Det','En','Ett','Flera','Lokala','Varje','Familjer','Människor']],
   de: [['Wenn','Nachdem','Bevor','Während','Obwohl','Seit','Sobald','Als','Weil','Da','Falls'], ['Viele','Manche','Die','Der','Das','Ein','Eine','Menschen','Lokale','Jede','Familien']],
   fr: [['Quand','Après','Avant','Pendant','Même','Puisque','Dès','Lorsque','Comme','Si','Depuis'], ['Les','Des','Un','Une','La','Le','Beaucoup','Certaines','Chaque','Plusieurs','Familles']],
