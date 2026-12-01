@@ -1,3 +1,11 @@
+## 1.4.1 — 2026-12-02
+
+### Improved
+- Refined app-wide glass button styling and interaction feedback, with improved mobile layout consistency and Shadowing control spacing.
+
+### Fixed
+- Strengthened CSS integrity and UI layout regression coverage for the updated button and Shadowing styles.
+
 ## 1.4.0 — 2026-12-01
 
 ### Improved
