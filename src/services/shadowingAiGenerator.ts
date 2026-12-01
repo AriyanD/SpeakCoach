@@ -186,10 +186,10 @@ async function requestSentences(params: {
     let raw = '';
     if (wireFormat === 'gemini') {
       const parts = body?.candidates?.[0]?.content?.parts;
-      raw = Array.isArray(parts) ? parts.map((part: any) => typeof part?.text === 'string' ? part.text : '').filter(Boolean).join('\\n') : '';
+      raw = Array.isArray(parts) ? parts.map((part: any) => typeof part?.text === 'string' ? part.text : '').filter(Boolean).join('\n') : '';
     } else {
       const content = body?.choices?.[0]?.message?.content ?? body?.output_text ?? body?.text ?? '';
-      raw = typeof content === 'string' ? content : Array.isArray(content) ? content.map((part: any) => part?.text ?? '').filter(Boolean).join('\\n') : '';
+      raw = typeof content === 'string' ? content : Array.isArray(content) ? content.map((part: any) => part?.text ?? '').filter(Boolean).join('\n') : '';
     }
     const usage = wireFormat === 'gemini' ? body?.usageMetadata : body?.usage;
     logGenerationRequestMetrics({

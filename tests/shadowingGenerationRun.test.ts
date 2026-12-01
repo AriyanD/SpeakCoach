@@ -111,7 +111,7 @@ function lightweightItems(texts: string[]) {
   return texts.map((text, index) => ({
     topic: 'Everyday activity',
     text,
-    phoneticFocus: `The word "${text.split(/\\s+/u)[0].replace(/[^\\p{L}\\p{N}]/gu, '')}"`
+    phoneticFocus: `The word "${text.split(/\s+/u)[0].replace(/[^\\p{L}\\p{N}]/gu, '')}"`
   }));
 }
 function lightweightInvalidItems(count: number) {
@@ -226,7 +226,7 @@ describe('Shadowing batch request budget', () => {
     expect(result).toHaveLength(20);
     expect(mocks.calls).toBe(3);
     expect(result.some(item => soft.includes(item.text))).toBe(true);
-    expect(result.every(item => item.text.trim().split(/\\s+/u).length >= 8)).toBe(true);
+    expect(result.every(item => item.text.trim().split(/\s+/u).length >= 8)).toBe(true);
   });
 
   it('keeps the under-delivery repair path and never exceeds two generation requests', async () => {

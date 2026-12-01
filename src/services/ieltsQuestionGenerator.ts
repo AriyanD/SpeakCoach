@@ -805,7 +805,7 @@ export async function generateIeltsQuestionSets(
             attempts = handled.state.attempts;
             activeWorkerLimit = handled.state.activeWorkerLimit;
             setAttempts = Math.max(0, setAttempts - 1);
-            lastRetryReason = errorMessage.replace(/\\s+/gu, ' ').slice(0, 240);
+            lastRetryReason = errorMessage.replace(/\s+/gu, ' ').slice(0, 240);
             if (!handled.retry) {
               fatalError = new LlmQuestionGenerationError(
                 'The provider remained unavailable after ' + handled.state.transientErrors +
@@ -824,12 +824,12 @@ export async function generateIeltsQuestionSets(
             await new Promise(resolve => setTimeout(resolve, handled.delayMs));
             continue;
           }
-          if (!lightweight && /HTTP\\s*(?:429|5\\d\\d)|rate limit|overloaded|timed?\\s*out|cooldown/i.test(errorMessage)) reducedConcurrency = true;
+          if (!lightweight && /HTTP\s*(?:429|5\\d\\d)|rate limit|overloaded|timed?\s*out|cooldown/i.test(errorMessage)) reducedConcurrency = true;
           if (!(error instanceof LlmQuestionGenerationError) || !error.retryable) {
             fatalError = error;
             return;
           }
-          lastRetryReason = errorMessage.replace(/\\s+/gu, ' ').slice(0, 240);
+          lastRetryReason = errorMessage.replace(/\s+/gu, ' ').slice(0, 240);
           retryGuidance = getQuestionSetRetryGuidance(errorMessage);
           retryGuidanceByIndex.set(index, retryGuidance);
           console.warn('[ieltsQuestionGenerator] Retrying AI question set (' + attempts + '/' + maxAttempts + '):', errorMessage);
