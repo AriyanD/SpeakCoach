@@ -61,7 +61,7 @@ describe('stylesheet integrity', () => {
     expect(glassCss).toContain(':not(.api-health-lamp)');
     expect(glassCss).toMatch(/\.sc-ui \.api-health-lamp > span\s*\{/);
     expect(glassCss).toMatch(/\.bottom-nav \.nav-btn\s*\{[^}]*border-bottom:\s*0/i);
-    expect(glassCss).toMatch(/\.bottom-nav\s*\{[^}]*width:\s*max-content\s*!important/i);
+    expect(glassCss).toMatch(/\.bottom-nav\s*\{[^}]*width:\s*80vw\s*!important/i);
     expect(glassCss).toMatch(/html\[data-theme="light"\].*?svg\s*\{/s);
   });
 
