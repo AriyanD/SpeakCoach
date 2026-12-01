@@ -253,6 +253,11 @@ describe('IELTS Question Generator (Slot 5 Online AI + Deduplication + Tier Fall
     expect(promptText).toContain('Hometown');
     expect(promptText).toContain('Work & Studies');
     expect(promptText).toContain('Recent topics already used');
+    expect(mockTransport).toHaveBeenCalledTimes(1);
+    expect(sentPayload).toEqual({
+      contents: [{ role: 'user', parts: [{ text: promptText }] }],
+      generationConfig: { temperature: 0.95, responseMimeType: 'application/json' }
+    });
   });
 
   it('generates questions via OpenAI wire format with json_object format', async () => {
@@ -292,6 +297,62 @@ describe('IELTS Question Generator (Slot 5 Online AI + Deduplication + Tier Fall
     expect(plan.part1Questions).toHaveLength(8);
     expect(sentPayload.response_format).toEqual({ type: 'json_object' });
     expect(sentPayload.model).toBe('gpt-4o-mini');
+    expect(mockTransport).toHaveBeenCalledTimes(1);
+    expect(Object.keys(sentPayload).sort()).toEqual(['messages', 'model', 'response_format', 'temperature']);
+    expect(sentPayload.temperature).toBe(0.95);
+    expect(sentPayload.messages).toHaveLength(2);
+  });
+
+
+  it('uses documented minimal reasoning options and no fixed output cap in Gemini lightweight mode', async () => {
+    let sentPayload: any = null;
+    const mockTransport = vi.fn(async (opts: HttpOptions): Promise<HttpResponse> => {
+      sentPayload = typeof opts.data === 'string' ? JSON.parse(opts.data) : opts.data;
+      return {
+        status: 200, headers: { 'content-type': 'application/json' }, url: opts.url,
+        data: { candidates: [{ content: { parts: [{ text: JSON.stringify(validPlanJson) }] }, finishReason: 'STOP' }] }
+      };
+    });
+    const slotConfig: SlotConfig = {
+      slotId: 'llm_generator', providerId: 'gemini_gen',
+      baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+      modelOrVoice: 'gemini-3.5-flash-lite', authStyle: 'bearer'
+    };
+    await requestLlmSessionPlan({
+      slotConfig, apiKey: 'test-gemini-key', transport: mockTransport,
+      lightweightGeneration: true
+    });
+    expect(mockTransport).toHaveBeenCalledTimes(1);
+    expect(sentPayload.generationConfig).toEqual({
+      temperature: 0.95,
+      responseMimeType: 'application/json',
+      thinkingConfig: { thinkingLevel: 'MINIMAL' }
+    });
+    expect(sentPayload.generationConfig).not.toHaveProperty('maxOutputTokens');
+  });
+
+  it('uses Groq model-specific reasoning effort without deprecated output caps in lightweight mode', async () => {
+    let sentPayload: any = null;
+    const mockTransport = vi.fn(async (opts: HttpOptions): Promise<HttpResponse> => {
+      sentPayload = typeof opts.data === 'string' ? JSON.parse(opts.data) : opts.data;
+      return {
+        status: 200, headers: { 'content-type': 'application/json' }, url: opts.url,
+        data: { choices: [{ message: { content: JSON.stringify(validPlanJson) }, finish_reason: 'stop' }] }
+      };
+    });
+    const slotConfig: SlotConfig = {
+      slotId: 'llm_generator', providerId: 'custom_openai_gen',
+      baseUrl: 'https://api.groq.com/openai/v1',
+      modelOrVoice: 'openai/gpt-oss-120b', authStyle: 'bearer'
+    };
+    await requestLlmSessionPlan({
+      slotConfig, apiKey: 'test-groq-key', transport: mockTransport,
+      lightweightGeneration: true
+    });
+    expect(mockTransport).toHaveBeenCalledTimes(1);
+    expect(sentPayload.reasoning_effort).toBe('low');
+    expect(sentPayload).not.toHaveProperty('max_tokens');
+    expect(sentPayload).not.toHaveProperty('max_completion_tokens');
   });
 
   it('requires an online AI provider when Slot 5 is configured as the retired offline bank', async () => {

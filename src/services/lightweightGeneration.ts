@@ -32,13 +32,12 @@ export function getLightweightReasoningParams(options: {
       'gemini-3.5-flash-lite',
       'gemini-3.5-flash',
       'gemini-3.6-flash',
-      'gemini-3.8-flash',
       'gemini-3-flash-preview'
     ]);
     if (minimalModels.has(model)) {
       return { fields: { thinkingConfig: { thinkingLevel: 'MINIMAL' } }, parameterName: 'thinkingConfig' };
     }
-    if (model === 'gemini-3.1-pro-preview') {
+    if (model === 'gemini-3.8-flash' || model === 'gemini-3.1-pro-preview') {
       return { fields: { thinkingConfig: { thinkingLevel: 'LOW' } }, parameterName: 'thinkingConfig' };
     }
     return null;
@@ -49,8 +48,11 @@ export function getLightweightReasoningParams(options: {
     if (model === 'openai/gpt-oss-20b' || model === 'openai/gpt-oss-120b') {
       return { fields: { reasoning_effort: 'low' }, parameterName: 'reasoning_effort' };
     }
-    if (model === 'qwen/qwen3-32b' || model === 'qwen/qwen3.8-27b') {
+    if (model === 'qwen/qwen3-32b') {
       return { fields: { reasoning_effort: 'none' }, parameterName: 'reasoning_effort' };
+    }
+    if (model === 'qwen/qwen3.8-27b') {
+      return { fields: { reasoning_effort: 'low' }, parameterName: 'reasoning_effort' };
     }
     return null;
   }

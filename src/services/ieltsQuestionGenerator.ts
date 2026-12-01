@@ -475,7 +475,7 @@ export async function requestLlmSessionPlan(params: {
     }, extraFields => nativeHttpRequest<any>({
       url: prepared.url, method: 'POST', headers: prepared.headers,
       data: {
-        contents: [{ role: 'user', parts: [{ text: `${prompt.system}\\n\\n${prompt.user}` }] }],
+        contents: [{ role: 'user', parts: [{ text: `${prompt.system}\n\n${prompt.user}` }] }],
         generationConfig: { temperature: 0.95, responseMimeType: 'application/json', ...extraFields }
       },
       timeoutMs: 45000, maxRetries: 0
