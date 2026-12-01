@@ -1,5 +1,39 @@
 export type GenerationWireFormat = 'gemini' | 'openai';
 
+export function buildGeminiJsonRequestBody(options: {
+  prompt: string;
+  temperature: number;
+  extraFields?: Record<string, unknown>;
+}): Record<string, unknown> {
+  return {
+    contents: [{ role: 'user', parts: [{ text: options.prompt }] }],
+    generationConfig: {
+      temperature: options.temperature,
+      responseMimeType: 'application/json',
+      ...(options.extraFields ?? {})
+    }
+  };
+}
+
+export function buildOpenAiJsonRequestBody(options: {
+  model: string;
+  systemPrompt: string;
+  prompt: string;
+  temperature: number;
+  extraFields?: Record<string, unknown>;
+}): Record<string, unknown> {
+  return {
+    model: options.model,
+    messages: [
+      { role: 'system', content: options.systemPrompt },
+      { role: 'user', content: options.prompt }
+    ],
+    temperature: options.temperature,
+    response_format: { type: 'json_object' },
+    ...(options.extraFields ?? {})
+  };
+}
+
 export interface LightweightReasoningRequest {
   fields: Record<string, unknown>;
   parameterName: 'reasoning_effort' | 'thinkingConfig';

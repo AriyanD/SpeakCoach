@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  buildGeminiJsonRequestBody,
+  buildOpenAiJsonRequestBody,
   generationTruncationError,
   generationWasTruncated,
   getLightweightReasoningParams,
@@ -63,6 +65,40 @@ describe('lightweight generation request controls', () => {
       wireFormat: 'openai', providerId: 'custom_openai_gen',
       baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile'
     })).toBeNull();
+  });
+
+  it('preserves the exact DEFAULT Gemini Shadowing request body', () => {
+    expect(buildGeminiJsonRequestBody({ prompt: 'sample prompt', temperature: 0.75 })).toEqual({
+      contents: [{ role: 'user', parts: [{ text: 'sample prompt' }] }],
+      generationConfig: { temperature: 0.75, responseMimeType: 'application/json' }
+    });
+  });
+
+  it('preserves the exact DEFAULT OpenAI-compatible Shadowing request body', () => {
+    expect(buildOpenAiJsonRequestBody({
+      model: 'gpt-4o-mini', systemPrompt: 'system prompt',
+      prompt: 'sample prompt', temperature: 0.75
+    })).toEqual({
+      model: 'gpt-4o-mini',
+      messages: [
+        { role: 'system', content: 'system prompt' },
+        { role: 'user', content: 'sample prompt' }
+      ],
+      temperature: 0.75,
+      response_format: { type: 'json_object' }
+    });
+  });
+
+  it('adds optional reasoning fields only when the Lightweight caller supplies them', () => {
+    expect(buildOpenAiJsonRequestBody({
+      model: 'openai/gpt-oss-120b', systemPrompt: 'system',
+      prompt: 'prompt', temperature: 0.8,
+      extraFields: { reasoning_effort: 'low', max_completion_tokens: 4096 }
+    })).toHaveProperty('reasoning_effort', 'low');
+    expect(buildGeminiJsonRequestBody({
+      prompt: 'prompt', temperature: 0.8,
+      extraFields: { thinkingConfig: { thinkingLevel: 'MINIMAL' } }
+    })).toHaveProperty('generationConfig.thinkingConfig.thinkingLevel', 'MINIMAL');
   });
 
   it('does not change the request fields when Lightweight is disabled', async () => {

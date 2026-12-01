@@ -16,7 +16,7 @@ import {
   seedVarietyMemory, validateVarietyBatch, openingKey, SHADOWING_LENGTH_BANDS
 } from './generationVariety';
 import { buildIeltsShadowingSlots, buildIeltsShadowingPrompt, splitIeltsShadowingSlotsForLightweight, validateIeltsShadowingCandidates, type IeltsShadowingCandidate } from './ieltsShadowingQuality';
-import { generationTruncationError, generationWasTruncated, logGenerationRequestMetrics, withLightweightReasoningFallback } from './lightweightGeneration';
+import { buildGeminiJsonRequestBody, buildOpenAiJsonRequestBody, generationTruncationError, generationWasTruncated, logGenerationRequestMetrics, withLightweightReasoningFallback } from './lightweightGeneration';
 
 export interface GeneratedShadowingSentence extends ShadowingSentence {
   providerName: string;
@@ -147,10 +147,9 @@ async function requestSentences(params: {
         enabled: params.lightweight === true, wireFormat, providerId: attemptConfig.providerId, baseUrl, model
       }, extraFields => nativeHttpRequest<any>({
         url: prepared.url, method: 'POST', headers: prepared.headers,
-        data: {
-          contents: [{ role: 'user', parts: [{ text: params.prompt }] }],
-          generationConfig: { temperature, responseMimeType: 'application/json', ...extraFields }
-        },
+        data: buildGeminiJsonRequestBody({
+          prompt: params.prompt, temperature, extraFields
+        }),
         timeoutMs: 60000, maxRetries: 0
       }, params.transport));
     } else {
@@ -159,13 +158,11 @@ async function requestSentences(params: {
         enabled: params.lightweight === true, wireFormat, providerId: attemptConfig.providerId, baseUrl, model
       }, extraFields => nativeHttpRequest<any>({
         url: prepared.url, method: 'POST', headers: prepared.headers,
-        data: {
-          model, messages: [
-            { role: 'system', content: `Generate idiomatic ${getShadowingLanguage(params.languageCode).promptName} practice material. Return valid JSON only.` },
-            { role: 'user', content: params.prompt }
-          ],
-          temperature, response_format: { type: 'json_object' }, ...extraFields
-        },
+        data: buildOpenAiJsonRequestBody({
+          model,
+          systemPrompt: `Generate idiomatic ${getShadowingLanguage(params.languageCode).promptName} practice material. Return valid JSON only.`,
+          prompt: params.prompt, temperature, extraFields
+        }),
         timeoutMs: 60000, maxRetries: 0
       }, params.transport));
     }
