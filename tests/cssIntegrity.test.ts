@@ -137,6 +137,17 @@ describe('stylesheet integrity', () => {
     expect(autoOffIcon?.[0]).toMatch(/color:\s*var\(--sc-text-2\)\s*!important/i);
   });
 
+
+  it('applies the shared glass surface to the Buy Me a Coffee anchor and matches retry/replay spacing', () => {
+    const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const coffeeRule = glassCss.match(/html \.stitch-scope \.settings-about-coffee\s*\{[^}]*\}/);
+    expect(coffeeRule?.[0]).toMatch(/background-image:\s*var\(--gl-neutral-bg\)\s*!important/i);
+    expect(coffeeRule?.[0]).toMatch(/box-shadow:\s*var\(--gl-neutral-shadow\)\s*!important/i);
+    expect(glassCss).toMatch(/\.settings-about-coffee:active\s*\{[^}]*var\(--gl-on-shadow\)/i);
+    const shadowCss = readFileSync(resolve(stylesDirectory, 'stitch-shadowing.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(shadowCss).toMatch(/\.sc-ui\.sc-shadowing \.sh-retry-weak-actions\s*\{[^}]*margin-bottom:\s*-8px/i);
+  });
+
   it('does not scope Translation & Grammar selectors beneath the Shadowing trainer', () => {
     const badScope = new RegExp('\\.shadowing-main-card\\s+[^,{]*\\.(?:sh-grammar(?:-[\\w-]+)?|sh-translation-actions|sh-translation-controls|sh-translate-btn|sh-scroll-[\\w-]+)', 'g');
     expect(withoutComments.match(badScope)).toBeNull();
