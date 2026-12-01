@@ -91,8 +91,10 @@ describe('stylesheet integrity', () => {
     expect(grammarOn?.[0]).toMatch(/color:\s*var\(--sc-on-accent\)/i);
     expect(grammarOff?.[0]).toMatch(/background:\s*var\(--sc-elevated\)/i);
     expect(grammarOff?.[0]).toMatch(/color:\s*var\(--sc-text-2\)/i);
+    expect(grammarOff?.[0]).toMatch(/border:\s*1px solid var\(--sc-border\)/i);
     expect(autoTranslateOff?.[0]).toMatch(/background:\s*var\(--sc-elevated\)/i);
     expect(autoTranslateOff?.[0]).toMatch(/color:\s*var\(--sc-text-2\)/i);
+    expect(autoTranslateOff?.[0]).toMatch(/border:\s*1px solid var\(--sc-border\)/i);
   });
 
   it('does not scope Translation & Grammar selectors beneath the Shadowing trainer', () => {
