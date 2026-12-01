@@ -357,7 +357,7 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     const generateButton = container.querySelector<HTMLButtonElement>('#ielts-refresh-sets-btn');
     expect(notice?.hidden).toBe(false);
     expect(notice?.textContent).toContain('Generate a new set to continue');
-    expect(generateButton?.classList.contains('ielts-attention')).toBe(true);
+    expect(generateButton?.classList.contains('settings-test-attention')).toBe(true);
 
     cleanup();
   });

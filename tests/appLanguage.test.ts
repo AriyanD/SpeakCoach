@@ -74,7 +74,7 @@ describe('App language and RTL localization', () => {
     document.body.innerHTML = '<button>New set</button><button>Get new question sets</button><summary>Click for technical details</summary><span>API</span><span>Provider</span>';
     applyLanguageToDocument('fa');
     expect(document.querySelectorAll('button')[0]?.textContent).toBe('مجموعهٔ جدید');
-    expect(document.querySelectorAll('button')[1]?.textContent).toBe('دریافت مجموعه‌سؤال‌های جدید');
+    expect(document.querySelectorAll('button')[1]?.textContent).toBe('ساخت مجموعه سؤال جدید');
     expect(document.querySelector('summary')?.textContent).toBe('برای مشاهدهٔ جزئیات فنی کلیک کنید');
     expect(document.body.textContent).toContain('API');
     expect(document.body.textContent).toContain('Provider');

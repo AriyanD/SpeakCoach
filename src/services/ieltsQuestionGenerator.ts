@@ -499,7 +499,7 @@ export async function requestLlmSessionPlan(params: {
     });
   } else {
     const prepared = buildCustomEndpointRequest({
-      baseUrl, defaultPath: '/chat/completions', apiKey, slotConfig: params.slotConfig,
+      baseUrl, defaultPath: '/chat/completions', apiKey: params.apiKey, slotConfig: params.slotConfig,
       defaultHeaders: { 'Content-Type': 'application/json' }
     });
     const requestStartedAt = Date.now();
@@ -656,7 +656,7 @@ export async function generateIeltsPlanWithTierFallback(options?: {
   } catch (err: any) {
     fallbackReason = err instanceof Error ? err.message : String(err);
     console.warn('[ieltsQuestionGenerator] Online AI question generation failed:', err);
-    const retryableContentError = err instanceof Error && (/parse LLM question JSON|empty response|missing valid part|must generate|must contain|must include|topic mismatch|duplicate question|repeats or closely paraphrases|Part 1 must contain|Part 2 cue card did not sufficiently reflect its assigned subject|Part 3 questions must remain connected to the Part 2 cue-card theme/i.test(err.message) || (params.lightweightGeneration === true && /HTTP\s*(?:429|5\d\d)|rate limit|overloaded|temporarily unavailable|timed?\s*out|ETIMEDOUT|ECONNRESET|ECONNABORTED|cooldown/i.test(err.message)));
+    const retryableContentError = err instanceof Error && (/parse LLM question JSON|empty response|missing valid part|must generate|must contain|must include|topic mismatch|duplicate question|repeats or closely paraphrases|Part 1 must contain|Part 2 cue card did not sufficiently reflect its assigned subject|Part 3 questions must remain connected to the Part 2 cue-card theme/i.test(err.message) || (options?.lightweightGeneration === true && /HTTP\s*(?:429|5\d\d)|rate limit|overloaded|temporarily unavailable|timed?\s*out|ETIMEDOUT|ECONNRESET|ECONNABORTED|cooldown/i.test(err.message)));
     throw new LlmQuestionGenerationError(
       `${configuredProviderName || 'AI Question Generator'}${configuredModelName ? ` (${configuredModelName})` : ''}: ${fallbackReason}`,
       configuredProviderName,
