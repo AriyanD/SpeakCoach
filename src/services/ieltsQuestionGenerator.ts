@@ -23,7 +23,8 @@ import { CUE_CARD_SEEDS, IELTS_PART1_FORMS, IELTS_PART3_FORMS, takePersistedIelt
 import { sharedTextSimilarity, lemmatizedTokenJaccard, lemmaToken } from './generationVariety';
 import type { IeltsTestMode } from './ieltsSessionEngine';
 import { addIeltsQuestionSets, getCurrentIeltsQuestionGeneration, type StoredIeltsQuestionSet } from './ieltsQuestionSetStore';
-import { generationTruncationError, generationWasTruncated, logGenerationRequestMetrics, withLightweightReasoningFallback } from './lightweightGeneration';
+import { generationTruncationError, generationWasTruncated, logGenerationRequestMetrics, logGenerationRunMetrics, withLightweightTruncationRetry } from './lightweightGeneration';
+import { handleLightweightIeltsTransientFailure, type LightweightIeltsRetryState } from './ieltsGenerationRetry';
 
 export class LlmQuestionGenerationError extends Error {
   constructor(
@@ -451,6 +452,7 @@ export async function requestLlmSessionPlan(params: {
   deferMemoryCommit?: boolean;
   retryGuidance?: string;
   lightweightGeneration?: boolean;
+  onRequest?: () => void;
 }): Promise<IeltsTestSessionPlan> {
   const baseUrl = normalizeBaseUrl(params.slotConfig.baseUrl);
   const compactMemory = params.generationMemory ?? getCompactLlmGenerationMemory();
@@ -470,16 +472,22 @@ export async function requestLlmSessionPlan(params: {
       apiKey: params.apiKey, slotConfig: params.slotConfig
     });
     const requestStartedAt = Date.now();
-    const res = await withLightweightReasoningFallback({
+    const res = await withLightweightTruncationRetry({
       enabled: lightweight, wireFormat, providerId: params.slotConfig.providerId, baseUrl, model
-    }, extraFields => nativeHttpRequest<any>({
-      url: prepared.url, method: 'POST', headers: prepared.headers,
-      data: {
-        contents: [{ role: 'user', parts: [{ text: `${prompt.system}\n\n${prompt.user}` }] }],
-        generationConfig: { temperature: 0.95, responseMimeType: 'application/json', ...extraFields }
-      },
-      timeoutMs: 45000, maxRetries: 0
-    }, params.transport));
+    }, extraFields => {
+      params.onRequest?.();
+      return nativeHttpRequest<any>({
+        url: prepared.url, method: 'POST', headers: prepared.headers,
+        data: {
+          contents: [{ role: 'user', parts: [{ text: `${prompt.system}\n\n${prompt.user}` }] }],
+          generationConfig: { temperature: 0.95, responseMimeType: 'application/json', ...extraFields }
+        },
+        timeoutMs: 45000, maxRetries: 0
+      }, params.transport);
+    }, result => {
+      const body: any = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
+      return generationWasTruncated(body?.candidates?.[0]?.finishReason);
+    });
     const requestMs = Date.now() - requestStartedAt;
     const processingStartedAt = Date.now();
     const body: any = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
@@ -503,27 +511,33 @@ export async function requestLlmSessionPlan(params: {
       defaultHeaders: { 'Content-Type': 'application/json' }
     });
     const requestStartedAt = Date.now();
-    const res = await withLightweightReasoningFallback({
+    const res = await withLightweightTruncationRetry({
       enabled: lightweight, wireFormat, providerId: params.slotConfig.providerId, baseUrl, model
-    }, extraFields => nativeHttpRequest<any>({
-      url: prepared.url, method: 'POST', headers: prepared.headers,
-      data: {
-        model,
-        messages: [
-          { role: 'system', content: prompt.system },
-          { role: 'user', content: prompt.user }
-        ],
-        temperature: 0.95,
-        response_format: { type: 'json_object' },
-        ...extraFields
-      },
-      timeoutMs: 45000, maxRetries: 0
-    }, params.transport));
+    }, extraFields => {
+      params.onRequest?.();
+      return nativeHttpRequest<any>({
+        url: prepared.url, method: 'POST', headers: prepared.headers,
+        data: {
+          model,
+          messages: [
+            { role: 'system', content: prompt.system },
+            { role: 'user', content: prompt.user }
+          ],
+          temperature: 0.95,
+          response_format: { type: 'json_object' },
+          ...extraFields
+        },
+        timeoutMs: 45000, maxRetries: 0
+      }, params.transport);
+    }, result => {
+      const body: any = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
+      return generationWasTruncated(body?.choices?.[0]?.finish_reason);
+    });
     const requestMs = Date.now() - requestStartedAt;
     const processingStartedAt = Date.now();
     const body: any = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
     const finishReason = body?.choices?.[0]?.finish_reason;
-    if (generationWasTruncated(finishReason)) throw generationTruncationError();
+    if (lightweight && generationWasTruncated(finishReason)) throw generationTruncationError();
     rawResponseText = body?.choices?.[0]?.message?.content ?? '';
     const usage = body?.usage;
     logGenerationRequestMetrics({
@@ -574,6 +588,7 @@ export async function generateIeltsPlanWithTierFallback(options?: {
   deferMemoryCommit?: boolean;
   retryGuidance?: string;
   lightweightGeneration?: boolean;
+  onRequest?: () => void;
 }): Promise<LlmQuestionPlanResult> {
   let fallbackReason: string | undefined;
   let configuredProviderName: string | undefined;
@@ -626,7 +641,8 @@ export async function generateIeltsPlanWithTierFallback(options?: {
           strictValidation: options?.strictValidation,
           deferMemoryCommit: true,
           retryGuidance: options?.retryGuidance,
-          lightweightGeneration: options?.lightweightGeneration
+          lightweightGeneration: options?.lightweightGeneration,
+          onRequest: options?.onRequest
         })
       );
       const plan = attempt.result;
