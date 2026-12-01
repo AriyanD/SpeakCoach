@@ -16,7 +16,7 @@ import {
   seedVarietyMemory, validateVarietyBatch, openingKey, SHADOWING_LENGTH_BANDS
 } from './generationVariety';
 import { buildIeltsShadowingSlots, buildIeltsShadowingPrompt, splitIeltsShadowingSlotsForLightweight, validateIeltsShadowingCandidates, type IeltsShadowingCandidate } from './ieltsShadowingQuality';
-import { buildGeminiJsonRequestBody, buildOpenAiJsonRequestBody, generationTruncationError, generationWasTruncated, logGenerationRequestMetrics, withLightweightReasoningFallback } from './lightweightGeneration';
+import { buildGeminiJsonRequestBody, buildOpenAiJsonRequestBody, generationWasTruncated, logGenerationRequestMetrics, logGenerationRunMetrics, withLightweightTruncationRetry } from './lightweightGeneration';
 
 export interface GeneratedShadowingSentence extends ShadowingSentence {
   providerName: string;
@@ -127,8 +127,8 @@ function parseResponseItems(raw: string, expectedCount: number): unknown[] {
 async function requestSentences(params: {
   prompt: string; difficulty: ShadowingDifficulty; languageCode: ShadowingLanguageCode;
   expectedCount: number; account: 'primary' | 'secondary'; transport?: (opts: any) => Promise<any>;
-  lightweight?: boolean;
-}): Promise<{ items: unknown[]; providerName: string; modelName: string; account: 'primary' | 'secondary' }> {
+  lightweight?: boolean; onRequest?: () => void;
+}): Promise<{ items: unknown[]; providerName: string; modelName: string; account: 'primary' | 'secondary'; finishReason: string }> {
   const configs = await loadAllSlotsConfig();
   const config = configs.llm_generator;
   const attempt = await runWithSlotApiFallback('llm_generator', config, async (attemptConfig, apiKey) => {
@@ -143,28 +143,38 @@ async function requestSentences(params: {
     if (wireFormat === 'gemini') {
       const modelPath = model.startsWith('models/') ? model : `models/${model}`;
       const prepared = buildGeminiEndpointRequest({ baseUrl, defaultPath: `/${modelPath}:generateContent`, apiKey, slotConfig: attemptConfig });
-      response = await withLightweightReasoningFallback({
+      response = await withLightweightTruncationRetry({
         enabled: params.lightweight === true, wireFormat, providerId: attemptConfig.providerId, baseUrl, model
-      }, extraFields => nativeHttpRequest<any>({
-        url: prepared.url, method: 'POST', headers: prepared.headers,
-        data: buildGeminiJsonRequestBody({
-          prompt: params.prompt, temperature, extraFields
-        }),
-        timeoutMs: 60000, maxRetries: 0
-      }, params.transport));
+      }, extraFields => {
+        params.onRequest?.();
+        return nativeHttpRequest<any>({
+          url: prepared.url, method: 'POST', headers: prepared.headers,
+          data: buildGeminiJsonRequestBody({ prompt: params.prompt, temperature, extraFields }),
+          timeoutMs: 60000, maxRetries: 0
+        }, params.transport);
+      }, result => {
+        const body = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
+        return generationWasTruncated(body?.candidates?.[0]?.finishReason);
+      });
     } else {
       const prepared = buildCustomEndpointRequest({ baseUrl, defaultPath: '/chat/completions', apiKey, slotConfig: attemptConfig, defaultHeaders: { 'Content-Type': 'application/json' } });
-      response = await withLightweightReasoningFallback({
+      response = await withLightweightTruncationRetry({
         enabled: params.lightweight === true, wireFormat, providerId: attemptConfig.providerId, baseUrl, model
-      }, extraFields => nativeHttpRequest<any>({
-        url: prepared.url, method: 'POST', headers: prepared.headers,
-        data: buildOpenAiJsonRequestBody({
-          model,
-          systemPrompt: `Generate idiomatic ${getShadowingLanguage(params.languageCode).promptName} practice material. Return valid JSON only.`,
-          prompt: params.prompt, temperature, extraFields
-        }),
-        timeoutMs: 60000, maxRetries: 0
-      }, params.transport));
+      }, extraFields => {
+        params.onRequest?.();
+        return nativeHttpRequest<any>({
+          url: prepared.url, method: 'POST', headers: prepared.headers,
+          data: buildOpenAiJsonRequestBody({
+            model,
+            systemPrompt: `Generate idiomatic ${getShadowingLanguage(params.languageCode).promptName} practice material. Return valid JSON only.`,
+            prompt: params.prompt, temperature, extraFields
+          }),
+          timeoutMs: 60000, maxRetries: 0
+        }, params.transport);
+      }, result => {
+        const body = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
+        return generationWasTruncated(body?.choices?.[0]?.finish_reason);
+      });
     }
 
     const requestMs = Date.now() - requestStartedAt;
@@ -173,15 +183,13 @@ async function requestSentences(params: {
     const finishReason = wireFormat === 'gemini'
       ? body?.candidates?.[0]?.finishReason
       : body?.choices?.[0]?.finish_reason;
-    if (params.lightweight === true && generationWasTruncated(finishReason)) throw generationTruncationError();
-
     let raw = '';
     if (wireFormat === 'gemini') {
       const parts = body?.candidates?.[0]?.content?.parts;
-      raw = Array.isArray(parts) ? parts.map((part: any) => typeof part?.text === 'string' ? part.text : '').filter(Boolean).join('\n') : '';
+      raw = Array.isArray(parts) ? parts.map((part: any) => typeof part?.text === 'string' ? part.text : '').filter(Boolean).join('\\n') : '';
     } else {
       const content = body?.choices?.[0]?.message?.content ?? body?.output_text ?? body?.text ?? '';
-      raw = typeof content === 'string' ? content : Array.isArray(content) ? content.map((part: any) => part?.text ?? '').filter(Boolean).join('\n') : '';
+      raw = typeof content === 'string' ? content : Array.isArray(content) ? content.map((part: any) => part?.text ?? '').filter(Boolean).join('\\n') : '';
     }
     const usage = wireFormat === 'gemini' ? body?.usageMetadata : body?.usage;
     logGenerationRequestMetrics({
@@ -194,7 +202,7 @@ async function requestSentences(params: {
       reasoningTokens: usage?.thoughtsTokenCount ?? usage?.completion_tokens_details?.reasoning_tokens
     });
     const items = parseResponseItems(raw, params.expectedCount);
-    return { items, providerName: preset.name, modelName: attemptConfig.modelOrVoice };
+    return { items, providerName: preset.name, modelName: attemptConfig.modelOrVoice, finishReason: typeof finishReason === 'string' ? finishReason : 'unknown' };
   }, { preferredAccount: params.account });
   return { ...attempt.result, account: attempt.account };
 }
