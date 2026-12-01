@@ -215,7 +215,9 @@ describe('IELTS Question Generator (Slot 5 Online AI + Deduplication + Tier Fall
     markLlmTopicsSeen(['Hometown', 'Work & Studies', 'Travel']);
 
     let sentPayload: any = null;
+    let requestCount = 0;
     const mockTransport = async (opts: HttpOptions): Promise<HttpResponse> => {
+      requestCount++;
       sentPayload = typeof opts.data === 'string' ? JSON.parse(opts.data) : opts.data;
       return {
         status: 200,
@@ -253,7 +255,7 @@ describe('IELTS Question Generator (Slot 5 Online AI + Deduplication + Tier Fall
     expect(promptText).toContain('Hometown');
     expect(promptText).toContain('Work & Studies');
     expect(promptText).toContain('Recent topics already used');
-    expect(mockTransport).toHaveBeenCalledTimes(1);
+    expect(requestCount).toBe(1);
     expect(sentPayload).toEqual({
       contents: [{ role: 'user', parts: [{ text: promptText }] }],
       generationConfig: { temperature: 0.95, responseMimeType: 'application/json' }
@@ -262,7 +264,9 @@ describe('IELTS Question Generator (Slot 5 Online AI + Deduplication + Tier Fall
 
   it('generates questions via OpenAI wire format with json_object format', async () => {
     let sentPayload: any = null;
+    let requestCount = 0;
     const mockTransport = async (opts: HttpOptions): Promise<HttpResponse> => {
+      requestCount++;
       sentPayload = typeof opts.data === 'string' ? JSON.parse(opts.data) : opts.data;
       return {
         status: 200,
@@ -297,7 +301,7 @@ describe('IELTS Question Generator (Slot 5 Online AI + Deduplication + Tier Fall
     expect(plan.part1Questions).toHaveLength(8);
     expect(sentPayload.response_format).toEqual({ type: 'json_object' });
     expect(sentPayload.model).toBe('gpt-4o-mini');
-    expect(mockTransport).toHaveBeenCalledTimes(1);
+    expect(requestCount).toBe(1);
     expect(Object.keys(sentPayload).sort()).toEqual(['messages', 'model', 'response_format', 'temperature']);
     expect(sentPayload.temperature).toBe(0.95);
     expect(sentPayload.messages).toHaveLength(2);
