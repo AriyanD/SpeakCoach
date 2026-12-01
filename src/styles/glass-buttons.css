@@ -89,7 +89,6 @@ html[data-theme="dark"] {
   [aria-pressed="true"], [aria-selected="true"], [aria-current="page"],
   .is-on, .active, .is-playing
 ) {
-  color: var(--gl-accent) !important;
   border-color: var(--gl-on-border);
 }
 :where(button, [role="button"]):is(
@@ -121,7 +120,6 @@ html[data-theme="dark"] {
       .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle,
       [data-variant="primary"], [data-tone="danger"])
 ) {
-  color: var(--gl-accent) !important;
   background: linear-gradient(to bottom right,
     rgba(255,255,255,.10),
     color-mix(in srgb, var(--gl-accent) 20%, transparent) 50%,
