@@ -648,7 +648,7 @@
 /* Clear, consistent states for the two Shadowing translation-language toggles. */
 .sc-ui.sc-shadowing .sh-translation-toggle.is-off {
   background: var(--sc-elevated);
-  border-color: var(--sc-border);
+  border: 1px solid var(--sc-border);
   color: var(--sc-text-2);
 }
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-on {
@@ -657,5 +657,6 @@
 }
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-off {
   background: var(--sc-elevated);
+  border: 1px solid var(--sc-border);
   color: var(--sc-text-2);
 }
