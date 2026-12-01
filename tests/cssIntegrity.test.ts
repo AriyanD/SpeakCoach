@@ -90,7 +90,9 @@ describe('stylesheet integrity', () => {
       .find(match => /background:\s*var\(--sc-elevated\)/i.test(match[0]));
     const autoTranslateOff = withoutComments.match(/\.sc-ui\.sc-shadowing \.sh-translation-toggle\.is-off\s*\{[^}]*\}/);
     expect(grammarOn?.[0]).toMatch(/background:\s*var\(--sc-accent\)/i);
-    expect(grammarOn?.[0]).toMatch(/color:\s*var\(--sc-on-accent\)/i);
+    expect(grammarOn?.[0]).toMatch(/color:\s*#0F1115/i);
+    const grammarOnIcon = withoutComments.match(/#sh-translation-card\.sc-ui\.sc-shadowing \.sh-grammar-language-toggle\.is-on svg\s*\{[^}]*\}/);
+    expect(grammarOnIcon?.[0]).toMatch(/color:\s*#0F1115\s*!important/i);
     expect(grammarOff?.[0]).toMatch(/background:\s*var\(--sc-elevated\)/i);
     expect(grammarOff?.[0]).toMatch(/color:\s*var\(--sc-text-2\)/i);
     expect(grammarOff?.[0]).toMatch(/border:\s*1px solid var\(--sc-border\)/i);
