@@ -330,6 +330,33 @@ describe('IELTS Question Generator (Slot 5 Online AI + Deduplication + Tier Fall
     expect(requestCount).toBe(1);
   });
 
+  it('retries a truncated lightweight OpenAI IELTS response without reasoning and with a larger cap', async () => {
+    const payloads: any[] = [];
+    let requestCount = 0;
+    const mockTransport = async (opts: HttpOptions): Promise<HttpResponse> => {
+      requestCount++;
+      payloads.push(typeof opts.data === 'string' ? JSON.parse(opts.data) : opts.data);
+      return {
+        status: 200, headers: { 'content-type': 'application/json' }, url: opts.url,
+        data: { choices: [{ message: { content: JSON.stringify(validPlanJson) }, finish_reason: requestCount === 1 ? 'length' : 'stop' }] }
+      };
+    };
+    const plan = await requestLlmSessionPlan({
+      slotConfig: {
+        slotId: 'llm_generator', providerId: 'custom_openai_gen',
+        baseUrl: 'https://api.groq.com/openai/v1', modelOrVoice: 'openai/gpt-oss-120b', authStyle: 'bearer'
+      },
+      apiKey: 'gsk-test-key', transport: mockTransport, lightweightGeneration: true
+    });
+    expect(plan.part1Questions).toHaveLength(8);
+    expect(requestCount).toBe(2);
+    expect(payloads[0].max_completion_tokens).toBe(4096);
+    expect(payloads[1].max_completion_tokens).toBe(8192);
+    expect(payloads[1]).not.toHaveProperty('reasoning_effort');
+    expect(payloads[1]).not.toHaveProperty('reasoning_format');
+    expect(payloads[1]).not.toHaveProperty('include_reasoning');
+  });
+
   it('uses documented minimal reasoning options and no fixed output cap in Gemini lightweight mode', async () => {
     let sentPayload: any = null;
     const mockTransport = vi.fn(async (opts: HttpOptions): Promise<HttpResponse> => {
