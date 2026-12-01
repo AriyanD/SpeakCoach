@@ -83,7 +83,7 @@ function rejectedReasoningParameter(error: unknown, parameterName: string): bool
   if (parameterName === 'thinkingConfig') {
     return /thinking[_ ]?config|thinking[_ ]?level|thinking[_ ]?budget/i.test(message);
   }
-  return /reasoning[_ ]?effort/i.test(message);
+  return /reasoning[_ ]?(?:effort|format)|include[_ ]?reasoning/i.test(message);
 }
 
 /**

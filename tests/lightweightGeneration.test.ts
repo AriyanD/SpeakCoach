@@ -87,6 +87,21 @@ describe('lightweight generation request controls', () => {
     expect(send).toHaveBeenNthCalledWith(2, { max_completion_tokens: 4096 });
   });
 
+  it('retries when Groq rejects an optional reasoning-format field', async () => {
+    const send = vi.fn()
+      .mockRejectedValueOnce(new Error("HTTP 400 Unsupported parameter: 'reasoning_format'"))
+      .mockResolvedValueOnce({ ok: true });
+    const result = await withLightweightReasoningFallback({
+      enabled: true, wireFormat: 'openai', providerId: 'custom_openai_gen',
+      baseUrl: 'https://api.groq.com/openai/v1', model: 'qwen/qwen3.8-27b'
+    }, send);
+    expect(result).toEqual({ ok: true });
+    expect(send).toHaveBeenNthCalledWith(1, {
+      max_completion_tokens: 4096, reasoning_effort: 'none', reasoning_format: 'hidden'
+    });
+    expect(send).toHaveBeenNthCalledWith(2, { max_completion_tokens: 4096 });
+  });
+
   it('remembers an unsupported parameter for the same provider/model during this session', async () => {
     const options = {
       enabled: true, wireFormat: 'gemini' as const, providerId: 'gemini_gen',
