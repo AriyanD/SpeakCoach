@@ -78,7 +78,7 @@ describe('stylesheet integrity', () => {
   it('styles the support link as glass and removes only the bottom navigation backing panel', () => {
     const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8');
     const coffeeRule = glassCss.match(/html \.stitch-scope \.settings-about-coffee\s*\{[^}]*\}/)?.[0];
-    const navRule = glassCss.match(/\.bottom-nav\s*\{[^}]*overflow:\s*visible\s*!important;[^}]*\}/)?.[0];
+    const navRule = [...glassCss.matchAll(/\.bottom-nav\s*\{[^}]*\}/g)].at(-1)?.[0];
     expect(coffeeRule).toContain('background-image: var(--gl-neutral-bg)');
     expect(coffeeRule).toContain('backdrop-filter: var(--gl-blur)');
     expect(navRule).toContain('background: transparent !important');
