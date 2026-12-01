@@ -37,8 +37,10 @@ export function isLightweightOpeningAllowed(
   constraint?: { allowedFirstWords: string[]; label: string }
 ): boolean {
   if (!constraint) return true;
-  const first = text.normalize('NFKC').trim().replace(/^[\\p{P}\\p{S}]+/u, '').split(/\\s+/u)[0]?.toLocaleLowerCase();
-  return !!first && constraint.allowedFirstWords.some(word => word.toLocaleLowerCase() === first);
+  const first = text.normalize('NFKC').trim()
+    .replace(/^[\p{P}\p{S}]+/u, '')
+    .split(/\s+/u)[0]?.toLocaleLowerCase(languageCode);
+  return !!first && constraint.allowedFirstWords.some(word => word.toLocaleLowerCase(languageCode) === first);
 }
 
 function levelRubric(level: ShadowingDifficulty): string {
