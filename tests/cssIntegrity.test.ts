@@ -61,17 +61,17 @@ describe('stylesheet integrity', () => {
     expect(glassCss).toContain(':not(.api-health-lamp)');
     expect(glassCss).toMatch(/\.sc-ui \.api-health-lamp > span\s*\{/);
     expect(glassCss).toMatch(/\.bottom-nav \.nav-btn\s*\{[^}]*border-bottom:\s*0/i);
-    expect(glassCss).toMatch(/\.bottom-nav\s*\{[^}]*width:\s*80vw\s*!important/i);
+    expect(glassCss).toMatch(/\.bottom-nav\s*\{[^}]*width:\s*calc\(100vw\s*-\s*20px\)\s*!important/i);
     expect(glassCss).toMatch(/html\[data-theme="light"\].*?svg\s*\{/s);
   });
 
 
-  it('keeps the 80vw tray and enlarged tab buttons aligned to its edges', () => {
+  it('keeps the wider tray and equally sized glass tabs aligned to its edges', () => {
     const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '');
-    const trayRule = glassCss.match(/\.bottom-nav\s*\{[^}]*width:\s*80vw\s*!important;[^}]*\}/);
-    expect(trayRule?.[0]).toMatch(/width:\s*80vw\s*!important/i);
-    expect(trayRule?.[0]).toMatch(/max-width:\s*calc\(100vw\s*-\s*24px\)/i);
+    const trayRule = glassCss.match(/\.bottom-nav\s*\{[^}]*width:\s*calc\(100vw\s*-\s*20px\)\s*!important;[^}]*\}/);
+    expect(trayRule?.[0]).toMatch(/width:\s*calc\(100vw\s*-\s*20px\)\s*!important/i);
+    expect(trayRule?.[0]).toMatch(/max-width:\s*min\(640px,\s*calc\(100vw\s*-\s*20px\)\)/i);
     expect(trayRule?.[0]).toMatch(/padding:\s*5px 8px 0/i);
     const buttonRule = glassCss.match(/\.bottom-nav \.nav-btn\s*\{[^}]*\}/)?.[0];
     expect(buttonRule).toMatch(/flex:\s*1 1 0/i);
@@ -82,6 +82,25 @@ describe('stylesheet integrity', () => {
     expect(glassCss).toMatch(/\.bottom-nav \.nav-btn svg\s*\{[^}]*transform:\s*translateY\(-4px\)/i);
     expect(glassCss).not.toContain('--nav-content-inset');
     expect(glassCss).not.toMatch(/\.view-container\s*\{/);
+  });
+
+
+  it('restores both paired set steppers and gives both IELTS arrows the same glass treatment', () => {
+    const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(glassCss).toMatch(/\.sc-ui\.sc-shadowing #sh-history-next-btn\s*\{[^}]*border-left:\s*1px solid[^}]*!important/i);
+    const ieltsArrows = glassCss.match(/\.sc-ui\.sc-ielts\.sc-home \.ielts-library-actions\.ielts-generation-nav > button\.btn\s*\{[^}]*\}/);
+    expect(ieltsArrows?.[0]).toMatch(/background-image:\s*var\(--gl-neutral-bg\)\s*!important/i);
+    expect(ieltsArrows?.[0]).toMatch(/box-shadow:\s*var\(--gl-neutral-shadow\)\s*!important/i);
+    expect(glassCss).toMatch(/#ielts-generation-next-btn\s*\{[^}]*border-left:\s*1px solid[^}]*!important/i);
+  });
+
+  it('applies glass surfaces to all bottom tabs and gives inactive tabs tap feedback', () => {
+    const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const tabRule = [...glassCss.matchAll(/\.bottom-nav \.nav-btn\s*\{[^}]*\}/g)].at(-1)?.[0] ?? '';
+    expect(tabRule).toMatch(/background-image:\s*var\(--gl-neutral-bg\)\s*!important/i);
+    expect(tabRule).toMatch(/box-shadow:\s*var\(--gl-neutral-shadow\)\s*!important/i);
+    expect(glassCss).toMatch(/\.bottom-nav \.nav-btn\.active\s*\{[^}]*var\(--gl-on-shadow\)/i);
+    expect(glassCss).toMatch(/\.bottom-nav \.nav-btn\.gl-tap:not\(\.active\)\s*\{/i);
   });
 
   it('keeps form controls outside the glass button selector scope', () => {
@@ -102,12 +121,12 @@ describe('stylesheet integrity', () => {
     const autoOn = glassCss.match(/\.sc-ui\.sc-shadowing \.sh-translation-toggle\.is-on\s*\{[^}]*\}/);
     const autoOff = glassCss.match(/\.sc-ui\.sc-shadowing \.sh-translation-toggle\.is-off\s*\{[^}]*\}/);
     const autoOffIcon = glassCss.match(/\.sc-ui\.sc-shadowing \.sh-translation-toggle\.is-off svg\s*\{[^}]*\}/);
-    expect(grammarOn?.[0]).toMatch(/background:\s*var\(--sc-accent-strong\)\s*!important/i);
+    expect(grammarOn?.[0]).toMatch(/background:\s*var\(--sc-accent\)\s*!important/i);
     expect(grammarOn?.[0]).toMatch(/background-image:\s*var\(--gl-color-sheen\)\s*!important/i);
     expect(grammarOn?.[0]).toMatch(/box-shadow:\s*var\(--gl-color-shadow\)\s*!important/i);
     expect(grammarOn?.[0]).toMatch(/backdrop-filter:\s*var\(--gl-blur\)\s*!important/i);
-    expect(grammarOn?.[0]).toMatch(/color:\s*#0F1115\s*!important/i);
-    expect(grammarOnIcon?.[0]).toMatch(/color:\s*#0F1115\s*!important/i);
+    expect(grammarOn?.[0]).toMatch(/color:\s*var\(--sc-on-accent\)\s*!important/i);
+    expect(grammarOnIcon?.[0]).toMatch(/color:\s*var\(--sc-on-accent\)\s*!important/i);
     expect(grammarOff?.[0]).toMatch(/background:\s*var\(--sc-elevated\)\s*!important/i);
     expect(grammarOff?.[0]).toMatch(/color:\s*var\(--sc-text-2\)\s*!important/i);
     expect(grammarOffIcon?.[0]).toMatch(/color:\s*var\(--sc-text-2\)\s*!important/i);
