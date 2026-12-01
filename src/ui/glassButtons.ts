@@ -11,7 +11,7 @@ const NO_TAP_FEEDBACK = [
   '.sh-grammar-chat-send', '.sh-result-chip', '.sh-api-notice-toggle',
   '[data-variant="primary"]', '[data-tone="danger"]',
   '[aria-pressed]', '[aria-selected]', '[aria-checked]', '[aria-expanded]', '[aria-current]',
-  '.is-on', '.is-off', '.pill-btn', '.quick-setup-toggle', '.nav-btn', '.api-health-lamp',
+  '.is-on', '.is-off', '.active', '.is-playing', '.pill-btn', '.quick-setup-toggle', '.nav-btn', '.api-health-lamp',
 ].join(',');
 
 /** Visual-only: adds `.gl-tap` for 350 ms after a tap on a neutral (colourless) button. */
