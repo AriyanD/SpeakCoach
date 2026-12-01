@@ -2,16 +2,6 @@
 
 ### Improved
 - Added a consistent glass treatment and temporary click feedback to app-wide button controls, while preserving semantic button fills and toggle states.
-
-## Unreleased
-
-## Unreleased
-
-### Changed
-- Added a consistent glass treatment and temporary click feedback to app-wide button controls, while preserving semantic button fills and toggle states.
-
-
-### Improved
 - Lightweight generation now uses model-specific, opt-in reasoning controls, avoids restrictive fixed output-token caps, detects truncated responses, and logs privacy-safe timing and token-usage metadata without logging prompts or response bodies.
 - Lightweight Shadowing generation now runs two indexed chunks in parallel; IELTS Shadowing uses intact Part 1+2 and Part 3 chunks and validates the merged 20-answer set before saving.
 - Lightweight IELTS question-library generation now starts up to five concurrent workers and steps down to two and then one under provider pressure, while preserving strict validation and per-set saves.
