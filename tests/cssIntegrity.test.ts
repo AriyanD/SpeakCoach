@@ -66,11 +66,17 @@ describe('stylesheet integrity', () => {
   });
 
 
-  it('keeps the primary bottom navigation wide and raises larger tab icons', () => {
+  it('moves only the outer navigation-button edges to the fixed content-column edges', () => {
     const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(glassCss).toMatch(/\.bottom-nav\s*\{[^}]*width:\s*min\(100vw,\s*640px\)\s*!important/i);
-    expect(glassCss).toMatch(/\.bottom-nav \.nav-btn\s*\{[^}]*height:\s*66px/i);
+    const navRule = glassCss.match(/\.bottom-nav\s*\{[^}]*--nav-content-inset:\s*18px;[^}]*\}/);
+    expect(navRule?.[0]).toMatch(/min\(100vw,\s*620px\)/i);
+    expect(navRule?.[0]).toMatch(/-\s*var\(--nav-content-inset\)\s*-\s*var\(--nav-content-inset\)\s*\+\s*18px/i);
+    expect(navRule?.[0]).toMatch(/padding:\s*7px 8px 0/i);
+    expect(glassCss).toMatch(/@media\s*\(min-width:\s*520px\)\s*\{\s*\.bottom-nav\s*\{\s*--nav-content-inset:\s*22px/i);
+    expect(glassCss).toMatch(/@media\s*\(max-width:\s*390px\)\s*\{\s*\.bottom-nav\s*\{\s*--nav-content-inset:\s*13px/i);
+    expect(glassCss).toMatch(/@media\s*\(max-width:\s*360px\)\s*\{\s*\.bottom-nav\s*\{\s*--nav-content-inset:\s*12px/i);
+    expect(glassCss).toMatch(/\.bottom-nav \.nav-btn\s*\{[^}]*flex:\s*1 1 0/i);
     expect(glassCss).toMatch(/\.bottom-nav \.nav-btn svg\s*\{[^}]*width:\s*25px/i);
     expect(glassCss).toContain('transform: translateY(-2px)');
   });
@@ -83,22 +89,27 @@ describe('stylesheet integrity', () => {
   });
 
 
-  it('uses clear active and inactive styles for Shadowing translation toggles', () => {
-    const grammarOn = [...withoutComments.matchAll(/#sh-translation-card\.sc-ui\.sc-shadowing \.sh-grammar-language-toggle\.is-on\s*\{[^}]*\}/g)]
-      .find(match => /background:\s*var\(--sc-accent\)/i.test(match[0]));
-    const grammarOff = [...withoutComments.matchAll(/#sh-translation-card\.sc-ui\.sc-shadowing \.sh-grammar-language-toggle\.is-off\s*\{[^}]*\}/g)]
-      .find(match => /background:\s*var\(--sc-elevated\)/i.test(match[0]));
-    const autoTranslateOff = withoutComments.match(/\.sc-ui\.sc-shadowing \.sh-translation-toggle\.is-off\s*\{[^}]*\}/);
-    expect(grammarOn?.[0]).toMatch(/background:\s*var\(--sc-accent\)/i);
-    expect(grammarOn?.[0]).toMatch(/color:\s*#0F1115/i);
-    const grammarOnIcon = withoutComments.match(/#sh-translation-card\.sc-ui\.sc-shadowing \.sh-grammar-language-toggle\.is-on svg\s*\{[^}]*\}/);
+  it('matches each Shadowing translation toggle to its requested reference controls', () => {
+    const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+    const grammarOn = glassCss.match(/#sh-translation-card\.sc-ui\.sc-shadowing \.sh-grammar-language-toggle\.is-on\s*\{[^}]*\}/);
+    const grammarOff = glassCss.match(/#sh-translation-card\.sc-ui\.sc-shadowing \.sh-grammar-language-toggle\.is-off\s*\{[^}]*\}/);
+    const grammarOnIcon = glassCss.match(/#sh-translation-card\.sc-ui\.sc-shadowing \.sh-grammar-language-toggle\.is-on svg\s*\{[^}]*\}/);
+    const grammarOffIcon = glassCss.match(/#sh-translation-card\.sc-ui\.sc-shadowing \.sh-grammar-language-toggle\.is-off svg\s*\{[^}]*\}/);
+    const autoOn = glassCss.match(/\.sc-ui\.sc-shadowing \.sh-translation-toggle\.is-on\s*\{[^}]*\}/);
+    const autoOff = glassCss.match(/\.sc-ui\.sc-shadowing \.sh-translation-toggle\.is-off\s*\{[^}]*\}/);
+    const autoOffIcon = glassCss.match(/\.sc-ui\.sc-shadowing \.sh-translation-toggle\.is-off svg\s*\{[^}]*\}/);
+    expect(grammarOn?.[0]).toMatch(/background:\s*var\(--sc-accent\)\s*!important/i);
+    expect(grammarOn?.[0]).toMatch(/color:\s*#0F1115\s*!important/i);
     expect(grammarOnIcon?.[0]).toMatch(/color:\s*#0F1115\s*!important/i);
-    expect(grammarOff?.[0]).toMatch(/background:\s*var\(--sc-elevated\)/i);
-    expect(grammarOff?.[0]).toMatch(/color:\s*var\(--sc-text-2\)/i);
-    expect(grammarOff?.[0]).toMatch(/border:\s*1px solid var\(--sc-border\)/i);
-    expect(autoTranslateOff?.[0]).toMatch(/background:\s*var\(--sc-elevated\)/i);
-    expect(autoTranslateOff?.[0]).toMatch(/color:\s*var\(--sc-text-2\)/i);
-    expect(autoTranslateOff?.[0]).toMatch(/border:\s*1px solid var\(--sc-border\)/i);
+    expect(grammarOff?.[0]).toMatch(/background:\s*var\(--sc-elevated\)\s*!important/i);
+    expect(grammarOff?.[0]).toMatch(/color:\s*var\(--sc-text-2\)\s*!important/i);
+    expect(grammarOffIcon?.[0]).toMatch(/color:\s*var\(--sc-text-2\)\s*!important/i);
+    expect(autoOn?.[0]).toMatch(/background:\s*var\(--sc-accent-soft\)\s*!important/i);
+    expect(autoOn?.[0]).toMatch(/border:\s*1px solid var\(--sc-accent\)/i);
+    expect(autoOff?.[0]).toMatch(/background:\s*var\(--sc-elevated\)\s*!important/i);
+    expect(autoOff?.[0]).toMatch(/color:\s*var\(--sc-text-2\)\s*!important/i);
+    expect(autoOffIcon?.[0]).toMatch(/color:\s*var\(--sc-text-2\)\s*!important/i);
   });
 
   it('does not scope Translation & Grammar selectors beneath the Shadowing trainer', () => {
