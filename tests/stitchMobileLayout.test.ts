@@ -33,5 +33,6 @@ describe('Stitch Shadowing mobile layout', () => {
     expect(glassCss).toMatch(/@media\s*\(max-width:\s*390px\)\s*\{\s*\.bottom-nav\s*\{\s*--nav-content-inset:\s*13px/i);
     expect(glassCss).toMatch(/@media\s*\(max-width:\s*360px\)\s*\{\s*\.bottom-nav\s*\{\s*--nav-content-inset:\s*12px/i);
     expect(glassCss).not.toMatch(/\.view-container\s*\{/);
+    expect(glassCss).not.toMatch(/\.bottom-nav\s*\{[^}]*padding-inline:\s*(17|12|11)px\s*!important/i);
   });
 });
