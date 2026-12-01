@@ -3,11 +3,13 @@ import {
   buildGeminiJsonRequestBody,
   buildOpenAiJsonRequestBody,
   generationTruncationError,
+  getLightweightTruncationRetryFields,
   generationWasTruncated,
   getLightweightReasoningParams,
   logGenerationRequestMetrics,
   resetLightweightReasoningFallbackCacheForTests,
-  withLightweightReasoningFallback
+  withLightweightReasoningFallback,
+  withLightweightTruncationRetry
 } from '../src/services/lightweightGeneration';
 
 describe('lightweight generation request controls', () => {
@@ -162,6 +164,40 @@ describe('lightweight generation request controls', () => {
       baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b'
     }, send)).rejects.toThrow('HTTP 429');
     expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries a truncated lightweight response without reasoning fields and with a larger cap', async () => {
+    const send = vi.fn()
+      .mockResolvedValueOnce({ finishReason: 'MAX_TOKENS' })
+      .mockResolvedValueOnce({ finishReason: 'STOP' });
+    const result = await withLightweightTruncationRetry({
+      enabled: true, wireFormat: 'gemini', providerId: 'gemini_gen',
+      baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+      model: 'gemini-3.5-flash-lite'
+    }, send, response => response.finishReason === 'MAX_TOKENS');
+    expect(result.finishReason).toBe('STOP');
+    expect(send).toHaveBeenNthCalledWith(2, { maxOutputTokens: 8192 });
+    expect(getLightweightTruncationRetryFields('openai')).toEqual({ max_completion_tokens: 8192 });
+  });
+
+  it('does not retry truncated responses in DEFAULT mode', async () => {
+    const send = vi.fn().mockResolvedValue({ finishReason: 'length' });
+    await expect(withLightweightTruncationRetry({
+      enabled: false, wireFormat: 'openai', providerId: 'custom_openai_gen',
+      baseUrl: 'https://gateway.example/v1', model: 'gpt-4o-mini'
+    }, send, response => response.finishReason === 'length')).resolves.toEqual({ finishReason: 'length' });
+    expect(send).toHaveBeenCalledExactlyOnceWith({});
+  });
+
+  it('throws after the one larger-cap truncation retry is also truncated', async () => {
+    const send = vi.fn()
+      .mockResolvedValueOnce({ finishReason: 'length' })
+      .mockResolvedValueOnce({ finishReason: 'length' });
+    await expect(withLightweightTruncationRetry({
+      enabled: true, wireFormat: 'openai', providerId: 'custom_openai_gen',
+      baseUrl: 'https://gateway.example/v1', model: 'gpt-4o-mini'
+    }, send, response => response.finishReason === 'length')).rejects.toThrow(/output limit/);
+    expect(send).toHaveBeenCalledTimes(2);
   });
 
   it('detects token truncation without treating ordinary finish reasons as truncated', () => {

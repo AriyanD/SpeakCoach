@@ -188,3 +188,41 @@ export function generationWasTruncated(finishReason: unknown): boolean {
 export function generationTruncationError(): Error {
   return new Error('The AI provider stopped before completing its JSON response because the output limit was reached. Please try again. Your saved question sets and sentence history have not been replaced.');
 }
+
+export function getLightweightTruncationRetryFields(wireFormat: GenerationWireFormat): Record<string, unknown> {
+  return wireFormat === 'gemini'
+    ? { maxOutputTokens: 8192 }
+    : { max_completion_tokens: 8192 };
+}
+
+export async function withLightweightTruncationRetry<T>(
+  options: {
+    enabled: boolean;
+    wireFormat: GenerationWireFormat;
+    providerId: string;
+    baseUrl: string;
+    model: string;
+  },
+  send: (extraFields: Record<string, unknown>) => Promise<T>,
+  isTruncated: (result: T) => boolean
+): Promise<T> {
+  const first = await withLightweightReasoningFallback(options, send);
+  if (!options.enabled || !isTruncated(first)) return first;
+  const retry = await send(getLightweightTruncationRetryFields(options.wireFormat));
+  if (isTruncated(retry)) throw generationTruncationError();
+  return retry;
+}
+
+export function logGenerationRunMetrics(metrics: {
+  feature: 'shadowing' | 'ielts-question-sets';
+  mode: 'default' | 'lightweight';
+  wallTimeMs: number;
+  requests: number;
+}): void {
+  console.info('[generation-run-metrics]', {
+    feature: metrics.feature,
+    mode: metrics.mode,
+    wallTimeMs: metrics.wallTimeMs,
+    requests: metrics.requests
+  });
+}
