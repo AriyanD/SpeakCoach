@@ -102,6 +102,30 @@ describe('App language and RTL localization', () => {
     expect(document.body.textContent).toContain('مجوز میکروفون');
   });
 
+  it('translates API setup guidance, diagnostics, and IELTS history/results without translating provider identifiers', () => {
+    document.body.innerHTML = [
+      '<p>This slot requires a Speech-to-Text endpoint (audio → text), normally</p>',
+      '<p>for OpenAI-compatible APIs. A text-only chat model is not sufficient.</p>',
+      '<p>API 2 uses the same provider and model as API 1.</p>',
+      '<p>It may still have a separate key or quota, but it is not a different model or an independent model capability.</p>',
+      '<p>Clear technical logs</p><p>Speech Statistics</p><p>Back to history</p>',
+      '<p>Practice estimates, not official IELTS scores.</p>',
+      '<p>API</p><p>Groq</p><p>Provider</p><p>gpt-4o-mini</p>'
+    ].join('');
+    applyLanguageToDocument('fa');
+    expect(document.querySelectorAll('p')[0]?.textContent).toContain('این اسلات به یک Endpoint تبدیل گفتار به متن');
+    expect(document.querySelectorAll('p')[1]?.textContent).toContain('برای APIهای سازگار با OpenAI');
+    expect(document.querySelectorAll('p')[2]?.textContent).toContain('همان Provider و مدل API 1');
+    expect(document.querySelectorAll('p')[3]?.textContent).toContain('کلید یا سهمیهٔ جداگانه');
+    expect(document.body.textContent).toContain('پاک کردن گزارش‌های فنی');
+    expect(document.body.textContent).toContain('آمار گفتار');
+    expect(document.body.textContent).toContain('برآوردهای تمرینی هستند');
+    expect(document.body.textContent).toContain('API');
+    expect(document.body.textContent).toContain('Groq');
+    expect(document.body.textContent).toContain('Provider');
+    expect(document.body.textContent).toContain('gpt-4o-mini');
+  });
+
   it('leaves IELTS prompts, Shadowing practice text and generated feedback in English', () => {
     applyLanguageToDocument('fa');
 
