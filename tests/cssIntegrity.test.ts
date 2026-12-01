@@ -37,6 +37,15 @@ describe('stylesheet integrity', () => {
     expect(toggleRule?.[0]).toMatch(/justify-self\s*:\s*end/i);
   });
 
+  it('aligns the grammar-language toggle outer edge and divider in Persian RTL', () => {
+    const rtlToggle = withoutComments.match(/html\\[dir="rtl"\\] #sh-translation-card\\.sc-ui\\.sc-shadowing \\.sh-grammar-language-toggle\\s*\\{[^}]*\\}/);
+    const rtlActiveToggle = withoutComments.match(/html\\[dir="rtl"\\] #sh-translation-card\\.sc-ui\\.sc-shadowing \\.sh-grammar-language-toggle\\.is-on\\s*\\{[^}]*\\}/);
+    expect(rtlToggle?.[0]).toMatch(/border-radius\\s*:\\s*12px 0 0 12px/i);
+    expect(rtlActiveToggle?.[0]).toMatch(/border-width\\s*:\\s*0 1px 0 0/i);
+    expect(rtlActiveToggle?.[0]).toMatch(/border-right-color\\s*:/i);
+    expect(rtlActiveToggle?.[0]).toMatch(/border-left\\s*:\\s*0/i);
+  });
+
   it('does not scope Translation & Grammar selectors beneath the Shadowing trainer', () => {
     const badScope = new RegExp('\\.shadowing-main-card\\s+[^,{]*\\.(?:sh-grammar(?:-[\\w-]+)?|sh-translation-actions|sh-translation-controls|sh-translate-btn|sh-scroll-[\\w-]+)', 'g');
     expect(withoutComments.match(badScope)).toBeNull();
