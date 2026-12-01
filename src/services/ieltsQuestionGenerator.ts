@@ -23,6 +23,7 @@ import { CUE_CARD_SEEDS, IELTS_PART1_FORMS, IELTS_PART3_FORMS, takePersistedIelt
 import { sharedTextSimilarity, lemmatizedTokenJaccard, lemmaToken } from './generationVariety';
 import type { IeltsTestMode } from './ieltsSessionEngine';
 import { addIeltsQuestionSets, getCurrentIeltsQuestionGeneration, type StoredIeltsQuestionSet } from './ieltsQuestionSetStore';
+import { generationTruncationError, generationWasTruncated, logGenerationRequestMetrics, withLightweightReasoningFallback } from './lightweightGeneration';
 
 export class LlmQuestionGenerationError extends Error {
   constructor(
@@ -452,92 +453,87 @@ export async function requestLlmSessionPlan(params: {
   lightweightGeneration?: boolean;
 }): Promise<IeltsTestSessionPlan> {
   const baseUrl = normalizeBaseUrl(params.slotConfig.baseUrl);
-  // Only AI-generated topic/question memory is used. The retired built-in
-  // question bank is deliberately not imported into the production generator.
   const compactMemory = params.generationMemory ?? getCompactLlmGenerationMemory();
   const excludedTopics = compactMemory.topics;
   const generationContext = params.generationContext ?? createIeltsGenerationContext(excludedTopics, params.requestedTopic ?? '', getRecentLlmPart1Topics());
   const lightweight = params.lightweightGeneration === true;
   const prompt = buildGeneratorPrompt(excludedTopics, compactMemory.questions, params.requestedTopic ?? '', generationContext, compactMemory.titles ?? [], params.retryGuidance ?? '', lightweight);
   const wireFormat = resolveWireFormat({ ...params.slotConfig, baseUrl });
-
+  const model = (params.slotConfig.modelOrVoice || (wireFormat === 'gemini' ? 'gemini-3.5-flash-lite' : 'gpt-4o-mini')).trim();
+  const promptChars = prompt.system.length + prompt.user.length;
   let rawResponseText = '';
 
   if (wireFormat === 'gemini') {
-    const model = (params.slotConfig.modelOrVoice || 'gemini-3.5-flash-lite').trim();
     const modelPath = model.startsWith('models/') ? model : `models/${model}`;
     const prepared = buildGeminiEndpointRequest({
-      baseUrl,
-      defaultPath: `/${modelPath}:generateContent`,
-      apiKey: params.apiKey,
-      slotConfig: params.slotConfig
+      baseUrl, defaultPath: `/${modelPath}:generateContent`,
+      apiKey: params.apiKey, slotConfig: params.slotConfig
     });
-
-    const res = await nativeHttpRequest<{
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    }>(
-      {
-        url: prepared.url,
-        method: 'POST',
-        headers: prepared.headers,
-        data: {
-          contents: [
-            { role: 'user', parts: [{ text: `${prompt.system}\n\n${prompt.user}` }] }
-          ],
-          generationConfig: {
-            temperature: 0.95,
-            responseMimeType: 'application/json',
-            ...(lightweight ? { maxOutputTokens: 2400 } : {})
-          }
-        },
-        timeoutMs: 45000,
-        maxRetries: 0 // IELTS uses slot-level API 2 fallback; do not replay a billable request on HTTP 429.
+    const requestStartedAt = Date.now();
+    const res = await withLightweightReasoningFallback({
+      enabled: lightweight, wireFormat, providerId: params.slotConfig.providerId, baseUrl, model
+    }, extraFields => nativeHttpRequest<any>({
+      url: prepared.url, method: 'POST', headers: prepared.headers,
+      data: {
+        contents: [{ role: 'user', parts: [{ text: `${prompt.system}\\n\\n${prompt.user}` }] }],
+        generationConfig: { temperature: 0.95, responseMimeType: 'application/json', ...extraFields }
       },
-      params.transport
-    );
-
+      timeoutMs: 45000, maxRetries: 0
+    }, params.transport));
+    const requestMs = Date.now() - requestStartedAt;
+    const processingStartedAt = Date.now();
     const body: any = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+    const finishReason = body?.candidates?.[0]?.finishReason;
+    if (generationWasTruncated(finishReason)) throw generationTruncationError();
     const parts = body?.candidates?.[0]?.content?.parts;
-    const textPart = Array.isArray(parts) ? parts.find((p: any) => typeof p?.text === 'string') : null;
+    const textPart = Array.isArray(parts) ? parts.find((part: any) => typeof part?.text === 'string') : null;
     rawResponseText = textPart?.text ?? parts?.[0]?.text ?? '';
-  } else {
-    // OpenAI / Groq / Custom OpenAI-compatible
-    const model = (params.slotConfig.modelOrVoice || 'gpt-4o-mini').trim();
-    const prepared = buildCustomEndpointRequest({
-      baseUrl,
-      defaultPath: '/chat/completions',
-      apiKey: params.apiKey,
-      slotConfig: params.slotConfig,
-      defaultHeaders: {
-        'Content-Type': 'application/json'
-      }
+    const usage = body?.usageMetadata;
+    logGenerationRequestMetrics({
+      providerId: params.slotConfig.providerId, model, promptChars, requestMs,
+      processingMs: Date.now() - processingStartedAt,
+      finishReason: typeof finishReason === 'string' ? finishReason : 'unknown',
+      promptTokens: usage?.promptTokenCount,
+      completionTokens: usage?.candidatesTokenCount,
+      reasoningTokens: usage?.thoughtsTokenCount
     });
-
-    const res = await nativeHttpRequest<{
-      choices?: Array<{ message?: { content?: string } }>;
-    }>(
-      {
-        url: prepared.url,
-        method: 'POST',
-        headers: prepared.headers,
-        data: {
-          model,
-          messages: [
-            { role: 'system', content: prompt.system },
-            { role: 'user', content: prompt.user }
-          ],
-          temperature: 0.95,
-          response_format: { type: 'json_object' },
-          ...(lightweight ? { max_tokens: 2400 } : {})
-        },
-        timeoutMs: 45000,
-        maxRetries: 0 // IELTS uses slot-level API 2 fallback; do not replay a billable request on HTTP 429.
+  } else {
+    const prepared = buildCustomEndpointRequest({
+      baseUrl, defaultPath: '/chat/completions', apiKey, slotConfig: params.slotConfig,
+      defaultHeaders: { 'Content-Type': 'application/json' }
+    });
+    const requestStartedAt = Date.now();
+    const res = await withLightweightReasoningFallback({
+      enabled: lightweight, wireFormat, providerId: params.slotConfig.providerId, baseUrl, model
+    }, extraFields => nativeHttpRequest<any>({
+      url: prepared.url, method: 'POST', headers: prepared.headers,
+      data: {
+        model,
+        messages: [
+          { role: 'system', content: prompt.system },
+          { role: 'user', content: prompt.user }
+        ],
+        temperature: 0.95,
+        response_format: { type: 'json_object' },
+        ...extraFields
       },
-      params.transport
-    );
-
+      timeoutMs: 45000, maxRetries: 0
+    }, params.transport));
+    const requestMs = Date.now() - requestStartedAt;
+    const processingStartedAt = Date.now();
     const body: any = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+    const finishReason = body?.choices?.[0]?.finish_reason;
+    if (generationWasTruncated(finishReason)) throw generationTruncationError();
     rawResponseText = body?.choices?.[0]?.message?.content ?? '';
+    const usage = body?.usage;
+    logGenerationRequestMetrics({
+      providerId: params.slotConfig.providerId, model, promptChars, requestMs,
+      processingMs: Date.now() - processingStartedAt,
+      finishReason: typeof finishReason === 'string' ? finishReason : 'unknown',
+      promptTokens: usage?.prompt_tokens,
+      completionTokens: usage?.completion_tokens,
+      reasoningTokens: usage?.completion_tokens_details?.reasoning_tokens
+    });
   }
 
   return parseLlmSessionPlanResponse(rawResponseText, {
@@ -547,7 +543,6 @@ export async function requestLlmSessionPlan(params: {
     persistMemory: !params.deferMemoryCommit
   });
 }
-
 function getQuestionSetRetryGuidance(message: string): string {
   if (/Part 2 cue card did not sufficiently reflect its assigned subject/i.test(message)) {
     return 'Make the Part 2 title, prompt and all four bullets clearly about the assigned concrete subject; do not replace it with a merely related idea.';
@@ -661,7 +656,7 @@ export async function generateIeltsPlanWithTierFallback(options?: {
   } catch (err: any) {
     fallbackReason = err instanceof Error ? err.message : String(err);
     console.warn('[ieltsQuestionGenerator] Online AI question generation failed:', err);
-    const retryableContentError = err instanceof Error && /parse LLM question JSON|empty response|missing valid part|must generate|must contain|must include|topic mismatch|duplicate question|repeats or closely paraphrases|Part 1 must contain|Part 2 cue card did not sufficiently reflect its assigned subject|Part 3 questions must remain connected to the Part 2 cue-card theme/i.test(err.message);
+    const retryableContentError = err instanceof Error && (/parse LLM question JSON|empty response|missing valid part|must generate|must contain|must include|topic mismatch|duplicate question|repeats or closely paraphrases|Part 1 must contain|Part 2 cue card did not sufficiently reflect its assigned subject|Part 3 questions must remain connected to the Part 2 cue-card theme/i.test(err.message) || (params.lightweightGeneration === true && /HTTP\\s*(?:429|5\\d\\d)|rate limit|overloaded|temporarily unavailable|timed?\\s*out|ETIMEDOUT|ECONNRESET|ECONNABORTED|cooldown/i.test(err.message)));
     throw new LlmQuestionGenerationError(
       `${configuredProviderName || 'AI Question Generator'}${configuredModelName ? ` (${configuredModelName})` : ''}: ${fallbackReason}`,
       configuredProviderName,
@@ -687,6 +682,10 @@ export async function generateIeltsPlanWithTierFallback(options?: {
  * Generate AI-only IELTS sets with two workers in the normal case.
  * Persist each valid set immediately. A later click resumes an incomplete five-set generation.
  */
+export function reduceLightweightIeltsWorkerLimit(current: number): number {
+  return current > 2 ? 2 : current > 1 ? 1 : 1;
+}
+
 export async function generateIeltsQuestionSets(
   count = 5,
   options?: { transport?: (opts: any) => Promise<any>; requestedTopic?: string; onProgress?: (progress: { completed: number; total: number }) => void }
@@ -701,10 +700,12 @@ export async function generateIeltsQuestionSets(
   const generated: Array<{ plan: IeltsTestSessionPlan; providerName?: string; modelName?: string } | undefined> = new Array(target);
   try { options?.onProgress?.({ completed: alreadySaved, total: 5 }); } catch { /* Ignore progress callback errors. */ }
   let attempts = 0;
-  let nextIndex = 0;
   let fatalError: unknown;
   let lastRetryReason = '';
   let reducedConcurrency = false;
+  let activeWorkerLimit = lightweight ? Math.min(target, 5) : target >= 5 ? 2 : 1;
+  const pendingIndexes = Array.from({ length: target }, (_, index) => index);
+  const retryGuidanceByIndex = new Map<number, string>();
   const contexts = Array.from({ length: target }, () =>
     createIeltsGenerationContext(baseMemory.topics, options?.requestedTopic ?? '', getRecentLlmPart1Topics())
   );
@@ -718,12 +719,16 @@ export async function generateIeltsQuestionSets(
       part1Topics: [...getRecentLlmPart1Topics(), ...memories.flatMap(item => item.part1Topics)].slice(-40)
     };
   };
+  const reduceOnProviderPressure = () => {
+    if (lightweight) activeWorkerLimit = reduceLightweightIeltsWorkerLimit(activeWorkerLimit);
+    else reducedConcurrency = true;
+  };
   const worker = async (workerIndex: number): Promise<void> => {
     while (!fatalError && attempts < maxAttempts) {
-      if (workerIndex > 0 && reducedConcurrency) return;
-      const index = nextIndex++;
-      if (index >= target) return;
-      let retryGuidance = '';
+      if (lightweight ? workerIndex >= activeWorkerLimit : workerIndex > 0 && reducedConcurrency) return;
+      const index = pendingIndexes.shift();
+      if (index === undefined) return;
+      let retryGuidance = retryGuidanceByIndex.get(index) ?? '';
       let setAttempts = 0;
       let completedThisSet = false;
       while (!fatalError && attempts < maxAttempts && !completedThisSet) {
@@ -761,23 +766,29 @@ export async function generateIeltsQuestionSets(
           generated[index] = { plan: result.plan, providerName: result.providerName, modelName: result.modelName };
           commitGeneratedPlansMemory([result.plan]);
           completedThisSet = true;
-          if (result.fallbackUsed) reducedConcurrency = true;
+          if (result.fallbackUsed) reduceOnProviderPressure();
           try { options?.onProgress?.({ completed: alreadySaved + generated.filter(Boolean).length, total: 5 }); } catch { /* Ignore progress callback errors. */ }
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : String(error);
-          if (/HTTP\s*(?:429|5\d\d)|rate limit|overloaded|timed?\s*out|cooldown/i.test(errorMessage)) reducedConcurrency = true;
+          const providerPressure = /HTTP\\s*(?:429|5\\d\\d)|rate limit|overloaded|temporarily unavailable|timed?\\s*out|ETIMEDOUT|ECONNRESET|ECONNABORTED|cooldown/i.test(errorMessage);
+          if (providerPressure) reduceOnProviderPressure();
           if (!(error instanceof LlmQuestionGenerationError) || !error.retryable) {
             fatalError = error;
             return;
           }
-          lastRetryReason = errorMessage.replace(/\s+/gu, ' ').slice(0, 240);
+          lastRetryReason = errorMessage.replace(/\\s+/gu, ' ').slice(0, 240);
           retryGuidance = getQuestionSetRetryGuidance(errorMessage);
-          console.warn('[ieltsQuestionGenerator] Retrying invalid AI question set (' + attempts + '/' + maxAttempts + '):', errorMessage);
+          retryGuidanceByIndex.set(index, retryGuidance);
+          console.warn('[ieltsQuestionGenerator] Retrying AI question set (' + attempts + '/' + maxAttempts + '):', errorMessage);
+          if (lightweight && workerIndex >= activeWorkerLimit) {
+            pendingIndexes.unshift(index);
+            return;
+          }
         }
       }
     }
   };
-  const workerCount = lightweight ? Math.min(target, 3) : target >= 5 ? 2 : 1;
+  const workerCount = lightweight ? Math.min(target, 5) : target >= 5 ? 2 : 1;
   await Promise.all(Array.from({ length: workerCount }, (_, index) => worker(index)));
   const completed = generated.filter((item): item is NonNullable<typeof item> => Boolean(item));
   if (fatalError) {
