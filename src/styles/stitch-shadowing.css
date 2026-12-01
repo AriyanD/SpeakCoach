@@ -571,7 +571,10 @@
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle::before { content: none; display: none; }
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle svg { width: 20px; height: 20px; }
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-on {
-  border-width: 0 0 0 1px; border-left-color: color-mix(in srgb, var(--sc-on-accent) 20%, transparent); background: var(--sc-accent); color: var(--sc-on-accent);
+  border-width: 0 0 0 1px; border-left-color: color-mix(in srgb, #0F1115 20%, transparent); background: var(--sc-accent); color: #0F1115;
+}
+#sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-on svg {
+  color: #0F1115 !important;
 }
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-off { background: var(--sc-elevated); border: 1px solid var(--sc-border); color: var(--sc-text-2); }
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-off::before { content: none; }
