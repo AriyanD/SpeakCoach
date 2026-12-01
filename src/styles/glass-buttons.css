@@ -289,16 +289,17 @@ html[data-theme="light"] :where(button, [role="button"]):not(.api-health-lamp):n
 /* Exact state matching for the two Shadowing translation toggles.
    These rules intentionally come last to beat generic light-theme SVG colors. */
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-on {
-  background: var(--sc-accent-strong) !important;
+  background: var(--sc-accent) !important;
   background-image: var(--gl-color-sheen) !important;
+  border-color: var(--gl-color-border) !important;
   box-shadow: var(--gl-color-shadow) !important;
   -webkit-backdrop-filter: var(--gl-blur) !important;
   backdrop-filter: var(--gl-blur) !important;
   opacity: 1 !important;
-  color: #0F1115 !important;
+  color: var(--sc-on-accent) !important;
 }
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-on svg {
-  color: #0F1115 !important;
+  color: var(--sc-on-accent) !important;
   stroke: currentColor !important;
 }
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-off {
@@ -489,3 +490,69 @@ html[data-theme="light"] .sc-ui .sh-history-arrow { color: #3D4650; }
 /* ---- 7. Disabled: no glow ---------------------------------------------- */
 :where(button, [role="button"]):disabled,
 :where(button, [role="button"])[aria-disabled="true"] { box-shadow: none !important; }
+
+
+/* Follow-up corrections: keep paired set steppers symmetrical and restore
+   the divider that the generic transparent-arrow rule intentionally clears. */
+.sc-ui.sc-shadowing #sh-history-next-btn {
+  border-left: 1px solid color-mix(in srgb, var(--sc-accent) 50%, transparent) !important;
+}
+.sc-ui.sc-ielts.sc-home .ielts-library-actions.ielts-generation-nav > button.btn {
+  background-color: transparent !important;
+  background-image: var(--gl-neutral-bg) !important;
+  border-top: 0 !important;
+  border-bottom: 0 !important;
+  box-shadow: var(--gl-neutral-shadow) !important;
+  -webkit-backdrop-filter: var(--gl-blur);
+  backdrop-filter: var(--gl-blur);
+}
+.sc-ui.sc-ielts.sc-home .ielts-library-actions.ielts-generation-nav > button.btn#ielts-generation-next-btn {
+  border-left: 1px solid color-mix(in srgb, var(--sc-accent) 50%, transparent) !important;
+}
+.sc-ui.sc-ielts.sc-home .ielts-library-actions.ielts-generation-nav > button.btn:disabled {
+  box-shadow: none !important;
+}
+
+/* The bottom navigation tray is deliberately a little wider than page cards
+   (page content has 16px side insets). Flex keeps all three tabs equally wide. */
+.bottom-nav {
+  width: calc(100vw - 20px) !important;
+  max-width: min(640px, calc(100vw - 20px)) !important;
+}
+.bottom-nav .nav-btn {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-width: 0;
+  border: 1px solid var(--gl-neutral-border) !important;
+  border-bottom: 0 !important;
+  background-color: transparent !important;
+  background-image: var(--gl-neutral-bg) !important;
+  box-shadow: var(--gl-neutral-shadow) !important;
+  -webkit-backdrop-filter: var(--gl-blur);
+  backdrop-filter: var(--gl-blur);
+  color: var(--text-secondary);
+}
+.bottom-nav .nav-btn.active {
+  border-color: var(--gl-on-border) !important;
+  background-color: transparent !important;
+  background-image: linear-gradient(to bottom right,
+    rgba(255,255,255,.12),
+    color-mix(in srgb, var(--gl-accent) 22%, transparent) 52%,
+    color-mix(in srgb, var(--gl-accent) 12%, transparent)) !important;
+  box-shadow: var(--gl-on-shadow) !important;
+  color: var(--accent) !important;
+}
+.bottom-nav .nav-btn svg { color: currentColor !important; }
+.bottom-nav .nav-btn.active svg { color: var(--accent) !important; }
+html[data-theme="light"] .bottom-nav .nav-btn:not(.active) { color: #3D4650 !important; }
+.bottom-nav .nav-btn.gl-tap:not(.active) {
+  border-color: var(--gl-on-border) !important;
+  background-color: transparent !important;
+  background-image: linear-gradient(to bottom right,
+    rgba(255,255,255,.10),
+    color-mix(in srgb, var(--gl-accent) 20%, transparent) 50%,
+    color-mix(in srgb, var(--gl-accent) 10%, transparent)) !important;
+  box-shadow: var(--gl-on-shadow) !important;
+  color: var(--gl-accent) !important;
+}
+.bottom-nav .nav-btn.gl-tap:not(.active) svg { color: var(--gl-accent) !important; }
