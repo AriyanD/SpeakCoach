@@ -1,4 +1,4 @@
-## Unreleased
+## 1.4.0 — 2026-12-01
 
 ### Improved
 - Added a consistent glass treatment and temporary click feedback to app-wide button controls, while preserving semantic button fills and toggle states.
