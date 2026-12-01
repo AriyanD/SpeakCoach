@@ -268,3 +268,7 @@ html[data-theme="light"] :where(button, [role="button"]):not(.api-health-lamp):n
   color: #3D4650 !important;
   border-color: #3D4650 !important;
 }
+
+/* Preserve the selected primary tab accent after light-mode neutral-icon rules. */
+.bottom-nav .nav-btn svg { color: currentColor !important; }
+.bottom-nav .nav-btn.active svg { color: var(--accent) !important; }
