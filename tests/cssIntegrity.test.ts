@@ -82,6 +82,19 @@ describe('stylesheet integrity', () => {
     expect(glassCss).toContain(':where(button, [role="button"])');
   });
 
+
+  it('uses clear active and inactive styles for Shadowing translation toggles', () => {
+    const grammarOn = withoutComments.match(/#sh-translation-card\\.sc-ui\\.sc-shadowing \\.sh-grammar-language-toggle\\.is-on\\s*\\{[^}]*\\}/);
+    const grammarOff = withoutComments.match(/#sh-translation-card\\.sc-ui\\.sc-shadowing \\.sh-grammar-language-toggle\\.is-off\\s*\\{[^}]*\\}/);
+    const autoTranslateOff = withoutComments.match(/\\.sc-ui\\.sc-shadowing \\.sh-translation-toggle\\.is-off\\s*\\{[^}]*\\}/);
+    expect(grammarOn?.[0]).toMatch(/background:\\s*var\\(--sc-accent\\)/i);
+    expect(grammarOn?.[0]).toMatch(/color:\\s*var\\(--sc-on-accent\\)/i);
+    expect(grammarOff?.[0]).toMatch(/background:\\s*var\\(--sc-elevated\\)/i);
+    expect(grammarOff?.[0]).toMatch(/color:\\s*var\\(--sc-text-2\\)/i);
+    expect(autoTranslateOff?.[0]).toMatch(/background:\\s*var\\(--sc-elevated\\)/i);
+    expect(autoTranslateOff?.[0]).toMatch(/color:\\s*var\\(--sc-text-2\\)/i);
+  });
+
   it('does not scope Translation & Grammar selectors beneath the Shadowing trainer', () => {
     const badScope = new RegExp('\\.shadowing-main-card\\s+[^,{]*\\.(?:sh-grammar(?:-[\\w-]+)?|sh-translation-actions|sh-translation-controls|sh-translate-btn|sh-scroll-[\\w-]+)', 'g');
     expect(withoutComments.match(badScope)).toBeNull();
