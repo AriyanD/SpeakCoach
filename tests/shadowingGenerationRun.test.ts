@@ -111,7 +111,7 @@ function lightweightItems(texts: string[]) {
   return texts.map(text => ({
     topic: 'Everyday activity',
     text,
-    phoneticFocus: `The word "${text.split(/\s+/u)[0].replace(/[^\\p{L}\\p{N}]/gu, '')}"`
+    phoneticFocus: `The word "${text.split(/\s+/u)[0].replace(/[^\p{L}\p{N}]/gu, '')}"`
   }));
 }
 function lightweightInvalidItems(count: number) {
