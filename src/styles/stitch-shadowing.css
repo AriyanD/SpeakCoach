@@ -655,6 +655,6 @@
   color: var(--sc-text-2);
 }
 
-/* Keep the Retry action as close to the replay controls as the replay
-   controls are to each other (4px instead of the result strip's 12px gap). */
-.sc-ui.sc-shadowing .sh-retry-weak-actions { margin-bottom: -8px; }
+/* Match the Retry-to-Replay gap to the 8px gap between the two replay buttons.
+   The result strip itself uses 12px, so reduce this one gap by 4px. */
+.sc-ui.sc-shadowing .sh-retry-weak-actions { margin-bottom: -4px; }
