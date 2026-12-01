@@ -46,8 +46,8 @@ describe('lightweight generation request controls', () => {
     })?.fields).toEqual({ reasoning_effort: 'low' });
     expect(getLightweightReasoningParams({
       wireFormat: 'openai', providerId: 'custom_openai_gen',
-      baseUrl, model: 'qwen/qwen3-32b'
-    })?.fields).toEqual({ reasoning_effort: 'none' });
+      baseUrl, model: 'qwen/qwen3.8-27b'
+    })?.fields).toEqual({ reasoning_effort: 'none', reasoning_format: 'hidden' });
   });
 
   it('never sends reasoning_effort to ordinary or unknown OpenAI-compatible models', () => {
@@ -83,8 +83,8 @@ describe('lightweight generation request controls', () => {
       baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b'
     }, send);
     expect(result).toEqual({ ok: true });
-    expect(send).toHaveBeenNthCalledWith(1, { reasoning_effort: 'low' });
-    expect(send).toHaveBeenNthCalledWith(2, {});
+    expect(send).toHaveBeenNthCalledWith(1, { max_completion_tokens: 4096, reasoning_effort: 'low', include_reasoning: false });
+    expect(send).toHaveBeenNthCalledWith(2, { max_completion_tokens: 4096 });
   });
 
   it('remembers an unsupported parameter for the same provider/model during this session', async () => {
@@ -101,7 +101,7 @@ describe('lightweight generation request controls', () => {
     const second = await withLightweightReasoningFallback(options, send);
     expect(second).toBe('cached fallback');
     expect(send).toHaveBeenCalledTimes(3);
-    expect(send).toHaveBeenLastCalledWith({});
+    expect(send).toHaveBeenLastCalledWith({ max_completion_tokens: 4096 });
   });
 
   it('does not retry unrelated HTTP errors or non-400 failures', async () => {

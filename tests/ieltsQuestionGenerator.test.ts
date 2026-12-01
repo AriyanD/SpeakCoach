@@ -355,8 +355,9 @@ describe('IELTS Question Generator (Slot 5 Online AI + Deduplication + Tier Fall
     });
     expect(mockTransport).toHaveBeenCalledTimes(1);
     expect(sentPayload.reasoning_effort).toBe('low');
+    expect(sentPayload.include_reasoning).toBe(false);
+    expect(sentPayload.max_completion_tokens).toBe(4096);
     expect(sentPayload).not.toHaveProperty('max_tokens');
-    expect(sentPayload).not.toHaveProperty('max_completion_tokens');
   });
 
   it('requires an online AI provider when Slot 5 is configured as the retired offline bank', async () => {

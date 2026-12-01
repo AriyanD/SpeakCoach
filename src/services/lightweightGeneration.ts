@@ -46,13 +46,10 @@ export function getLightweightReasoningParams(options: {
   if (options.wireFormat !== 'openai') return null;
   if (host === 'api.groq.com') {
     if (model === 'openai/gpt-oss-20b' || model === 'openai/gpt-oss-120b') {
-      return { fields: { reasoning_effort: 'low' }, parameterName: 'reasoning_effort' };
-    }
-    if (model === 'qwen/qwen3-32b') {
-      return { fields: { reasoning_effort: 'none' }, parameterName: 'reasoning_effort' };
+      return { fields: { reasoning_effort: 'low', include_reasoning: false }, parameterName: 'reasoning_effort' };
     }
     if (model === 'qwen/qwen3.8-27b') {
-      return { fields: { reasoning_effort: 'low' }, parameterName: 'reasoning_effort' };
+      return { fields: { reasoning_effort: 'none', reasoning_format: 'hidden' }, parameterName: 'reasoning_effort' };
     }
     return null;
   }
@@ -61,6 +58,14 @@ export function getLightweightReasoningParams(options: {
     return { fields: { reasoning_effort: 'low' }, parameterName: 'reasoning_effort' };
   }
   return null;
+}
+
+function getLightweightBaseFields(options: { wireFormat: GenerationWireFormat; baseUrl: string }): Record<string, unknown> {
+  if (options.wireFormat === 'openai' && normalizedHost(options.baseUrl) === 'api.groq.com') {
+    // Groq's default completion limit is 1024 tokens; larger structured batches need room to finish.
+    return { max_completion_tokens: 4096 };
+  }
+  return {};
 }
 
 const unsupportedReasoningParams = new Set<string>();
@@ -97,17 +102,18 @@ export async function withLightweightReasoningFallback<T>(
   send: (extraFields: Record<string, unknown>) => Promise<T>
 ): Promise<T> {
   if (!options.enabled) return send({});
+  const baseFields = getLightweightBaseFields(options);
   const profile = getLightweightReasoningParams(options);
-  if (!profile) return send({});
+  if (!profile) return send(baseFields);
   const key = unsupportedKey({ ...options, parameterName: profile.parameterName });
-  if (unsupportedReasoningParams.has(key)) return send({});
+  if (unsupportedReasoningParams.has(key)) return send(baseFields);
 
   try {
-    return await send(profile.fields);
+    return await send({ ...baseFields, ...profile.fields });
   } catch (error) {
     if (!rejectedReasoningParameter(error, profile.parameterName)) throw error;
     unsupportedReasoningParams.add(key);
-    return send({});
+    return send(baseFields);
   }
 }
 
