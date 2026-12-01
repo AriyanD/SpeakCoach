@@ -25,6 +25,18 @@ describe('stylesheet integrity', () => {
     expect(chatRule?.[0]).not.toMatch(/direction\s*:\s*ltr/i);
   });
 
+  it('pins the Lightweight generation label left and its switch right, independent of RTL direction', () => {
+    const rowRule = withoutComments.match(/html \.stitch-scope \.lightweight-generation-toggle-row\s*\{[^}]*\}/);
+    const labelRule = withoutComments.match(/html \.stitch-scope \.lightweight-generation-toggle-row \.settings-toggle-label\s*\{[^}]*\}/);
+    const toggleRule = withoutComments.match(/html \.stitch-scope \.lightweight-generation-toggle-row input\[type="checkbox"\]\s*\{[^}]*\}/);
+    expect(rowRule?.[0]).toMatch(/display\s*:\s*grid/i);
+    expect(rowRule?.[0]).toMatch(/grid-template-columns\s*:\s*minmax\(0,\s*1fr\)\s+44px/i);
+    expect(rowRule?.[0]).toMatch(/direction\s*:\s*ltr/i);
+    expect(labelRule?.[0]).toMatch(/text-align\s*:\s*left/i);
+    expect(toggleRule?.[0]).toMatch(/grid-column\s*:\s*2/i);
+    expect(toggleRule?.[0]).toMatch(/justify-self\s*:\s*end/i);
+  });
+
   it('does not scope Translation & Grammar selectors beneath the Shadowing trainer', () => {
     const badScope = new RegExp('\\.shadowing-main-card\\s+[^,{]*\\.(?:sh-grammar(?:-[\\w-]+)?|sh-translation-actions|sh-translation-controls|sh-translate-btn|sh-scroll-[\\w-]+)', 'g');
     expect(withoutComments.match(badScope)).toBeNull();
