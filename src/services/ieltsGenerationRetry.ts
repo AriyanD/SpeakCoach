@@ -22,7 +22,7 @@ function errorChain(error: unknown): unknown[] {
 export function isLightweightIeltsTransientError(error: unknown): boolean {
   return errorChain(error).some(item => {
     const message = item instanceof Error ? item.message : String(item);
-    return /HTTP\\s*(?:408|429|5\\d\\d)|rate limit|overloaded|temporarily unavailable|timed?\\s*out|ETIMEDOUT|ECONNRESET|ECONNABORTED|cooldown/i.test(message);
+    return /HTTP\s*(?:408|429|5\d\d)|rate limit|overloaded|temporarily unavailable|timed?\s*out|ETIMEDOUT|ECONNRESET|ECONNABORTED|cooldown/i.test(message);
   });
 }
 
