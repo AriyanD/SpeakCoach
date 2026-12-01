@@ -86,13 +86,13 @@ html[data-theme="dark"] {
 
 /* Persistent selected/on state. The fill remains semantic for colored controls. */
 :where(button, [role="button"]):is(
-  [aria-pressed="true"], [aria-selected="true"], [aria-current="page"],
+  [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], [aria-expanded="true"], [aria-checked="true"],
   .is-on, .active, .is-playing
 ) {
   border-color: var(--gl-on-border);
 }
 :where(button, [role="button"]):is(
-  [aria-pressed="true"], [aria-selected="true"], [aria-current="page"],
+  [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], [aria-expanded="true"], [aria-checked="true"],
   .is-on, .active, .is-playing
 ) svg {
   color: var(--gl-accent) !important;
@@ -104,7 +104,7 @@ html[data-theme="dark"] {
       .settings-save-button, .ielts-set-start, .ielts-refresh-btn,
       .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle,
       [data-variant="primary"], [data-tone="danger"])
-):is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .is-on, .active, .is-playing) {
+):is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"], [aria-expanded="true"], [aria-checked="true"], .is-on, .active, .is-playing) {
   background: linear-gradient(to bottom right,
     rgba(255,255,255,.10),
     color-mix(in srgb, var(--gl-accent) 20%, transparent) 50%,
