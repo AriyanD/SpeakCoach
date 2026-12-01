@@ -154,4 +154,22 @@ describe('stylesheet integrity', () => {
     expect(withoutComments).toContain('#sh-translation-card .sh-grammar-button-group');
     expect(withoutComments).not.toContain('var(--bg-secondary)');
   });
+
+  it('removes the bottom navigation backing panel without removing the three glass tabs', () => {
+    const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+    const trayRules = [...glassCss.matchAll(/\.bottom-nav\s*\{[^}]*\}/g)].map(match => match[0]);
+    const finalTrayRule = trayRules.at(-1) ?? '';
+    expect(finalTrayRule).toMatch(/background:\s*transparent\s*!important/i);
+    expect(finalTrayRule).toMatch(/background-image:\s*none\s*!important/i);
+    expect(finalTrayRule).toMatch(/border:\s*0\s*!important/i);
+    expect(finalTrayRule).toMatch(/box-shadow:\s*none\s*!important/i);
+    expect(finalTrayRule).toMatch(/backdrop-filter:\s*none\s*!important/i);
+    expect(finalTrayRule).toMatch(/overflow:\s*visible\s*!important/i);
+    const tabRule = [...glassCss.matchAll(/\.bottom-nav \.nav-btn\s*\{[^}]*\}/g)].at(-1)?.[0] ?? '';
+    expect(tabRule).toMatch(/background-image:\s*var\(--gl-neutral-bg\)\s*!important/i);
+    expect(tabRule).toMatch(/box-shadow:\s*var\(--gl-neutral-shadow\)\s*!important/i);
+    expect(glassCss).toMatch(/\.bottom-nav \.nav-btn\.active\s*\{/i);
+  });
+
 });
