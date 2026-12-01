@@ -14,7 +14,11 @@
 ![Capacitor](https://img.shields.io/badge/Capacitor-6-119EFF)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
 
-<img src="docs/screenshots/overview-light.png" alt="SpeakCoach screens: Shadowing score, IELTS question sets, IELTS result and settings" width="100%">
+<h2><a href="https://github.com/AriyanD/SpeakCoach/releases">⬇️ Download here</a></h2>
+
+| Shadowing | Shadowing score | IELTS question sets | IELTS result | Settings |
+|:--:|:--:|:--:|:--:|:--:|
+| <img src="docs/screenshots/dark-03-shadowing.png" width="160" alt="Shadowing Trainer, dark theme"> | <img src="docs/screenshots/dark-03b-shadowing-result.png" width="160" alt="Shadowing score, dark theme"> | <img src="docs/screenshots/dark-04-ielts.png" width="160" alt="IELTS question sets, dark theme"> | <img src="docs/screenshots/dark-05b-ielts-result.png" width="160" alt="IELTS result, dark theme"> | <img src="docs/screenshots/dark-06-settings.png" width="160" alt="Settings, dark theme"> |
 
 </div>
 
