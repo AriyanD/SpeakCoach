@@ -15,6 +15,7 @@ export function buildShadowingPrompt(params: {
   languageCode: ShadowingLanguageCode; difficulty: ShadowingDifficulty; slots: VarietySlot[];
   avoidOpenings: string[]; avoidWords: string[]; requestedTopic?: string; promptVariantId: string;
   rowNumbers?: number[];
+  lightweight?: boolean;
 }): string {
   const language = getShadowingLanguage(params.languageCode);
   const profile = SHADOWING_LANGUAGE_PROFILES[params.languageCode];
@@ -25,6 +26,16 @@ export function buildShadowingPrompt(params: {
   const topicValue = params.requestedTopic?.trim().slice(0, 48);
   const topic = topicValue ? `Topic: ${topicValue}.` : '';
   const avoid = `AVOID openings: ${params.avoidOpenings.slice(-8).join(', ') || 'none'}; recent key words: ${params.avoidWords.slice(-8).join(', ') || 'none'}.`;
+  if (params.lightweight) {
+    return [
+      `Generate ${params.slots.length} natural spoken ${language.promptName} sentences. ${profile.register}; ${levelRubric(params.difficulty)}`,
+      topic,
+      `Follow each numbered row's situation, speech act, grammar, length and pronunciation focus:`,
+      rows,
+      avoid,
+      `Vary openings; use one clear idea per sentence. Return JSON only: {"sentences":[{"n":1,"topic":"...","text":"...","phoneticFocus":"..."}]}. Length: ${minWords}–${maxWords} words/units.`
+    ].filter(Boolean).join('\n');
+  }
   return [
     `Write ${params.slots.length} ${language.promptName} sentences. Register: ${profile.register} Language only: ${language.promptName}. Spelling: ${profile.orthography}`,
     levelRubric(params.difficulty),

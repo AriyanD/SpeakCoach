@@ -14,6 +14,7 @@ describe('App settings persistence', () => {
       showTutorialOnStartup: true,
       onboardingCompleted: false,
       prefetchShadowingAudio: true,
+      lightweightGeneration: false,
       shadowingDifficulty: 'easy',
       translationTargetLanguage: 'fa',
       autoPlayNextShadowing: false,
@@ -89,6 +90,7 @@ describe('App settings persistence', () => {
       showTutorialOnStartup: true,
       onboardingCompleted: false,
       prefetchShadowingAudio: true,
+      lightweightGeneration: false,
       shadowingDifficulty: 'easy',
       translationTargetLanguage: 'fa',
       autoPlayNextShadowing: false,
@@ -108,6 +110,7 @@ describe('App settings persistence', () => {
       showTutorialOnStartup: true,
       onboardingCompleted: false,
       prefetchShadowingAudio: true,
+      lightweightGeneration: false,
       shadowingDifficulty: 'easy',
       translationTargetLanguage: 'fa',
       autoPlayNextShadowing: false,
@@ -129,6 +132,7 @@ describe('App settings persistence', () => {
       showTutorialOnStartup: true,
       onboardingCompleted: false,
       prefetchShadowingAudio: true,
+      lightweightGeneration: false,
       shadowingDifficulty: 'easy',
       translationTargetLanguage: 'fa',
       autoPlayNextShadowing: false,
@@ -153,5 +157,24 @@ describe('Appearance preference', () => {
   it('sanitizes an unknown stored theme to system', async () => {
     localStorage.setItem('speakcoach.app_settings.v1', JSON.stringify({ theme: 'sepia' }));
     await expect(loadAppSettings()).resolves.toMatchObject({ theme: 'system' });
+  });
+});
+
+describe('Lightweight generation preference', () => {
+  beforeEach(() => { localStorage.clear(); });
+
+  it('is off by default and persists an explicit opt-in across loads', async () => {
+    await expect(loadAppSettings()).resolves.toMatchObject({ lightweightGeneration: false });
+    await saveAppSettings({ lightweightGeneration: true });
+    await expect(loadAppSettings()).resolves.toMatchObject({ lightweightGeneration: true });
+  });
+
+  it('merges the preference without changing audio prefetch', async () => {
+    await saveAppSettings({ prefetchShadowingAudio: false, lightweightGeneration: true });
+    await saveAppSettings({ lightweightGeneration: false });
+    await expect(loadAppSettings()).resolves.toMatchObject({
+      prefetchShadowingAudio: false,
+      lightweightGeneration: false
+    });
   });
 });

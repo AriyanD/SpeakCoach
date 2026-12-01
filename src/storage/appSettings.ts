@@ -47,6 +47,8 @@ export interface AppSettings {
   onboardingCompleted: boolean;
   /** Whether upcoming Shadowing sentences may be prefetched through the configured TTS provider. */
   prefetchShadowingAudio: boolean;
+  /** Use shorter prompts only for Shadowing sentence and IELTS question generation. */
+  lightweightGeneration: boolean;
   /** Last selected Shadowing sentence difficulty. */
   shadowingDifficulty: ShadowingDifficultyPreference;
   /** Last selected target language for Shadowing translation. */
@@ -66,6 +68,7 @@ const DEFAULTS: AppSettings = {
   showTutorialOnStartup: true,
   onboardingCompleted: false,
   prefetchShadowingAudio: true,
+  lightweightGeneration: false,
   shadowingDifficulty: 'easy',
   translationTargetLanguage: 'fa',
   autoPlayNextShadowing: false,
@@ -125,6 +128,7 @@ export async function loadAppSettings(): Promise<AppSettings> {
       showTutorialOnStartup: typeof parsed.showTutorialOnStartup === 'boolean' ? parsed.showTutorialOnStartup : DEFAULTS.showTutorialOnStartup,
       onboardingCompleted: typeof parsed.onboardingCompleted === 'boolean' ? parsed.onboardingCompleted : DEFAULTS.onboardingCompleted,
       prefetchShadowingAudio: typeof parsed.prefetchShadowingAudio === 'boolean' ? parsed.prefetchShadowingAudio : DEFAULTS.prefetchShadowingAudio,
+      lightweightGeneration: typeof parsed.lightweightGeneration === 'boolean' ? parsed.lightweightGeneration : DEFAULTS.lightweightGeneration,
       shadowingDifficulty: SHADOWING_DIFFICULTIES.has(parsed.shadowingDifficulty as ShadowingDifficultyPreference)
         ? parsed.shadowingDifficulty as ShadowingDifficultyPreference
         : DEFAULTS.shadowingDifficulty,
@@ -152,6 +156,7 @@ export async function saveAppSettings(settings: Partial<AppSettings>): Promise<A
     showTutorialOnStartup: settings.showTutorialOnStartup ?? current.showTutorialOnStartup,
     onboardingCompleted: settings.onboardingCompleted ?? current.onboardingCompleted,
     prefetchShadowingAudio: settings.prefetchShadowingAudio ?? current.prefetchShadowingAudio,
+    lightweightGeneration: settings.lightweightGeneration ?? current.lightweightGeneration,
     shadowingDifficulty: settings.shadowingDifficulty && SHADOWING_DIFFICULTIES.has(settings.shadowingDifficulty)
       ? settings.shadowingDifficulty
       : current.shadowingDifficulty,

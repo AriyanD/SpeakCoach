@@ -822,3 +822,16 @@ describe('IELTS Question Generator (Slot 5 Online AI + Deduplication + Tier Fall
     ieltsSessionEngine.reset();
   });
 });
+
+describe('IELTS prompt modes', () => {
+  it('keeps the standard prompt by default and offers a shorter opt-in prompt with the same test structure', () => {
+    const context = createIeltsGenerationContext([], 'Public transport');
+    const standard = buildGeneratorPrompt([], [], 'Public transport', context);
+    const lightweight = buildGeneratorPrompt([], [], 'Public transport', context, [], '', true);
+    expect(lightweight.system.length).toBeLessThan(standard.system.length);
+    expect(lightweight.system).toContain('exactly 6 Part 1 questions');
+    expect(lightweight.system).toContain('exactly 4 distinct Part 3 questions');
+    expect(lightweight.system).toContain('Public transport');
+    expect(standard.system).toContain('CREATIVE DIVERSITY LENSES');
+  });
+});

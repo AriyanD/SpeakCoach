@@ -56,10 +56,18 @@ function makeSlots(requestedTopic: string): IeltsShadowingSlot[] {
 export function buildIeltsShadowingSlots(requestedTopic = ''): IeltsShadowingSlot[] {
   return makeSlots(requestedTopic);
 }
-export function buildIeltsShadowingPrompt(slots: IeltsShadowingSlot[], repair = false): string {
+export function buildIeltsShadowingPrompt(slots: IeltsShadowingSlot[], repair = false, lightweight = false): string {
   const questions = Array.from(new Map(slots.map(slot => [slot.q, `q${slot.q} ${slot.topic}: ${slot.question}`])).values()).join('\n');
   const rows = slots.map(slot => `${slot.q}:${slot.fn} ${slot.grammar}/${FUNCTION_LABEL[slot.fn]}/${slot.bandFeature}/${slot.focus}`).join('\n');
   const spare = repair ? '' : `\nSPARES: two alternative candidates for ${slots[0]?.q}:${slots[0]?.fn} and ${slots[1]?.q}:${slots[1]?.fn}.`;
+  if (lightweight) {
+    return `Write ${repair ? 'only the missing' : '20 assigned plus two spare'} natural IELTS Speaking sentences (not official answers). Keep one consistent first-person speaker per question group. Each sentence must be spoken, standalone and 18–30 words. Follow the assigned function, grammar and pronunciation focus; vary openings and avoid clichés.
+Questions:
+${questions}
+Rows:
+${rows}${spare}
+JSON only: {"sentences":[{"q":0,"fn":"A","text":"18-30 words","chunk":"short reusable phrase"}]}. One item per row; no extra keys.`;
+  }
   return `Write ${repair ? 'only the missing' : '20 assigned plus two spare'} English IELTS Speaking practice sentences, natural Band 7-8 style, for commonly recurring themes (not official questions or answers). One consistent fictional first-person speaker per q group; coherent facts within that answer. Each sentence stands alone, 18-30 words, spoken not essay-like. Apply each row's grammar, function, Band feature and pronunciation focus; vary openings; avoid clichés.
 Questions:
 ${questions}

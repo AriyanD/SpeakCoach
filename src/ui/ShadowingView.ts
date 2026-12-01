@@ -55,6 +55,7 @@ interface ShadowingState {
   lastRecording: RecordedUtterance | null;
   lastReport: ShadowingScoreReport | null;
   statusMessage: string;
+  recognizerOutputNotice: string | null;
   navigationNotice: string | null;
   activeModelPlayback: 'normal' | 'slow' | null;
   audioActivity: 'idle' | 'playingModel(normal)' | 'playingModel(slow)' | 'playingWord' | 'playingMine(normal)' | 'playingMine(slow)' | 'recording' | 'stopping/scoring';
@@ -101,6 +102,7 @@ const state: ShadowingState = {
   lastRecording: null,
   lastReport: null,
   statusMessage: 'Play the model audio, then record your repetition.',
+  recognizerOutputNotice: null,
   navigationNotice: null,
   activeModelPlayback: null,
   audioActivity: 'idle',
@@ -220,6 +222,7 @@ function setShadowingCaptureControlsDisabled(container: HTMLElement, disabled: b
 function clearAttemptState(): void {
   clearShadowingRecordingTimer();
   state.navigationNotice = null;
+  state.recognizerOutputNotice = null;
   state.recognizedTranscript = '';
   state.recognizedConfidence = 0;
   state.recognizedAlternatives = [];
@@ -563,9 +566,12 @@ export function renderShadowingView(
         ${drillMode ? `<strong>Correct words</strong><span id="sh-drill-correct-count">${drillCorrect} / ${drillWords.length}</span>` : `<strong>Score ${state.lastReport.overallScore}</strong><span>${state.lastReport.completenessScore}% complete · ${escapeHtml(state.lastReport.overallPaceLabel)} pace${state.lastReport.activeTier.tier >= 3 ? ' (approx.)' : ''}</span><span class="tier-badge ${state.lastReport.activeTier.label === 'Online AI' ? 'online' : 'offline'}"><span class="tier-dot"></span>${escapeHtml(state.lastReport.activeTier.label)}</span>`}
       </div>
       <div class="sh-result-strip-words">${state.lastReport.words.map((word, wordIndex) => { const replayWord = (word.referenceWord || word.spokenWord || '').trim(); const mark = word.status === 'match' ? '✓' : word.status === 'mispronounced' ? '!' : word.status === 'missing' ? '−' : '+'; const activeWord = state.wordPlayback?.index === wordIndex; return `<button type="button" class="sh-result-chip ${word.status} ${activeWord ? 'sh-word-pending' : ''}" data-word-index="${wordIndex}" data-word-replay="${escapeHtml(replayWord)}" ${activeWord && state.wordPlayback?.phase === 'loading' ? 'aria-busy="true"' : ''} aria-label="Play pronunciation of ${escapeHtml(replayWord)}" ${replayWord && !isCaptureBusy && (!isPlaybackActive || (isWordPlayback && activeWord)) ? '' : 'disabled'}>${drillMode ? mark + ' ' : ''}${escapeHtml(replayWord)}${activeWord && state.wordPlayback?.phase === 'loading' ? '<span class="sh-word-spinner" aria-hidden="true"></span>' : ''}</button>`; }).join('')}</div>
-      ${weakActionHtml}
       <p class="sh-result-replay-help">${drillMode ? 'Each chip shows the latest result for that target word.' : 'Tap a word to hear it. For more details and practice with difficult words, see Detailed Report below.'}</p>
-      <div class="sh-report-playback-actions">${renderReplayButtons(Boolean(state.lastRecording?.wavBase64), isCaptureBusy, isPlaybackActive)}</div>
+      ${state.recognizerOutputNotice ? `<p class="sh-recognizer-output-notice">${escapeHtml(state.recognizerOutputNotice)}</p>` : ''}
+      <div class="sh-result-actions">
+        ${weakActionHtml}
+        <div class="sh-report-playback-actions">${renderReplayButtons(Boolean(state.lastRecording?.wavBase64), isCaptureBusy, isPlaybackActive)}</div>
+      </div>
     </div>` : '';
   const focusedControlId = container.contains(document.activeElement) ? (document.activeElement as HTMLElement | null)?.id : undefined;
   const focusedSelectionStart = document.activeElement instanceof HTMLTextAreaElement || document.activeElement instanceof HTMLInputElement ? document.activeElement.selectionStart : null;
@@ -731,7 +737,7 @@ export function renderShadowingView(
           ? `<div class="status-box fail" id="sh-empty-error" role="alert">${escapeHtml(
               state.emptyAttemptError
             )}</div>`
-          : `<div class="status-box info" id="sh-status-msg" role="status" aria-live="polite">${escapeHtml(state.statusMessage)}</div>`
+          : state.statusMessage ? `<div class="status-box info" id="sh-status-msg" role="status" aria-live="polite">${escapeHtml(state.statusMessage)}</div>` : ''
       }
 
       ${resultStripHtml}
@@ -1528,7 +1534,8 @@ export function renderShadowingView(
     });
     await import('./DiagnosticsView').then(({ clearDiagnosticsCache }) => clearDiagnosticsCache());
 
-    state.statusMessage = `${sttOutcome.error ? `${sttOutcome.error} ` : ''}Scored recognizer output ("${rawRecognized}") against reference.`;
+    state.recognizerOutputNotice = `${sttOutcome.error ? `${sttOutcome.error} ` : ''}Scored recognizer output ("${rawRecognized}") against reference.`;
+    state.statusMessage = '';
     shadowingIsStopping = false;
     state.audioActivity = 'idle';
     startShadowingPrefetch();

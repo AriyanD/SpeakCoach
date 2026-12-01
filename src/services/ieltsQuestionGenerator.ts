@@ -1,6 +1,7 @@
 import type { SlotConfig } from '../config/types';
 import { getPreset, normalizeBaseUrl } from '../config/providers';
 import { loadAllSlotsConfig } from '../storage/localStore';
+import { loadAppSettings } from '../storage/appSettings';
 import { loadApiKey } from '../storage/keyStore';
 import { resolveSlotTier } from './tierManager';
 import { runWithSlotApiFallback } from './apiFallback';
@@ -115,7 +116,8 @@ export function buildGeneratorPrompt(
   requestedTopic = '',
   context: IeltsGenerationContext = createIeltsGenerationContext(excludedTopics, requestedTopic),
   recentTitles: string[] = [],
-  retryGuidance = ''
+  retryGuidance = '',
+  lightweight = false
 ): { system: string; user: string } {
   const p1Forms = context.part1Forms ?? ['habit','past','preference','reason','comparison','change'];
   const p3Forms = context.part3Forms ?? ['past vs present','causes','effects','evaluate'];
@@ -141,6 +143,14 @@ export function buildGeneratorPrompt(
   const themeLine = requestedTopic.trim()
     ? `USER-SELECTED THEME FOR PARTS 2 & 3: "${requestedTopic.trim().slice(0, 72)}". Do not force this theme into Part 1.`
     : `CREATIVE DIVERSITY LENSES: ${context.preferredAngles.join('; ')}. Use one as inspiration for the concrete Part 2 subject.`;
+  if (lightweight) {
+    const system = `Create one original IELTS Speaking practice set (not an official exam). Part 1 topics: "${context.part1Topics[0]}" and "${context.part1Topics[1]}" with styles in order: ${p1Forms.join(', ')}. Part 2: one Describe cue card, type ${context.cueCardType}, subject "${requested}". Part 3: ${context.part3Angles.join(' / ')}; styles: ${p3Forms.join(', ')}. ${themeLine}
+Avoid recent topics: ${topicAvoid || 'none'}. Avoid recent question/title keywords: ${avoid || 'none'}.
+Requirements: exactly 6 Part 1 questions (3 per assigned topic), one cue card with exactly 4 useful bullets, and exactly 4 distinct Part 3 questions connected to the cue-card theme. Vary openings and perspectives; keep questions concise, accessible and non-repetitive. Use the exact assigned Part 1 topic names.
+Return JSON only with fields part1Topics, part1Questions, part2CueCard, part3Questions. Part 1 items need topic and question; cue card needs topic, title, prompt and 4 bullets; Part 3 items need topic and question.`;
+    const baseUser = 'Return one complete valid JSON object for the assigned IELTS Speaking set.';
+    return { system, user: retryGuidance ? `${baseUser} Correction: ${retryGuidance}` : baseUser };
+  }
   const system = `${variant} Do not claim this is official or from a real exam.
 ASSIGN: Part 1 topic A: "${context.part1Topics[0]}"; Part 1 topic B: "${context.part1Topics[1]}". Part 1 forms in order: ${p1Forms.join(', ')}.
 Part 2: cue-card type: ${context.cueCardType}; concrete subject: ${requested}.
@@ -446,7 +456,8 @@ export async function requestLlmSessionPlan(params: {
   const compactMemory = params.generationMemory ?? getCompactLlmGenerationMemory();
   const excludedTopics = compactMemory.topics;
   const generationContext = params.generationContext ?? createIeltsGenerationContext(excludedTopics, params.requestedTopic ?? '', getRecentLlmPart1Topics());
-  const prompt = buildGeneratorPrompt(excludedTopics, compactMemory.questions, params.requestedTopic ?? '', generationContext, compactMemory.titles ?? [], params.retryGuidance ?? '');
+  const lightweight = (await loadAppSettings()).lightweightGeneration;
+  const prompt = buildGeneratorPrompt(excludedTopics, compactMemory.questions, params.requestedTopic ?? '', generationContext, compactMemory.titles ?? [], params.retryGuidance ?? '', lightweight);
   const wireFormat = resolveWireFormat({ ...params.slotConfig, baseUrl });
 
   let rawResponseText = '';

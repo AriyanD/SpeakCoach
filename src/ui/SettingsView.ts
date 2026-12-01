@@ -867,6 +867,14 @@ export async function renderSettingsView(
         <p class="card-subtitle">When enabled, SpeakCoach prepares up to four upcoming sentences in the background to reduce waiting. This uses your configured TTS provider's quota, even if you do not reach every sentence. Turn it off to avoid background TTS requests.</p>
         <div id="shadowing-prefetch-status" class="appearance-status" role="status" aria-live="polite">This preference is saved on this device.</div>
       </div>
+      <div class="appearance-setting settings-pref-group settings-pref-group-toggle">
+        <label class="settings-toggle-row" for="lightweight-generation-enabled">
+          <span class="settings-toggle-label">Use lightweight generation</span>
+          <input type="checkbox" id="lightweight-generation-enabled" ${appSettings.lightweightGeneration ? 'checked' : ''} />
+        </label>
+        <p class="card-subtitle">Uses shorter prompts for Shadowing sentences and IELTS questions to reduce token use and speed up generation. Outputs may be more repetitive. Scoring and other AI features are unchanged.</p>
+        <div id="lightweight-generation-status" class="appearance-status" role="status" aria-live="polite">This preference is saved on this device.</div>
+      </div>
     </section>
     <section class="card settings-update-card" aria-labelledby="settings-update-title">
       <div class="card-header stitch-card-header settings-update-header">
@@ -1603,6 +1611,25 @@ export async function renderSettingsView(
       if (status) status.textContent = 'Could not save this preference. Please try again.';
     } finally {
       shadowingPrefetchToggle.disabled = false;
+    }
+  });
+
+  const lightweightGenerationToggle = container.querySelector<HTMLInputElement>('#lightweight-generation-enabled');
+  lightweightGenerationToggle?.addEventListener('change', async () => {
+    const enabled = lightweightGenerationToggle.checked;
+    lightweightGenerationToggle.disabled = true;
+    const status = container.querySelector<HTMLElement>('#lightweight-generation-status');
+    try {
+      await saveAppSettings({ lightweightGeneration: enabled });
+      appSettings.lightweightGeneration = enabled;
+      if (status) status.textContent = enabled
+        ? 'Lightweight prompts are enabled for Shadowing and IELTS question generation.'
+        : 'Standard generation prompts are enabled.';
+    } catch {
+      lightweightGenerationToggle.checked = appSettings.lightweightGeneration;
+      if (status) status.textContent = 'Could not save this preference. Please try again.';
+    } finally {
+      lightweightGenerationToggle.disabled = false;
     }
   });
 

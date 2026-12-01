@@ -153,5 +153,5 @@ html .stitch-scope .settings-test-attention { animation: settings-test-attention
 .sc-ui.sc-ielts.sc-home .ielts-library-actions.ielts-generation-nav .ielts-generation-position { padding: 0 6px; line-height: 16px; }
 
 /* Shadowing stepper: both halves fill the full height and split exactly at the centre */
-.sc-ui.sc-shadowing .sh-history-arrows { align-self: stretch; height: 100%; }
+.sc-ui.sc-shadowing .sh-history-arrows { align-self: stretch; height: 100%; gap: 0; column-gap: 0; }
 .sc-ui.sc-shadowing .sh-history-arrow { flex: 1 1 0; align-self: stretch; height: auto; }

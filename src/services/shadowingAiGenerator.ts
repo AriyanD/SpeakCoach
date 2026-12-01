@@ -1,5 +1,6 @@
 import { getPreset, normalizeBaseUrl } from '../config/providers';
 import { loadAllSlotsConfig } from '../storage/localStore';
+import { loadAppSettings } from '../storage/appSettings';
 import { getProviderVerificationInstructions, resolveSlotTier } from './tierManager';
 import { getSlotAccountReadiness, runWithSlotApiFallback } from './apiFallback';
 import { nativeHttpRequest } from './httpClient';
@@ -161,7 +162,7 @@ async function requestSentences(params: {
 }
 
 async function generateIeltsEnglishShadowingSet(
-  requestedTopic: string, transport?: (opts: any) => Promise<any>
+  requestedTopic: string, transport?: (opts: any) => Promise<any>, lightweight = false
 ): Promise<GeneratedShadowingSentence[]> {
   const languageCode: ShadowingLanguageCode = 'en';
   await seedFromExistingHistory(languageCode, 'ielts');
@@ -178,7 +179,7 @@ async function generateIeltsEnglishShadowingSet(
     calls++;
     try {
       first = await requestSentences({
-        prompt: buildIeltsShadowingPrompt(slots), difficulty: 'ielts', languageCode,
+        prompt: buildIeltsShadowingPrompt(slots, false, lightweight), difficulty: 'ielts', languageCode,
         expectedCount: 22, account: firstAccount, transport
       });
     } catch (error) {
@@ -188,7 +189,7 @@ async function generateIeltsEnglishShadowingSet(
         : (primaryReady.usable ? 'primary' : 'secondary');
       calls++;
       first = await requestSentences({
-        prompt: buildIeltsShadowingPrompt(slots), difficulty: 'ielts', languageCode,
+        prompt: buildIeltsShadowingPrompt(slots, false, lightweight), difficulty: 'ielts', languageCode,
         expectedCount: 22, account: fallback, transport
       });
     }
@@ -204,7 +205,7 @@ async function generateIeltsEnglishShadowingSet(
         : first.account === 'secondary' && primaryReady.usable ? 'primary' : first.account;
       calls++;
       const repair = await requestSentences({
-        prompt: buildIeltsShadowingPrompt(validation.missing, true),
+        prompt: buildIeltsShadowingPrompt(validation.missing, true, lightweight),
         difficulty: 'ielts', languageCode, expectedCount: validation.missing.length,
         account: repairAccount, transport
       });
@@ -232,6 +233,7 @@ async function generateAiShadowingSentences(
   difficulty: ShadowingDifficulty, count: number, requestedTopic = '',
   transport?: (opts: any) => Promise<any>, languageCode: ShadowingLanguageCode = 'en'
 ): Promise<GeneratedShadowingSentence[]> {
+  const lightweight = (await loadAppSettings()).lightweightGeneration;
   const configs = await loadAllSlotsConfig();
   const config = configs.llm_generator;
   const resolved = await resolveSlotTier(config);
@@ -240,7 +242,7 @@ async function generateAiShadowingSentences(
   }
   const language = getShadowingLanguage(languageCode);
   if (difficulty === 'ielts' && language.code === 'en' && count === 20) {
-    return generateIeltsEnglishShadowingSet(requestedTopic, transport);
+    return generateIeltsEnglishShadowingSet(requestedTopic, transport, lightweight);
   }
   const profile = SHADOWING_LANGUAGE_PROFILES[language.code];
   await seedFromExistingHistory(language.code, difficulty);
@@ -251,7 +253,8 @@ async function generateAiShadowingSentences(
   const avoidWords = Array.from(new Set(memory.slice(-16).flatMap(item => item.keyWords))).slice(-8);
   const firstPrompt = buildShadowingPrompt({
     languageCode: language.code, difficulty, slots: deck.slots,
-    avoidOpenings, avoidWords, requestedTopic, promptVariantId: deck.promptVariantId
+    avoidOpenings, avoidWords, requestedTopic, promptVariantId: deck.promptVariantId,
+    lightweight
   });
   const collected: GeneratedShadowingSentence[] = [];
   const usedSlots = new Set<number>();
