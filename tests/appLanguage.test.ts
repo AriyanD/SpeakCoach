@@ -98,7 +98,7 @@ describe('App language and RTL localization', () => {
     expect(document.querySelectorAll('h2')[1]?.textContent).toBe('تمرین');
     expect(document.querySelectorAll('button')[1]?.textContent).toBe('توضیح گرامر');
     expect(document.querySelector('summary')?.textContent).toBe('برای مشاهدهٔ جزئیات فنی کلیک کنید');
-    expect(document.querySelector('h1')?.textContent).toBe('عیب‌یابی سامانه');
+    expect(document.querySelector('h1')?.textContent).toBe('عیب‌یابی سیستم');
     expect(document.body.textContent).toContain('مجوز میکروفون');
   });
 

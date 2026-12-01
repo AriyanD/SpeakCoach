@@ -218,6 +218,20 @@ async function generateIeltsEnglishShadowingSet(
   let first: Awaited<ReturnType<typeof requestSentences>> | undefined;
   let calls = 0;
   let candidates: IeltsShadowingCandidate[] = [];
+  const provenanceBySlot = new Map<string, { providerName: string; modelName: string }>();
+  const recordCandidateProvenance = (
+    items: unknown[], result: { providerName: string; modelName: string }
+  ) => {
+    for (const item of items) {
+      if (!item || typeof item !== 'object') continue;
+      const candidate = item as Partial<IeltsShadowingCandidate>;
+      if (!Number.isInteger(candidate.q) || !['A', 'R', 'E', 'W'].includes(String(candidate.fn))) continue;
+      const slot = slots.find(entry => entry.q === candidate.q && entry.fn === candidate.fn);
+      if (slot) provenanceBySlot.set(`${slot.seedId}:${slot.fn}`, {
+        providerName: result.providerName, modelName: result.modelName
+      });
+    }
+  };
   let lastError = '';
   let repairUsed = false;
   try {
@@ -237,6 +251,7 @@ async function generateIeltsEnglishShadowingSet(
       }
       if (!successful.length) throw new Error(lastError || 'Both IELTS Shadowing generation chunks failed.');
       first = successful[0];
+      for (const result of successful) recordCandidateProvenance(result.items, result);
       candidates = successful.flatMap(result => result.items.filter((item): item is IeltsShadowingCandidate =>
         !!item && typeof item === 'object' &&
         Number.isInteger((item as IeltsShadowingCandidate).q) &&
@@ -265,6 +280,7 @@ async function generateIeltsEnglishShadowingSet(
         Number.isInteger((item as IeltsShadowingCandidate).q) &&
         ['A','R','E','W'].includes(String((item as IeltsShadowingCandidate).fn))
       );
+      recordCandidateProvenance(first.items, first);
     }
 
     let validation = validateIeltsShadowingCandidates(candidates, slots, history);
@@ -285,6 +301,7 @@ async function generateIeltsEnglishShadowingSet(
         Number.isInteger((item as IeltsShadowingCandidate).q) &&
         ['A','R','E','W'].includes(String((item as IeltsShadowingCandidate).fn))
       );
+      recordCandidateProvenance(repair.items, repair);
       candidates = [...candidates, ...repaired];
       validation = validateIeltsShadowingCandidates(candidates, slots, history);
     }
@@ -293,7 +310,10 @@ async function generateIeltsEnglishShadowingSet(
     }
     await rememberVarietySentences(languageCode, 'ielts', validation.sentences.map(sentence => sentence.text));
     return validation.sentences.map(sentence => ({
-      ...sentence, providerName: first!.providerName, modelName: first!.modelName
+      ...sentence,
+      ...(provenanceBySlot.get(`${sentence.seedId}:${sentence.answerFunction}`) ?? {
+        providerName: first!.providerName, modelName: first!.modelName
+      })
     }));
   } catch (error) {
     throw new Error(`IELTS Shadowing generation failed within the ${lightweight ? 'two-chunk and one-repair' : 'two-request'} limit: ${error instanceof Error ? error.message : String(error)}`);
