@@ -644,3 +644,8 @@
 .sc-ui.sc-shadowing:not(html[data-theme="dark"] *) #sh-play-normal-btn:not(:disabled):hover {
   background: #7F72D0;
 }
+
+
+/* Match the Retry-to-Replay gap to the 8px gap between the two replay buttons.
+   The result strip itself uses 12px, so reduce this one gap by 4px. */
+.sc-ui.sc-shadowing .sh-retry-weak-actions { margin-bottom: -4px; }
