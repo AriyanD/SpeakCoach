@@ -46,6 +46,21 @@ describe('stylesheet integrity', () => {
     expect(rtlActiveToggle?.[0]).toMatch(/border-left\s*:\s*0/i);
   });
 
+  it('loads the global glass button layer after all component styles', () => {
+    const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
+    expect(html.indexOf('/src/styles/glass-buttons.css')).toBeGreaterThan(html.indexOf('/src/styles/ielts-result.css'));
+    expect(withoutComments).toContain('--gl-neutral-bg');
+    expect(withoutComments).toContain('--gl-color-sheen');
+    expect(withoutComments).toContain('.gl-tap');
+    expect(withoutComments).toContain('[aria-pressed="true"]');
+  });
+
+  it('keeps form controls outside the glass button selector scope', () => {
+    const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8');
+    expect(glassCss).not.toMatch(/(?:^|[,\s])(?:input|select|textarea|label)(?:[,\s.#:[>+~{])/m);
+    expect(glassCss).toContain(':where(button, [role="button"])');
+  });
+
   it('does not scope Translation & Grammar selectors beneath the Shadowing trainer', () => {
     const badScope = new RegExp('\\.shadowing-main-card\\s+[^,{]*\\.(?:sh-grammar(?:-[\\w-]+)?|sh-translation-actions|sh-translation-controls|sh-translate-btn|sh-scroll-[\\w-]+)', 'g');
     expect(withoutComments.match(badScope)).toBeNull();
