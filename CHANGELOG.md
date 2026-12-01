@@ -1,3 +1,13 @@
+## 1.4.1 — 2026-12-02
+
+### Improved
+- Refined the glass styling of the Buy Me a Coffee link.
+- Removed the shared background panel beneath the three bottom navigation tabs while preserving the tabs themselves.
+- Matched the spacing between Retry and Replay controls in Shadowing results.
+
+### Fixed
+- Added focused regression coverage for the glass support link, transparent navigation panel, and Shadowing playback spacing.
+
 ## 1.4.0 — 2026-12-01
 
 ### Improved
