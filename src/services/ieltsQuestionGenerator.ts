@@ -24,7 +24,7 @@ import { sharedTextSimilarity, lemmatizedTokenJaccard, lemmaToken } from './gene
 import type { IeltsTestMode } from './ieltsSessionEngine';
 import { addIeltsQuestionSets, getCurrentIeltsQuestionGeneration, type StoredIeltsQuestionSet } from './ieltsQuestionSetStore';
 import { generationTruncationError, generationWasTruncated, logGenerationRequestMetrics, logGenerationRunMetrics, withLightweightTruncationRetry } from './lightweightGeneration';
-import { handleLightweightIeltsTransientFailure, type LightweightIeltsRetryState } from './ieltsGenerationRetry';
+import { handleLightweightIeltsTransientFailure, isLightweightIeltsTransientError, type LightweightIeltsRetryState } from './ieltsGenerationRetry';
 
 export class LlmQuestionGenerationError extends Error {
   constructor(
@@ -706,6 +706,8 @@ export async function generateIeltsQuestionSets(
   count = 5,
   options?: { transport?: (opts: any) => Promise<any>; requestedTopic?: string; onProgress?: (progress: { completed: number; total: number }) => void }
 ): Promise<StoredIeltsQuestionSet[]> {
+  const generationStartedAt = Date.now();
+  let requestCount = 0;
   const requestedCount = Math.max(1, Math.min(5, Math.floor(count)));
   const currentGeneration = getCurrentIeltsQuestionGeneration();
   const alreadySaved = currentGeneration && currentGeneration.sets.length < 5 ? currentGeneration.sets.length : 0;
@@ -716,10 +718,14 @@ export async function generateIeltsQuestionSets(
   const generated: Array<{ plan: IeltsTestSessionPlan; providerName?: string; modelName?: string } | undefined> = new Array(target);
   try { options?.onProgress?.({ completed: alreadySaved, total: 5 }); } catch { /* Ignore progress callback errors. */ }
   let attempts = 0;
+  let lightweightRetryState: LightweightIeltsRetryState = {
+    attempts: 0, transientErrors: 0, activeWorkerLimit: 0, maxTransientErrors: Math.max(6, target * 3)
+  };
   let fatalError: unknown;
   let lastRetryReason = '';
   let reducedConcurrency = false;
-  let activeWorkerLimit = lightweight ? Math.min(target, 5) : target >= 5 ? 2 : 1;
+  let activeWorkerLimit = lightweight ? Math.min(target, 3) : target >= 5 ? 2 : 1;
+  lightweightRetryState = { ...lightweightRetryState, activeWorkerLimit };
   const pendingIndexes = Array.from({ length: target }, (_, index) => index);
   const retryGuidanceByIndex = new Map<number, string>();
   const contexts = Array.from({ length: target }, () =>
@@ -736,10 +742,15 @@ export async function generateIeltsQuestionSets(
     };
   };
   const reduceOnProviderPressure = () => {
-    if (lightweight) activeWorkerLimit = reduceLightweightIeltsWorkerLimit(activeWorkerLimit);
-    else reducedConcurrency = true;
+    if (lightweight) {
+      activeWorkerLimit = reduceLightweightIeltsWorkerLimit(activeWorkerLimit);
+      lightweightRetryState = { ...lightweightRetryState, activeWorkerLimit };
+    } else reducedConcurrency = true;
   };
   const worker = async (workerIndex: number): Promise<void> => {
+    if (lightweight && workerIndex > 0) {
+      await new Promise(resolve => setTimeout(resolve, workerIndex * 300));
+    }
     while (!fatalError && attempts < maxAttempts) {
       if (lightweight ? workerIndex >= activeWorkerLimit : workerIndex > 0 && reducedConcurrency) return;
       const index = pendingIndexes.shift();
@@ -749,6 +760,7 @@ export async function generateIeltsQuestionSets(
       let completedThisSet = false;
       while (!fatalError && attempts < maxAttempts && !completedThisSet) {
         attempts++;
+        if (lightweight) lightweightRetryState = { ...lightweightRetryState, attempts };
         setAttempts++;
         const memory = getMemory();
         const context = setAttempts === 1
@@ -759,7 +771,8 @@ export async function generateIeltsQuestionSets(
             transport: options?.transport, requestedTopic: options?.requestedTopic,
             allowBuiltinFallback: false, generationContext: context, generationMemory: memory,
             strictValidation: true, deferMemoryCommit: true, retryGuidance,
-            lightweightGeneration: lightweight
+            lightweightGeneration: lightweight,
+            onRequest: () => { requestCount++; }
           });
           if (result.source !== 'online_ai' || !result.plan.id.includes('llm')) {
             throw new LlmQuestionGenerationError('IELTS question library accepts AI-generated sets only.', result.providerName, result.modelName);
@@ -786,14 +799,37 @@ export async function generateIeltsQuestionSets(
           try { options?.onProgress?.({ completed: alreadySaved + generated.filter(Boolean).length, total: 5 }); } catch { /* Ignore progress callback errors. */ }
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : String(error);
-          const providerPressure = /HTTP\s*(?:429|5\d\d)|rate limit|overloaded|temporarily unavailable|timed?\s*out|ETIMEDOUT|ECONNRESET|ECONNABORTED|cooldown/i.test(errorMessage);
-          if (lightweight && providerPressure) reduceOnProviderPressure();
-          else if (!lightweight && /HTTP\s*(?:429|5\d\d)|rate limit|overloaded|timed?\s*out|cooldown/i.test(errorMessage)) reducedConcurrency = true;
+          if (lightweight && isLightweightIeltsTransientError(error)) {
+            const handled = handleLightweightIeltsTransientFailure({ ...lightweightRetryState, attempts }, error);
+            lightweightRetryState = handled.state;
+            attempts = handled.state.attempts;
+            activeWorkerLimit = handled.state.activeWorkerLimit;
+            setAttempts = Math.max(0, setAttempts - 1);
+            lastRetryReason = errorMessage.replace(/\\s+/gu, ' ').slice(0, 240);
+            if (!handled.retry) {
+              fatalError = new LlmQuestionGenerationError(
+                'The provider remained unavailable after ' + handled.state.transientErrors +
+                ' temporary failures. The content-generation attempt budget was preserved. Last issue: ' + errorMessage,
+                undefined, undefined, error
+              );
+              return;
+            }
+            console.warn('[ieltsQuestionGenerator] Retrying transient provider failure (' +
+              handled.state.transientErrors + '/' + handled.state.maxTransientErrors +
+              ', workers=' + activeWorkerLimit + '):', errorMessage);
+            if (workerIndex >= activeWorkerLimit) {
+              pendingIndexes.unshift(index);
+              return;
+            }
+            await new Promise(resolve => setTimeout(resolve, handled.delayMs));
+            continue;
+          }
+          if (!lightweight && /HTTP\\s*(?:429|5\\d\\d)|rate limit|overloaded|timed?\\s*out|cooldown/i.test(errorMessage)) reducedConcurrency = true;
           if (!(error instanceof LlmQuestionGenerationError) || !error.retryable) {
             fatalError = error;
             return;
           }
-          lastRetryReason = errorMessage.replace(/\s+/gu, ' ').slice(0, 240);
+          lastRetryReason = errorMessage.replace(/\\s+/gu, ' ').slice(0, 240);
           retryGuidance = getQuestionSetRetryGuidance(errorMessage);
           retryGuidanceByIndex.set(index, retryGuidance);
           console.warn('[ieltsQuestionGenerator] Retrying AI question set (' + attempts + '/' + maxAttempts + '):', errorMessage);
@@ -805,11 +841,12 @@ export async function generateIeltsQuestionSets(
       }
     }
   };
-  const workerCount = lightweight ? Math.min(target, 5) : target >= 5 ? 2 : 1;
+  const workerCount = lightweight ? Math.min(target, 3) : target >= 5 ? 2 : 1;
   await Promise.all(Array.from({ length: workerCount }, (_, index) => worker(index)));
   const completed = generated.filter((item): item is NonNullable<typeof item> => Boolean(item));
   if (fatalError) {
     const detail = fatalError instanceof Error ? fatalError.message : String(fatalError);
+    logGenerationRunMetrics({ feature: 'ielts-question-sets', mode: lightweight ? 'lightweight' : 'default', wallTimeMs: Date.now() - generationStartedAt, requests: requestCount });
     throw new LlmQuestionGenerationError(
       'Generation stopped after ' + (alreadySaved + completed.length) + ' of 5 sets. ' +
       (completed.length ? completed.length + ' valid set(s) have already been saved and are available in your library. ' : '') +
@@ -817,6 +854,7 @@ export async function generateIeltsQuestionSets(
     );
   }
   if (completed.length < target) {
+    logGenerationRunMetrics({ feature: 'ielts-question-sets', mode: lightweight ? 'lightweight' : 'default', wallTimeMs: Date.now() - generationStartedAt, requests: requestCount });
     throw new LlmQuestionGenerationError(
       'The AI generated only ' + (alreadySaved + completed.length) + ' of 5 requested sets after ' + attempts + ' attempts. ' +
       (completed.length ? completed.length + ' valid set(s) have already been saved and are available in your library. ' : '') +
@@ -825,5 +863,7 @@ export async function generateIeltsQuestionSets(
     );
   }
   const generatedIds = new Set(completed.map(item => item.plan.id));
-  return getCurrentIeltsQuestionGeneration()?.sets.filter(set => generatedIds.has(set.id)) ?? [];
+  const result = getCurrentIeltsQuestionGeneration()?.sets.filter(set => generatedIds.has(set.id)) ?? [];
+  logGenerationRunMetrics({ feature: 'ielts-question-sets', mode: lightweight ? 'lightweight' : 'default', wallTimeMs: Date.now() - generationStartedAt, requests: requestCount });
+  return result;
 }
