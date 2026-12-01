@@ -449,6 +449,7 @@ export async function requestLlmSessionPlan(params: {
   strictValidation?: boolean;
   deferMemoryCommit?: boolean;
   retryGuidance?: string;
+  lightweightGeneration?: boolean;
 }): Promise<IeltsTestSessionPlan> {
   const baseUrl = normalizeBaseUrl(params.slotConfig.baseUrl);
   // Only AI-generated topic/question memory is used. The retired built-in
@@ -456,7 +457,7 @@ export async function requestLlmSessionPlan(params: {
   const compactMemory = params.generationMemory ?? getCompactLlmGenerationMemory();
   const excludedTopics = compactMemory.topics;
   const generationContext = params.generationContext ?? createIeltsGenerationContext(excludedTopics, params.requestedTopic ?? '', getRecentLlmPart1Topics());
-  const lightweight = (await loadAppSettings()).lightweightGeneration;
+  const lightweight = params.lightweightGeneration === true;
   const prompt = buildGeneratorPrompt(excludedTopics, compactMemory.questions, params.requestedTopic ?? '', generationContext, compactMemory.titles ?? [], params.retryGuidance ?? '', lightweight);
   const wireFormat = resolveWireFormat({ ...params.slotConfig, baseUrl });
 
@@ -577,6 +578,7 @@ export async function generateIeltsPlanWithTierFallback(options?: {
   strictValidation?: boolean;
   deferMemoryCommit?: boolean;
   retryGuidance?: string;
+  lightweightGeneration?: boolean;
 }): Promise<LlmQuestionPlanResult> {
   let fallbackReason: string | undefined;
   let configuredProviderName: string | undefined;
@@ -628,7 +630,8 @@ export async function generateIeltsPlanWithTierFallback(options?: {
           generationMemory,
           strictValidation: options?.strictValidation,
           deferMemoryCommit: true,
-          retryGuidance: options?.retryGuidance
+          retryGuidance: options?.retryGuidance,
+          lightweightGeneration: options?.lightweightGeneration
         })
       );
       const plan = attempt.result;
@@ -734,7 +737,8 @@ export async function generateIeltsQuestionSets(
           const result = await generateIeltsPlanWithTierFallback({
             transport: options?.transport, requestedTopic: options?.requestedTopic,
             allowBuiltinFallback: false, generationContext: context, generationMemory: memory,
-            strictValidation: true, deferMemoryCommit: true, retryGuidance
+            strictValidation: true, deferMemoryCommit: true, retryGuidance,
+            lightweightGeneration: lightweight
           });
           if (result.source !== 'online_ai' || !result.plan.id.includes('llm')) {
             throw new LlmQuestionGenerationError('IELTS question library accepts AI-generated sets only.', result.providerName, result.modelName);

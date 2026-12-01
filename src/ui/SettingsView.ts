@@ -872,7 +872,7 @@ export async function renderSettingsView(
           <span class="settings-toggle-label">Use lightweight generation</span>
           <input type="checkbox" id="lightweight-generation-enabled" ${appSettings.lightweightGeneration ? 'checked' : ''} />
         </label>
-        <p class="card-subtitle">Uses a faster, separate generation path for Shadowing sentences and IELTS question sets. It requests only the needed output, limits response length and generates up to three IELTS sets in parallel. Some history-based variety checks are skipped, so results may be more repetitive. The normal generation process is unchanged when this option is off.</p>
+        <p class="card-subtitle">Uses a faster, separate generation path for Shadowing sentence sets and IELTS question-library sets. It requests only the needed output, limits response length and generates up to three IELTS sets in parallel. Some history-based variety checks are skipped, so results may be more repetitive. IELTS session questions and the normal generation process remain unchanged.</p>
         <div id="lightweight-generation-status" class="appearance-status" role="status" aria-live="polite">This preference is saved on this device.</div>
       </div>
     </section>

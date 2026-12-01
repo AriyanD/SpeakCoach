@@ -25,6 +25,19 @@ describe('IELTS Shadowing answer generation', () => {
     expect(prompt).toContain('chunk');
   });
 
+  it('requests exactly 20 candidates without spare rows in lightweight mode', () => {
+    const prompt = buildIeltsShadowingPrompt(buildIeltsShadowingSlots('public transport'), false, true);
+    expect(prompt).toContain('exactly 20 assigned natural IELTS Speaking sentences');
+    expect(prompt).not.toContain('SPARES:');
+    expect(prompt).not.toContain('plus two spare');
+  });
+
+  it('keeps the normal prompt spare-candidate strategy unchanged', () => {
+    const prompt = buildIeltsShadowingPrompt(buildIeltsShadowingSlots('public transport'));
+    expect(prompt).toContain('20 assigned plus two spare');
+    expect(prompt).toContain('SPARES:');
+  });
+
   it('uses a spare candidate before requesting repair when the first is a cliché', () => {
     const slot = buildIeltsShadowingSlots()[0];
     const candidates: IeltsShadowingCandidate[] = [
