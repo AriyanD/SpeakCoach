@@ -60,8 +60,8 @@ describe('stylesheet integrity', () => {
       .replace(/\/\*[\s\S]*?\*\//g, '');
     expect(glassCss).toContain(':not(.api-health-lamp)');
     expect(glassCss).toMatch(/\.sc-ui \.api-health-lamp > span\s*\{/);
-    expect(glassCss).toMatch(/\.bottom-nav\s*\{[^}]*width:\s*max-content/i);
     expect(glassCss).toMatch(/\.bottom-nav \.nav-btn\s*\{[^}]*border-bottom:\s*0/i);
+    expect(glassCss).toMatch(/\.bottom-nav\s*\{[^}]*--nav-content-inset:\s*18px/i);
     expect(glassCss).toMatch(/html\[data-theme="light"\].*?svg\s*\{/s);
   });
 
@@ -76,7 +76,9 @@ describe('stylesheet integrity', () => {
     expect(glassCss).toMatch(/@media\s*\(min-width:\s*520px\)\s*\{\s*\.bottom-nav\s*\{\s*--nav-content-inset:\s*22px/i);
     expect(glassCss).toMatch(/@media\s*\(max-width:\s*390px\)\s*\{\s*\.bottom-nav\s*\{\s*--nav-content-inset:\s*13px/i);
     expect(glassCss).toMatch(/@media\s*\(max-width:\s*360px\)\s*\{\s*\.bottom-nav\s*\{\s*--nav-content-inset:\s*12px/i);
-    expect(glassCss).toMatch(/\.bottom-nav \.nav-btn\s*\{[^}]*flex:\s*1 1 0/i);
+    const expandedNavButton = [...glassCss.matchAll(/\.bottom-nav \.nav-btn\s*\{[^}]*\}/g)]
+      .find(match => /flex:\s*1 1 0/i.test(match[0]));
+    expect(expandedNavButton?.[0]).toMatch(/min-width:\s*0/i);
     expect(glassCss).toMatch(/\.bottom-nav \.nav-btn svg\s*\{[^}]*width:\s*25px/i);
     expect(glassCss).toContain('transform: translateY(-2px)');
   });
