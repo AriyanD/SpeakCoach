@@ -487,6 +487,9 @@ export async function requestLlmSessionPlan(params: {
     }, result => {
       const body: any = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
       return generationWasTruncated(body?.candidates?.[0]?.finishReason);
+    }, result => {
+      const body: any = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
+      return body?.candidates?.[0]?.finishReason;
     });
     const requestMs = Date.now() - requestStartedAt;
     const processingStartedAt = Date.now();
@@ -532,6 +535,9 @@ export async function requestLlmSessionPlan(params: {
     }, result => {
       const body: any = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
       return generationWasTruncated(body?.choices?.[0]?.finish_reason);
+    }, result => {
+      const body: any = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
+      return body?.choices?.[0]?.finish_reason;
     });
     const requestMs = Date.now() - requestStartedAt;
     const processingStartedAt = Date.now();

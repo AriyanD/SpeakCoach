@@ -185,8 +185,9 @@ export function generationWasTruncated(finishReason: unknown): boolean {
     /^(?:MAX_TOKENS|length)$/i.test(finishReason.trim());
 }
 
-export function generationTruncationError(): Error {
-  return new Error('The AI provider stopped before completing its JSON response because the output limit was reached. Please try again. Your saved question sets and sentence history have not been replaced.');
+export function generationTruncationError(finishReason?: string): Error {
+  const detail = finishReason ? ` Finish reason: ${finishReason}.` : '';
+  return new Error('The AI provider stopped before completing its JSON response because the output limit was reached. Please try again. Your saved question sets and sentence history have not been replaced.' + detail);
 }
 
 export function getLightweightTruncationRetryFields(wireFormat: GenerationWireFormat): Record<string, unknown> {
@@ -204,12 +205,13 @@ export async function withLightweightTruncationRetry<T>(
     model: string;
   },
   send: (extraFields: Record<string, unknown>) => Promise<T>,
-  isTruncated: (result: T) => boolean
+  isTruncated: (result: T) => boolean,
+  getFinishReason?: (result: T) => string | undefined
 ): Promise<T> {
   const first = await withLightweightReasoningFallback(options, send);
   if (!options.enabled || !isTruncated(first)) return first;
   const retry = await send(getLightweightTruncationRetryFields(options.wireFormat));
-  if (isTruncated(retry)) throw generationTruncationError();
+  if (isTruncated(retry)) throw generationTruncationError(getFinishReason?.(retry));
   return retry;
 }
 

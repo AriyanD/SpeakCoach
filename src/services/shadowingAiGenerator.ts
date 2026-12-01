@@ -155,6 +155,9 @@ async function requestSentences(params: {
       }, result => {
         const body = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
         return generationWasTruncated(body?.candidates?.[0]?.finishReason);
+      }, result => {
+        const body = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
+        return body?.candidates?.[0]?.finishReason;
       });
     } else {
       const prepared = buildCustomEndpointRequest({ baseUrl, defaultPath: '/chat/completions', apiKey, slotConfig: attemptConfig, defaultHeaders: { 'Content-Type': 'application/json' } });
@@ -174,6 +177,9 @@ async function requestSentences(params: {
       }, result => {
         const body = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
         return generationWasTruncated(body?.choices?.[0]?.finish_reason);
+      }, result => {
+        const body = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
+        return body?.choices?.[0]?.finish_reason;
       });
     }
 
