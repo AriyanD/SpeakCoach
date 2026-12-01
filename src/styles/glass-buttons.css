@@ -308,17 +308,7 @@ html[data-theme="light"] :where(button, [role="button"]):not(.api-health-lamp):n
   transform: translateY(-2px);
 }
 
-/* Keep tab-button edges aligned with .view-container at each content breakpoint.
-   The extra 1px is the navigation tray's border. */
-@media (max-width: 519px) {
-  .bottom-nav { padding-inline: 17px !important; }
-}
-@media (max-width: 390px) {
-  .bottom-nav { padding-inline: 12px !important; }
-}
-@media (max-width: 360px) {
-  .bottom-nav { padding-inline: 11px !important; }
-}
+
 
 
 /* Exact state matching for the two Shadowing translation toggles.
