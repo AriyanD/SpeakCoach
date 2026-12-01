@@ -176,7 +176,7 @@ async function requestSentences(params: {
     const finishReason = wireFormat === 'gemini'
       ? body?.candidates?.[0]?.finishReason
       : body?.choices?.[0]?.finish_reason;
-    if (generationWasTruncated(finishReason)) throw generationTruncationError();
+    if (params.lightweight === true && generationWasTruncated(finishReason)) throw generationTruncationError();
 
     let raw = '';
     if (wireFormat === 'gemini') {
@@ -470,9 +470,9 @@ async function generateAiShadowingSentences(
       consume(first.items, deck.slots.map((_, index) => index), deck.slots.map((_, index) => index + 1), first.providerName, first.modelName);
     }
 
-    // One repair request is retained for providers that under-deliver a large
-    // JSON array. It uses the other verified account where possible. The total
-    // generation-request budget is always two, including provider fallback.
+    // DEFAULT retains its original two-call budget (initial + optional repair,
+    // including provider fallback). Lightweight uses two parallel initial chunks
+    // and at most one repair request.
     if (collected.length < count && (lightweight ? !repairUsed : calls < 2)) {
       const missing = count - collected.length;
       const unused = deck.slots.map((slot, index) => ({ slot, index }))

@@ -484,7 +484,7 @@ export async function requestLlmSessionPlan(params: {
     const processingStartedAt = Date.now();
     const body: any = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
     const finishReason = body?.candidates?.[0]?.finishReason;
-    if (generationWasTruncated(finishReason)) throw generationTruncationError();
+    if (lightweight && generationWasTruncated(finishReason)) throw generationTruncationError();
     const parts = body?.candidates?.[0]?.content?.parts;
     const textPart = Array.isArray(parts) ? parts.find((part: any) => typeof part?.text === 'string') : null;
     rawResponseText = textPart?.text ?? parts?.[0]?.text ?? '';
