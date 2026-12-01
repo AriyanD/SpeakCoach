@@ -1,4 +1,5 @@
 import type { ShadowingDifficulty, ShadowingSentence } from '../data/shadowingBank';
+import { isSlotConnected, renderApiSetupPanel, slotStatusDetail, type ApiSetupNotice } from './shared/apiSetupNotices';
 import { getTranslationLanguageLabel, renderTranslationLanguageOptions } from './shadowing/translationOptions';
 import { escapeHtml } from './shared/html';
 import { bindApiHealthLamps, renderApiHealthLamp } from './shared/apiHealthLamp';
@@ -54,6 +55,7 @@ interface ShadowingState {
   lastRecording: RecordedUtterance | null;
   lastReport: ShadowingScoreReport | null;
   statusMessage: string;
+  recognizerOutputNotice: string | null;
   navigationNotice: string | null;
   activeModelPlayback: 'normal' | 'slow' | null;
   audioActivity: 'idle' | 'playingModel(normal)' | 'playingModel(slow)' | 'playingWord' | 'playingMine(normal)' | 'playingMine(slow)' | 'recording' | 'stopping/scoring';
@@ -100,6 +102,7 @@ const state: ShadowingState = {
   lastRecording: null,
   lastReport: null,
   statusMessage: 'Play the model audio, then record your repetition.',
+  recognizerOutputNotice: null,
   navigationNotice: null,
   activeModelPlayback: null,
   audioActivity: 'idle',
@@ -219,6 +222,7 @@ function setShadowingCaptureControlsDisabled(container: HTMLElement, disabled: b
 function clearAttemptState(): void {
   clearShadowingRecordingTimer();
   state.navigationNotice = null;
+  state.recognizerOutputNotice = null;
   state.recognizedTranscript = '';
   state.recognizedConfidence = 0;
   state.recognizedAlternatives = [];
@@ -542,7 +546,6 @@ export function renderShadowingView(
   const isPlaybackActive = isAudioPlaybackActive();
   const isWordPlayback = state.audioActivity === 'playingWord';
   const scoringTier = summary.slots.pronunciation_scoring;
-  const ttsTier = summary.slots.voice_tts;
   const hasLanguageSentenceSet = activeHistory.sets.length > 0;
 
   const drillMode = Boolean(state.customDrillText);
@@ -563,13 +566,64 @@ export function renderShadowingView(
         ${drillMode ? `<strong>Correct words</strong><span id="sh-drill-correct-count">${drillCorrect} / ${drillWords.length}</span>` : `<strong>Score ${state.lastReport.overallScore}</strong><span>${state.lastReport.completenessScore}% complete · ${escapeHtml(state.lastReport.overallPaceLabel)} pace${state.lastReport.activeTier.tier >= 3 ? ' (approx.)' : ''}</span><span class="tier-badge ${state.lastReport.activeTier.label === 'Online AI' ? 'online' : 'offline'}"><span class="tier-dot"></span>${escapeHtml(state.lastReport.activeTier.label)}</span>`}
       </div>
       <div class="sh-result-strip-words">${state.lastReport.words.map((word, wordIndex) => { const replayWord = (word.referenceWord || word.spokenWord || '').trim(); const mark = word.status === 'match' ? '✓' : word.status === 'mispronounced' ? '!' : word.status === 'missing' ? '−' : '+'; const activeWord = state.wordPlayback?.index === wordIndex; return `<button type="button" class="sh-result-chip ${word.status} ${activeWord ? 'sh-word-pending' : ''}" data-word-index="${wordIndex}" data-word-replay="${escapeHtml(replayWord)}" ${activeWord && state.wordPlayback?.phase === 'loading' ? 'aria-busy="true"' : ''} aria-label="Play pronunciation of ${escapeHtml(replayWord)}" ${replayWord && !isCaptureBusy && (!isPlaybackActive || (isWordPlayback && activeWord)) ? '' : 'disabled'}>${drillMode ? mark + ' ' : ''}${escapeHtml(replayWord)}${activeWord && state.wordPlayback?.phase === 'loading' ? '<span class="sh-word-spinner" aria-hidden="true"></span>' : ''}</button>`; }).join('')}</div>
-      ${weakActionHtml}
       <p class="sh-result-replay-help">${drillMode ? 'Each chip shows the latest result for that target word.' : 'Tap a word to hear it. For more details and practice with difficult words, see Detailed Report below.'}</p>
-      <div class="sh-report-playback-actions">${renderReplayButtons(Boolean(state.lastRecording?.wavBase64), isCaptureBusy, isPlaybackActive)}</div>
+      ${state.recognizerOutputNotice ? `<p class="sh-recognizer-output-notice">${escapeHtml(state.recognizerOutputNotice)}</p>` : ''}
+      <div class="sh-result-actions">
+        ${weakActionHtml}
+        <div class="sh-report-playback-actions">${renderReplayButtons(Boolean(state.lastRecording?.wavBase64), isCaptureBusy, isPlaybackActive)}</div>
+      </div>
     </div>` : '';
   const focusedControlId = container.contains(document.activeElement) ? (document.activeElement as HTMLElement | null)?.id : undefined;
   const focusedSelectionStart = document.activeElement instanceof HTMLTextAreaElement || document.activeElement instanceof HTMLInputElement ? document.activeElement.selectionStart : null;
   const focusedSelectionEnd = document.activeElement instanceof HTMLTextAreaElement || document.activeElement instanceof HTMLInputElement ? document.activeElement.selectionEnd : null;
+  const shadowingSetupNotices: ApiSetupNotice[] = [];
+  if (!isSlotConnected(summary, 'llm_generator')) {
+    shadowingSetupNotices.push({
+      id: 'generator',
+      title: 'Sentence generation',
+      body: [
+        'New sentence sets need an AI text API. Connect and test one in Settings → Question & Sentence Generator.',
+        slotStatusDetail(summary, 'llm_generator')
+      ].filter(Boolean).join(' ')
+    });
+  }
+  if (!isSlotConnected(summary, 'voice_tts')) {
+    shadowingSetupNotices.push({
+      id: 'tts',
+      title: 'Model voice (text-to-speech)',
+      body: [
+        'Playback uses the basic offline voice. For natural model audio, connect and test a text-to-speech API in Settings → Voice. Custom OpenAI-compatible gateways must provide an /audio/speech endpoint.',
+        slotStatusDetail(summary, 'voice_tts')
+      ].filter(Boolean).join(' ')
+    });
+  }
+  if (!isSlotConnected(summary, 'pronunciation_scoring')) {
+    shadowingSetupNotices.push({
+      id: 'stt',
+      title: 'Speech recognition (speech-to-text)',
+      body: [
+        'Your repetition is checked with the offline recognizer, which is approximate. For more dependable transcription and word timing, connect and test a speech-to-text API in Settings → Shadowing speech analysis (for example Groq Whisper, if your account offers it). Text-to-speech and speech-to-text are separate services: an API that provides one does not automatically provide the other, and custom gateways must provide an /audio/transcriptions endpoint.',
+        slotStatusDetail(summary, 'pronunciation_scoring')
+      ].filter(Boolean).join(' ')
+    });
+  }
+  if (!isSlotConnected(summary, 'llm_translation')) {
+    shadowingSetupNotices.push({
+      id: 'translation',
+      title: 'Translation & grammar',
+      body: [
+        'Translation and grammar explanations need an AI text API. Connect and test one in Settings → Translation & Grammar.',
+        slotStatusDetail(summary, 'llm_translation')
+      ].filter(Boolean).join(' ')
+    });
+  }
+  if (state.forceSpeechApiNotice) {
+    shadowingSetupNotices.push({
+      id: 'speech-compat',
+      title: 'Speech API compatibility',
+      body: 'A recent audio request failed. Check the provider, the exact model name and the endpoint, and confirm the API supports that operation (speech output or transcription). API 2 may use the same provider as API 1, so it is not always an independent fallback, and a passing connection test does not prove both directions work.'
+    });
+  }
   clearShadowingScrollRails(container);
   container.innerHTML = `
     <div class="shadowing-page shadowing-main-card sc-ui sc-shadowing">
@@ -592,22 +646,7 @@ export function renderShadowingView(
         <label class="sh-language-picker-label" for="sh-translation-language-global"><svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h9M7.5 3.5V6"/><path d="M5.2 6c.5 2.9 2.2 5 5 6.3"/><path d="M10 6c-.6 3-2.4 5.3-5.6 6.7"/><path d="m12.2 20.5 3.8-9 3.8 9"/><path d="M13.6 17.5h4.8"/></svg><span>Translation language</span></label>
         <select class="form-select sh-language-select" id="sh-translation-language-global" aria-label="Translation language" ${isCaptureBusy || state.isGeneratingAi ? 'disabled' : ''}>${renderTranslationLanguageOptions(state.translationTargetLanguage)}</select>
       </div>
-      <details class="sh-guidance-panel" id="sh-guidance-panel" ${state.forceSpeechApiNotice ? 'open' : ''}>
-        <summary><span>Read before use</span><span class="sh-guidance-hint">Voice &amp; pronunciation guidance</span></summary>
-        <div class="sh-guidance-content">
-          ${ttsTier.reason ? `<section><h3>Voice playback</h3><p>Voice: <strong>${escapeHtml(ttsTier.label)}</strong> · ${escapeHtml(ttsTier.reason)} Open Settings → Voice (Text-to-Speech), select a provider, and enter its API key. Then tap “Test API 1” and wait for a successful PASS result before using AI. If you configured a secondary provider, test it separately with “Test API 2”.</p></section>` : ''}
-          <section><h3>Speech API compatibility</h3>
-            <p><strong>Important:</strong> text-to-speech (TTS: text → audio) and speech-to-text (STT: audio → text) are independent services. An API configured for one does not automatically provide the other. If your selected API or model does not offer the required audio capability, that is a limitation of the selected API—not a Shadowing bug, and SpeakCoach cannot add it.</p>
-            <p>API 2 is a backup or rotation account; it may use the same provider, model, or endpoint as API 1, so it is not necessarily an independent fallback. If playback or transcription fails, check the provider, exact model name, endpoint path, and whether the API supports that operation. A successful connection test alone may not prove both directions work.</p>
-            <p>For custom OpenAI-compatible APIs, enter the exact model name supported by your gateway. Suggested models are only a convenience. Your gateway must expose the matching <code>/audio/speech</code> or <code>/audio/transcriptions</code> endpoint.</p>
-          </section>
-          ${scoringTier.tier === 3 ? `<section><h3>Pronunciation accuracy</h3><p>Offline feedback uses the device or browser speech recognizer and approximate word/timing checks. It is useful for practising repetition, fluency and matching the target sentence, but it is not a precise pronunciation score. For more dependable transcription and word-level timing, connect and test an online speech-to-text provider in Slot 2 (for example, Groq Whisper when available for your account). This improves the information available to the practice feedback, but true phoneme-level pronunciation assessment requires a dedicated pronunciation-assessment service.</p></section>` : ''}
-          <div class="btn-row sh-guidance-actions">
-            <button type="button" class="btn btn-primary" id="sh-api-open-settings-btn">Open API Settings</button>
-            <button type="button" class="btn btn-secondary" id="sh-guidance-move-bottom-btn">Move to bottom</button>
-          </div>
-        </div>
-      </details>
+      ${renderApiSetupPanel({ panelId: 'sh-guidance-panel', panelClass: 'sh-guidance-panel', hintClass: 'sh-guidance-hint', contentClass: 'sh-guidance-content', actionsClass: 'sh-guidance-actions', openSettingsId: 'sh-api-open-settings-btn', moveBottomId: 'sh-guidance-move-bottom-btn', notices: shadowingSetupNotices, open: state.forceSpeechApiNotice })}
       <section class="sh-sentence-set-details" aria-labelledby="sh-sentence-set-title">
         <div class="sh-sentence-set-heading section-heading"><h2 id="sh-sentence-set-title">Sentence set</h2>${renderApiHealthLamp('Question & Sentence Generator', [{ name: 'Question & Sentence Generator', connected: summary.slots.llm_generator.label === 'Online AI' }])}<span class="sh-sentence-set-summary">${state.difficulty[0].toUpperCase()+state.difficulty.slice(1)} · Set ${activeSet ? activeHistory.sets.findIndex(set => set.id === activeSet.id)+1 : 0} of ${activeHistory.sets.length} · Change${state.isGeneratingAi ? " · Generating…" : state.aiGenerationError ? " · Error" : ""}</span></div>
       <div class="pill-tabs shadowing-difficulty-tabs" aria-label="Sentence difficulty">
@@ -626,7 +665,7 @@ export function renderShadowingView(
         </div>
         <div class="sc-set-actions">
         <div class="btn-row sh-generate-actions">
-          <button type="button" class="btn ${hasLanguageSentenceSet ? 'btn-secondary' : 'btn-primary'} ${state.navigationNotice?.includes('Generate a new set') ? 'sh-attention-pulse' : ''}" id="sh-generate-ai-btn" ${state.isGeneratingAi || isRec || isStopping ? 'disabled' : ''} aria-busy="${state.isGeneratingAi}">
+          <button type="button" class="btn ${hasLanguageSentenceSet ? 'btn-secondary' : 'btn-primary'} ${state.navigationNotice?.includes('Generate a new set') ? 'settings-test-attention' : ''}" id="sh-generate-ai-btn" ${state.isGeneratingAi || isRec || isStopping ? 'disabled' : ''} aria-busy="${state.isGeneratingAi}">
             ${state.isGeneratingAi ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span>Generating sentence set…</span>' : `${stitchIcon('sparkle')}<span>New set</span>`}
           </button>
           <button type="button" class="btn btn-secondary sh-translation-toggle ${state.autoTranslateSentenceSets ? 'is-on' : 'is-off'}" id="sh-auto-translate-toggle" aria-label="Translate new sentence sets automatically" title="Translate new sentence sets automatically" aria-pressed="${state.autoTranslateSentenceSets}" ${isRec || isStopping || state.isGeneratingAi ? 'disabled' : ''}><svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h9M7.5 3.5V6"/><path d="M5.2 6c.5 2.9 2.2 5 5 6.3"/><path d="M10 6c-.6 3-2.4 5.3-5.6 6.7"/><path d="m12.2 20.5 3.8-9 3.8 9"/><path d="M13.6 17.5h4.8"/></svg></button>
@@ -641,7 +680,7 @@ export function renderShadowingView(
         </div>
         </div>
         
-        ${state.aiGenerationError ? `<div class="status-box fail ai-generation-error" id="sh-ai-generation-error" role="alert"><p>Could not generate a new sentence set. Check your connection and Question &amp; Sentence Generator API settings, then try again.</p><details><summary>Technical details</summary><p>${escapeHtml(state.aiGenerationError)}</p></details></div>` : ''}
+        ${state.aiGenerationError ? `<div class="status-box fail ai-generation-error" id="sh-ai-generation-error" role="alert"><p>Could not generate a new sentence set. Check your connection and Question &amp; Sentence Generator API settings, then try again.</p><details><summary>Click for technical details</summary><p>${escapeHtml(state.aiGenerationError)}</p></details></div>` : ''}
       </div>
       </section>
 
@@ -698,7 +737,7 @@ export function renderShadowingView(
           ? `<div class="status-box fail" id="sh-empty-error" role="alert">${escapeHtml(
               state.emptyAttemptError
             )}</div>`
-          : `<div class="status-box info" id="sh-status-msg" role="status" aria-live="polite">${escapeHtml(state.statusMessage)}</div>`
+          : state.statusMessage ? `<div class="status-box info" id="sh-status-msg" role="status" aria-live="polite">${escapeHtml(state.statusMessage)}</div>` : ''
       }
 
       ${resultStripHtml}
@@ -1495,7 +1534,8 @@ export function renderShadowingView(
     });
     await import('./DiagnosticsView').then(({ clearDiagnosticsCache }) => clearDiagnosticsCache());
 
-    state.statusMessage = `${sttOutcome.error ? `${sttOutcome.error} ` : ''}Scored recognizer output ("${rawRecognized}") against reference.`;
+    state.recognizerOutputNotice = `${sttOutcome.error ? `${sttOutcome.error} ` : ''}Scored recognizer output ("${rawRecognized}") against reference.`;
+    state.statusMessage = '';
     shadowingIsStopping = false;
     state.audioActivity = 'idle';
     startShadowingPrefetch();

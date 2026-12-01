@@ -50,9 +50,15 @@
 }
 .sc-ui.sc-ielts .ielts-set-status.partial { color:var(--warning, #c99a4b); }
 
-html .stitch-scope .settings-test-attention { animation: settings-test-attention 1.05s ease-in-out infinite; filter:brightness(1.16); transform:translateZ(0); }
-@keyframes settings-test-attention { 0%,100% { box-shadow:0 0 0 0 transparent, 0 0 0 transparent; filter:brightness(1); } 50% { box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent), 0 0 22px 7px color-mix(in srgb, var(--accent) 48%, transparent); filter:brightness(1.28); } }
-@media (prefers-reduced-motion: reduce) { html .stitch-scope .settings-test-attention { animation:none; box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 34%, transparent), 0 0 18px 5px color-mix(in srgb, var(--accent) 35%, transparent); filter:brightness(1.18); } }
+html .stitch-scope .settings-test-attention,
+.sc-ui.sc-shadowing #sh-generate-ai-btn.settings-test-attention,
+.sc-ui.sc-ielts.sc-home .ielts-refresh-btn.settings-test-attention { animation:settings-test-attention 1.05s ease-in-out infinite; filter:brightness(1.16); transform:translateZ(0); }
+@keyframes settings-test-attention { 0%,100% { box-shadow:0 0 0 0 transparent, 0 0 0 transparent; filter:brightness(1); } 50% { box-shadow:0 0 0 4px color-mix(in srgb, var(--accent, var(--sc-accent)) 30%, transparent), 0 0 22px 7px color-mix(in srgb, var(--accent, var(--sc-accent)) 48%, transparent); filter:brightness(1.28); } }
+@media (prefers-reduced-motion: reduce) {
+  html .stitch-scope .settings-test-attention,
+  .sc-ui.sc-shadowing #sh-generate-ai-btn.settings-test-attention,
+  .sc-ui.sc-ielts.sc-home .ielts-refresh-btn.settings-test-attention { animation:none; box-shadow:0 0 0 4px color-mix(in srgb, var(--accent, var(--sc-accent)) 34%, transparent), 0 0 18px 5px color-mix(in srgb, var(--accent, var(--sc-accent)) 35%, transparent); filter:brightness(1.18); }
+}
 
 /* =====================================================================
    Shadowing
@@ -108,14 +114,6 @@ html .stitch-scope .settings-test-attention { animation: settings-test-attention
   .sc-ui.sc-ielts.sc-home .ielts-topic-field { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
 }
 
-/* 2. Gentle halo pulse draws attention to the New set action when the user reaches the end of history. */
-.sc-ui.sc-shadowing #sh-generate-ai-btn.sh-attention-pulse { animation: sh-new-set-attention 1.8s ease-in-out infinite; }
-@keyframes sh-new-set-attention {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sc-accent) 0%, transparent); }
-  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--sc-accent) 24%, transparent), 0 0 12px color-mix(in srgb, var(--sc-accent) 20%, transparent); }
-}
-@media (prefers-reduced-motion: reduce) { .sc-ui.sc-shadowing #sh-generate-ai-btn.sh-attention-pulse { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--sc-accent) 24%, transparent); } }
-
 /* 3. Every "Start" button uses the accent colour of the first one. */
 .sc-ui.sc-ielts.sc-home .ielts-set-row .ielts-set-start,
 .sc-ui.sc-ielts.sc-home .ielts-set-row:not(:first-child) .ielts-set-start {
@@ -127,3 +125,44 @@ html .stitch-scope .settings-test-attention { animation: settings-test-attention
 }
 
 @media (max-width:360px) { .sc-ui.sc-ielts.sc-home .ielts-library-actions.ielts-generation-nav { grid-column: 1; justify-self: start; } }
+
+/* Set steppers (Shadowing + IELTS): visible centre divider and pressed feedback */
+.sc-ui.sc-shadowing .sh-history-controls { width: 104px; }
+.sc-ui.sc-shadowing #sh-history-next-btn { border-left-color: color-mix(in srgb, var(--sc-accent) 50%, transparent); }
+.sc-ui.sc-ielts.sc-home .ielts-library-actions.ielts-generation-nav > button.btn#ielts-generation-next-btn { border-left-color: color-mix(in srgb, var(--sc-accent) 50%, transparent); }
+.sc-ui.sc-shadowing .sh-history-arrow,
+.sc-ui.sc-ielts.sc-home .ielts-library-actions.ielts-generation-nav > button.btn { transition: background-color .12s ease; }
+.sc-ui.sc-shadowing .sh-history-arrow:not(:disabled):active,
+.sc-ui.sc-ielts.sc-home .ielts-library-actions.ielts-generation-nav > button.btn:not(:disabled):active { background: color-mix(in srgb, var(--sc-accent) 26%, transparent); }
+@media (hover: hover) {
+  .sc-ui.sc-shadowing .sh-history-arrow:not(:disabled):hover,
+  .sc-ui.sc-ielts.sc-home .ielts-library-actions.ielts-generation-nav > button.btn:not(:disabled):hover { background: color-mix(in srgb, var(--sc-accent) 14%, transparent); }
+}
+
+/* IELTS setup notices: same action row as Shadowing */
+.sc-ui.sc-ielts.sc-home .ielts-guidance-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sc-ui.sc-ielts.sc-home .ielts-guidance-actions .btn { flex: 1 1 140px; }
+
+/* Practice language: icon starts exactly at the left edge of the select below it */
+.sc-ui.sc-shadowing .sh-language-picker-label[for="sh-language-select"] svg { transform: none; }
+
+/* Compact counter badge so the divider is clearly visible above and below it */
+.sc-ui.sc-shadowing .sh-history-position,
+.sc-ui.sc-ielts.sc-home .ielts-library-actions.ielts-generation-nav .ielts-generation-position { padding: 0 6px; line-height: 16px; }
+
+/* Shadowing stepper: both halves fill the full height and split exactly at the centre */
+.sc-ui.sc-shadowing .sh-history-arrows { align-self: stretch; height: 100%; gap: 0; column-gap: 0; }
+.sc-ui.sc-shadowing .sh-history-arrow { flex: 1 1 0; align-self: stretch; height: auto; }
+
+
+/* Persian RTL: the grammar-language toggle becomes the left end of its group.
+   Keep its outer corner radius and active-state divider on that same edge.
+   The bilingual icon itself is intentionally not mirrored. */
+html[dir="rtl"] #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle {
+  border-radius: 12px 0 0 12px;
+}
+html[dir="rtl"] #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-on {
+  border-width: 0 1px 0 0;
+  border-right-color: color-mix(in srgb, var(--sc-on-accent) 20%, transparent);
+  border-left: 0;
+}

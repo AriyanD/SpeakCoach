@@ -250,7 +250,9 @@ html .stitch-scope .backup-card .backup-section .btn-row .btn { padding:8px; fon
 html .stitch-scope .backup-security-warning { margin:0; padding:0; border:0; background:transparent; }
 html .stitch-scope .backup-security-title { margin:0 0 2px; color:var(--warning); font-size:12px; font-weight:600; }
 html .stitch-scope .backup-security-warning p { color:var(--warning); font-size:14px; line-height:1.5; }
-html .stitch-scope .test-all-box { margin-top:4px; padding:12px; display:flex; flex-direction:column; gap:8px; border:1px solid var(--border); border-radius:12px; background:var(--bg-elevated); }
+html .stitch-scope .test-all-box { margin-top:4px; padding:0; display:flex; flex-direction:column; gap:8px; border:0; border-radius:0; background:transparent; }
+html .stitch-scope #backup-status:empty { display:none; }
+html .stitch-scope .backup-intro { margin:0; font-size:14px; line-height:1.5; color:var(--text-secondary); }
 html .stitch-scope .test-all-box .btn { width:100%; font-size:14px; font-weight:600; }
 html .stitch-scope .test-all-box .card-subtitle { font-size:12px; }
 html .stitch-scope .test-all-progress { list-style:none; margin:0; padding:8px 0 0; display:flex; flex-direction:column; gap:4px; border-top:1px solid var(--border); font-size:12px; }
@@ -352,3 +354,34 @@ html .stitch-scope .diag-log-row { padding:6px 0; font-family:var(--stitch-mono)
 html .stitch-scope .diag-log-title, html .stitch-scope .diag-log-detail, html .stitch-scope .diag-log-error, html .stitch-scope .diag-error-mono { font-family:var(--stitch-mono); }
 html .stitch-scope .diag-log-badge { padding:2px 8px; font-size:11px; }
 html .stitch-scope #diag-clear-ielts-logs-btn, html .stitch-scope #diag-clear-shadowing-attempt-btn { width:auto; }
+
+
+/* Lightweight generation: use an explicit two-column row so RTL page direction
+   cannot move the English label or the switch to the wrong side. */
+html .stitch-scope .lightweight-generation-toggle-row {
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) 44px;
+  align-items:center;
+  gap:12px;
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  direction:ltr;
+  text-align:left;
+}
+html .stitch-scope .lightweight-generation-toggle-row .settings-toggle-label {
+  grid-column:1;
+  grid-row:1;
+  display:block;
+  min-width:0;
+  text-align:left;
+  justify-self:stretch;
+}
+html .stitch-scope .lightweight-generation-toggle-row input[type="checkbox"] {
+  grid-column:2;
+  grid-row:1;
+  justify-self:end;
+  width:44px;
+  min-width:44px;
+  margin:0;
+}

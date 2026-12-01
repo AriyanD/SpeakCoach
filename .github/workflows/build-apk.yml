@@ -9,6 +9,7 @@ on:
       - chore/architecture-performance-maintenance
       - fix/generation-variety-review
       - fix/settings-stitch-width
+      - NEW-2
       - setting+questiongeneration
       - jadid
       - jadid-backup-5

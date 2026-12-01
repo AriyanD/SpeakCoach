@@ -9,6 +9,7 @@ import { ieltsSessionEngine } from './services/ieltsSessionEngine';
 import { stopAllTts } from './services/ttsService';
 import { audioRecorder } from './services/audioRecorder';
 import { initializeTheme } from './services/themeManager';
+import { installGlassButtonFeedback } from './ui/glassButtons';
 import { initializeAppLanguage, observeAppLanguage } from './services/appLanguage';
 import { runFirstLaunchOnboarding } from './ui/OnboardingView';
 import { confirmInApp } from './ui/confirmDialog';
@@ -557,6 +558,7 @@ export async function bootstrapApp(
 }
 
 if (typeof document !== 'undefined') {
+  installGlassButtonFeedback(document);
   const rootEl = document.getElementById('app');
   if (rootEl) {
     void bootstrapApp(rootEl);

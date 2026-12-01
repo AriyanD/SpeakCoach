@@ -1,5 +1,6 @@
 import { getPreset, normalizeBaseUrl } from '../config/providers';
 import { loadAllSlotsConfig } from '../storage/localStore';
+import { loadAppSettings } from '../storage/appSettings';
 import { getProviderVerificationInstructions, resolveSlotTier } from './tierManager';
 import { getSlotAccountReadiness, runWithSlotApiFallback } from './apiFallback';
 import { nativeHttpRequest } from './httpClient';
@@ -8,19 +9,29 @@ import { cleanJsonPayload } from './ieltsLlmEvaluator';
 import type { ShadowingDifficulty, ShadowingSentence } from '../data/shadowingBank';
 import { countShadowingLanguageUnits, getShadowingLanguage, type ShadowingLanguageCode } from '../data/shadowingLanguages';
 import { SHADOWING_LANGUAGE_PROFILES } from '../data/shadowingLanguageProfiles';
-import { buildShadowingPrompt } from './shadowingPromptBuilder';
+import { buildShadowingPrompt, getLightweightOpeningConstraint, isLightweightOpeningAllowed } from './shadowingPromptBuilder';
 import { loadShadowingLanguageHistories } from './shadowingLanguageHistory';
 import {
   buildVarietySlots, getVarietyMemory, rememberVarietySentences,
   seedVarietyMemory, validateVarietyBatch, openingKey, SHADOWING_LENGTH_BANDS
 } from './generationVariety';
-import { buildIeltsShadowingSlots, buildIeltsShadowingPrompt, validateIeltsShadowingCandidates, type IeltsShadowingCandidate } from './ieltsShadowingQuality';
+import { buildIeltsShadowingSlots, buildIeltsShadowingPrompt, splitIeltsShadowingSlotsForLightweight, validateIeltsShadowingCandidates, type IeltsShadowingCandidate } from './ieltsShadowingQuality';
+import { buildGeminiJsonRequestBody, buildOpenAiJsonRequestBody, generationWasTruncated, logGenerationRequestMetrics, logGenerationRunMetrics, withLightweightTruncationRetry } from './lightweightGeneration';
 
 export interface GeneratedShadowingSentence extends ShadowingSentence {
   providerName: string;
   modelName: string;
 }
 const MAX_BATCH = 20;
+export function splitShadowingSlotIndexes(slotCount: number, chunkSize = 10): number[][] {
+  const total = Number.isFinite(slotCount) ? Math.max(0, Math.floor(slotCount)) : 0;
+  const size = Number.isFinite(chunkSize) ? Math.max(1, Math.floor(chunkSize)) : 10;
+  const chunks: number[][] = [];
+  for (let start = 0; start < total; start += size) {
+    chunks.push(Array.from({ length: Math.min(size, total - start) }, (_, offset) => start + offset));
+  }
+  return chunks;
+}
 export function clampShadowingSentenceBatchCount(count: number): number {
   const safeCount = Number.isFinite(count) ? Math.floor(count) : 20;
   return Math.max(2, Math.min(MAX_BATCH, safeCount));
@@ -116,103 +127,195 @@ function parseResponseItems(raw: string, expectedCount: number): unknown[] {
 async function requestSentences(params: {
   prompt: string; difficulty: ShadowingDifficulty; languageCode: ShadowingLanguageCode;
   expectedCount: number; account: 'primary' | 'secondary'; transport?: (opts: any) => Promise<any>;
-}): Promise<{ items: unknown[]; providerName: string; modelName: string; account: 'primary' | 'secondary' }> {
+  lightweight?: boolean; onRequest?: () => void;
+}): Promise<{ items: unknown[]; providerName: string; modelName: string; account: 'primary' | 'secondary'; finishReason: string }> {
   const configs = await loadAllSlotsConfig();
   const config = configs.llm_generator;
   const attempt = await runWithSlotApiFallback('llm_generator', config, async (attemptConfig, apiKey) => {
     const preset = getPreset('llm_generator', attemptConfig.providerId);
     const baseUrl = normalizeBaseUrl(attemptConfig.baseUrl);
     const wireFormat = resolveWireFormat({ ...attemptConfig, baseUrl });
+    const model = (attemptConfig.modelOrVoice || preset.defaultModelOrVoice).trim();
     const temperature = Number((0.7 + Math.random() * 0.3).toFixed(2));
-    let raw = '';
+    const requestStartedAt = Date.now();
+    let response: any;
+
     if (wireFormat === 'gemini') {
-      const model = (attemptConfig.modelOrVoice || preset.defaultModelOrVoice).trim();
       const modelPath = model.startsWith('models/') ? model : `models/${model}`;
       const prepared = buildGeminiEndpointRequest({ baseUrl, defaultPath: `/${modelPath}:generateContent`, apiKey, slotConfig: attemptConfig });
-      const response = await nativeHttpRequest<any>({
-        url: prepared.url, method: 'POST', headers: prepared.headers,
-        data: { contents: [{ role: 'user', parts: [{ text: params.prompt }] }], generationConfig: { temperature, responseMimeType: 'application/json' } },
-        timeoutMs: 60000, maxRetries: 0
-      }, params.transport);
-      const body = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
+      response = await withLightweightTruncationRetry({
+        enabled: params.lightweight === true, wireFormat, providerId: attemptConfig.providerId, baseUrl, model
+      }, extraFields => {
+        params.onRequest?.();
+        return nativeHttpRequest<any>({
+          url: prepared.url, method: 'POST', headers: prepared.headers,
+          data: buildGeminiJsonRequestBody({ prompt: params.prompt, temperature, extraFields }),
+          timeoutMs: 60000, maxRetries: 0
+        }, params.transport);
+      }, result => {
+        const body = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
+        return generationWasTruncated(body?.candidates?.[0]?.finishReason);
+      }, result => {
+        const body = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
+        return body?.candidates?.[0]?.finishReason;
+      });
+    } else {
+      const prepared = buildCustomEndpointRequest({ baseUrl, defaultPath: '/chat/completions', apiKey, slotConfig: attemptConfig, defaultHeaders: { 'Content-Type': 'application/json' } });
+      response = await withLightweightTruncationRetry({
+        enabled: params.lightweight === true, wireFormat, providerId: attemptConfig.providerId, baseUrl, model
+      }, extraFields => {
+        params.onRequest?.();
+        return nativeHttpRequest<any>({
+          url: prepared.url, method: 'POST', headers: prepared.headers,
+          data: buildOpenAiJsonRequestBody({
+            model,
+            systemPrompt: `Generate idiomatic ${getShadowingLanguage(params.languageCode).promptName} practice material. Return valid JSON only.`,
+            prompt: params.prompt, temperature, extraFields
+          }),
+          timeoutMs: 60000, maxRetries: 0
+        }, params.transport);
+      }, result => {
+        const body = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
+        return generationWasTruncated(body?.choices?.[0]?.finish_reason);
+      }, result => {
+        const body = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
+        return body?.choices?.[0]?.finish_reason;
+      });
+    }
+
+    const requestMs = Date.now() - requestStartedAt;
+    const processingStartedAt = Date.now();
+    const body = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
+    const finishReason = wireFormat === 'gemini'
+      ? body?.candidates?.[0]?.finishReason
+      : body?.choices?.[0]?.finish_reason;
+    let raw = '';
+    if (wireFormat === 'gemini') {
       const parts = body?.candidates?.[0]?.content?.parts;
       raw = Array.isArray(parts) ? parts.map((part: any) => typeof part?.text === 'string' ? part.text : '').filter(Boolean).join('\n') : '';
     } else {
-      const model = (attemptConfig.modelOrVoice || preset.defaultModelOrVoice).trim();
-      const prepared = buildCustomEndpointRequest({ baseUrl, defaultPath: '/chat/completions', apiKey, slotConfig: attemptConfig, defaultHeaders: { 'Content-Type': 'application/json' } });
-      const response = await nativeHttpRequest<any>({
-        url: prepared.url, method: 'POST', headers: prepared.headers,
-        data: {
-          model, messages: [
-            { role: 'system', content: `Generate idiomatic ${getShadowingLanguage(params.languageCode).promptName} practice material. Return valid JSON only.` },
-            { role: 'user', content: params.prompt }
-          ],
-          temperature, response_format: { type: 'json_object' }
-        },
-        timeoutMs: 60000, maxRetries: 0
-      }, params.transport);
-      const body = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
       const content = body?.choices?.[0]?.message?.content ?? body?.output_text ?? body?.text ?? '';
       raw = typeof content === 'string' ? content : Array.isArray(content) ? content.map((part: any) => part?.text ?? '').filter(Boolean).join('\n') : '';
     }
-    return { items: parseResponseItems(raw, params.expectedCount), providerName: preset.name, modelName: attemptConfig.modelOrVoice };
+    const usage = wireFormat === 'gemini' ? body?.usageMetadata : body?.usage;
+    logGenerationRequestMetrics({
+      providerId: attemptConfig.providerId, model,
+      promptChars: params.prompt.length, requestMs,
+      processingMs: Date.now() - processingStartedAt,
+      finishReason: typeof finishReason === 'string' ? finishReason : 'unknown',
+      promptTokens: usage?.promptTokenCount ?? usage?.prompt_tokens,
+      completionTokens: usage?.candidatesTokenCount ?? usage?.completion_tokens,
+      reasoningTokens: usage?.thoughtsTokenCount ?? usage?.completion_tokens_details?.reasoning_tokens
+    });
+    const items = parseResponseItems(raw, params.expectedCount);
+    return { items, providerName: preset.name, modelName: attemptConfig.modelOrVoice, finishReason: typeof finishReason === 'string' ? finishReason : 'unknown' };
   }, { preferredAccount: params.account });
   return { ...attempt.result, account: attempt.account };
 }
 
 async function generateIeltsEnglishShadowingSet(
-  requestedTopic: string, transport?: (opts: any) => Promise<any>
+  requestedTopic: string, transport?: (opts: any) => Promise<any>, lightweight = false
 ): Promise<GeneratedShadowingSentence[]> {
+  const generationStartedAt = Date.now();
+  let actualRequests = 0;
+  const trackRequest = () => { actualRequests++; };
   const languageCode: ShadowingLanguageCode = 'en';
-  await seedFromExistingHistory(languageCode, 'ielts');
-  const history = await getVarietyMemory(languageCode, 'ielts');
+  let history: Awaited<ReturnType<typeof getVarietyMemory>> = [];
+  if (!lightweight) {
+    await seedFromExistingHistory(languageCode, 'ielts');
+    history = await getVarietyMemory(languageCode, 'ielts');
+  }
   const slots = buildIeltsShadowingSlots(requestedTopic);
   const primaryReady = await getSlotAccountReadiness('llm_generator', 'primary');
   const secondaryReady = await getSlotAccountReadiness('llm_generator', 'secondary');
   const firstAccount = primaryReady.usable ? 'primary' : secondaryReady.usable ? 'secondary' : 'primary';
-  let first: Awaited<ReturnType<typeof requestSentences>>;
+  let first: Awaited<ReturnType<typeof requestSentences>> | undefined;
   let calls = 0;
   let candidates: IeltsShadowingCandidate[] = [];
-  let lastError = '';
-  try {
-    calls++;
-    try {
-      first = await requestSentences({
-        prompt: buildIeltsShadowingPrompt(slots), difficulty: 'ielts', languageCode,
-        expectedCount: 22, account: firstAccount, transport
-      });
-    } catch (error) {
-      lastError = error instanceof Error ? error.message : String(error);
-      const fallback = firstAccount === 'primary'
-        ? (secondaryReady.usable ? 'secondary' : 'primary')
-        : (primaryReady.usable ? 'primary' : 'secondary');
-      calls++;
-      first = await requestSentences({
-        prompt: buildIeltsShadowingPrompt(slots), difficulty: 'ielts', languageCode,
-        expectedCount: 22, account: fallback, transport
+  const provenanceBySlot = new Map<string, { providerName: string; modelName: string }>();
+  const recordCandidateProvenance = (
+    items: unknown[], result: { providerName: string; modelName: string }
+  ) => {
+    for (const item of items) {
+      if (!item || typeof item !== 'object') continue;
+      const candidate = item as Partial<IeltsShadowingCandidate>;
+      if (!Number.isInteger(candidate.q) || !['A', 'R', 'E', 'W'].includes(String(candidate.fn))) continue;
+      const slot = slots.find(entry => entry.q === candidate.q && entry.fn === candidate.fn);
+      if (slot) provenanceBySlot.set(`${slot.seedId}:${slot.fn}`, {
+        providerName: result.providerName, modelName: result.modelName
       });
     }
-    candidates = first.items.filter((item): item is IeltsShadowingCandidate =>
-      !!item && typeof item === 'object' &&
-      Number.isInteger((item as IeltsShadowingCandidate).q) &&
-      ['A','R','E','W'].includes(String((item as IeltsShadowingCandidate).fn))
-    );
-    let validation = validateIeltsShadowingCandidates(candidates, slots, history);
-    if (validation.missing.length && calls < 2) {
-      const repairAccount = first.account === 'primary' && secondaryReady.usable
-        ? 'secondary'
-        : first.account === 'secondary' && primaryReady.usable ? 'primary' : first.account;
+  };
+  let lastError = '';
+  let repairUsed = false;
+  try {
+    if (lightweight) {
+      const chunks = splitIeltsShadowingSlotsForLightweight(slots);
+      calls += chunks.length;
+      const settled = await Promise.allSettled(chunks.map(chunk => requestSentences({
+        prompt: buildIeltsShadowingPrompt(chunk, false, true),
+        difficulty: 'ielts', languageCode, expectedCount: chunk.length,
+        account: firstAccount, transport, lightweight: true, onRequest: trackRequest
+      })));
+      const successful = settled.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
+      for (const result of settled) {
+        if (result.status === 'rejected') {
+          lastError = result.reason instanceof Error ? result.reason.message : String(result.reason);
+        }
+      }
+      if (!successful.length) throw new Error(lastError || 'Both IELTS Shadowing generation chunks failed.');
+      first = successful[0];
+      for (const result of successful) recordCandidateProvenance(result.items, result);
+      candidates = successful.flatMap(result => result.items.filter((item): item is IeltsShadowingCandidate =>
+        !!item && typeof item === 'object' &&
+        Number.isInteger((item as IeltsShadowingCandidate).q) &&
+        ['A','R','E','W'].includes(String((item as IeltsShadowingCandidate).fn))
+      ));
+    } else {
       calls++;
+      try {
+        first = await requestSentences({
+          prompt: buildIeltsShadowingPrompt(slots, false, false), difficulty: 'ielts', languageCode,
+          expectedCount: 22, account: firstAccount, transport, lightweight: false, onRequest: trackRequest
+        });
+      } catch (error) {
+        lastError = error instanceof Error ? error.message : String(error);
+        const fallback = firstAccount === 'primary'
+          ? (secondaryReady.usable ? 'secondary' : 'primary')
+          : (primaryReady.usable ? 'primary' : 'secondary');
+        calls++;
+        first = await requestSentences({
+          prompt: buildIeltsShadowingPrompt(slots, false, false), difficulty: 'ielts', languageCode,
+          expectedCount: 22, account: fallback, transport, lightweight: false, onRequest: trackRequest
+        });
+      }
+      candidates = first.items.filter((item): item is IeltsShadowingCandidate =>
+        !!item && typeof item === 'object' &&
+        Number.isInteger((item as IeltsShadowingCandidate).q) &&
+        ['A','R','E','W'].includes(String((item as IeltsShadowingCandidate).fn))
+      );
+      recordCandidateProvenance(first.items, first);
+    }
+
+    let validation = validateIeltsShadowingCandidates(candidates, slots, history);
+    if (validation.missing.length && (lightweight ? !repairUsed : calls < 2)) {
+      const repairAccount = first!.account === 'primary' && secondaryReady.usable
+        ? 'secondary'
+        : first!.account === 'secondary' && primaryReady.usable ? 'primary' : first!.account;
+      const repairSlots = validation.missing;
       const repair = await requestSentences({
-        prompt: buildIeltsShadowingPrompt(validation.missing, true),
-        difficulty: 'ielts', languageCode, expectedCount: validation.missing.length,
-        account: repairAccount, transport
+        prompt: buildIeltsShadowingPrompt(repairSlots, true, lightweight),
+        difficulty: 'ielts', languageCode, expectedCount: repairSlots.length,
+        account: repairAccount, transport, lightweight, onRequest: trackRequest
       });
+      calls++;
+      repairUsed = true;
       const repaired = repair.items.filter((item): item is IeltsShadowingCandidate =>
         !!item && typeof item === 'object' &&
         Number.isInteger((item as IeltsShadowingCandidate).q) &&
         ['A','R','E','W'].includes(String((item as IeltsShadowingCandidate).fn))
       );
+      recordCandidateProvenance(repair.items, repair);
       candidates = [...candidates, ...repaired];
       validation = validateIeltsShadowingCandidates(candidates, slots, history);
     }
@@ -221,17 +324,25 @@ async function generateIeltsEnglishShadowingSet(
     }
     await rememberVarietySentences(languageCode, 'ielts', validation.sentences.map(sentence => sentence.text));
     return validation.sentences.map(sentence => ({
-      ...sentence, providerName: first.providerName, modelName: first.modelName
+      ...sentence,
+      ...(provenanceBySlot.get(`${sentence.seedId}:${sentence.answerFunction}`) ?? {
+        providerName: first!.providerName, modelName: first!.modelName
+      })
     }));
   } catch (error) {
-    throw new Error(`IELTS Shadowing generation failed within the two-request limit: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(`IELTS Shadowing generation failed within the ${lightweight ? 'two-chunk and one-repair' : 'two-request'} limit: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    logGenerationRunMetrics({ feature: 'shadowing', mode: lightweight ? 'lightweight' : 'default', wallTimeMs: Date.now() - generationStartedAt, requests: actualRequests });
   }
 }
-
 async function generateAiShadowingSentences(
   difficulty: ShadowingDifficulty, count: number, requestedTopic = '',
   transport?: (opts: any) => Promise<any>, languageCode: ShadowingLanguageCode = 'en'
 ): Promise<GeneratedShadowingSentence[]> {
+  const generationStartedAt = Date.now();
+  let actualRequests = 0;
+  const trackRequest = () => { actualRequests++; };
+  const lightweight = (await loadAppSettings()).lightweightGeneration;
   const configs = await loadAllSlotsConfig();
   const config = configs.llm_generator;
   const resolved = await resolveSlotTier(config);
@@ -240,18 +351,22 @@ async function generateAiShadowingSentences(
   }
   const language = getShadowingLanguage(languageCode);
   if (difficulty === 'ielts' && language.code === 'en' && count === 20) {
-    return generateIeltsEnglishShadowingSet(requestedTopic, transport);
+    return generateIeltsEnglishShadowingSet(requestedTopic, transport, lightweight);
   }
   const profile = SHADOWING_LANGUAGE_PROFILES[language.code];
-  await seedFromExistingHistory(language.code, difficulty);
-  const memory = await getVarietyMemory(language.code, difficulty);
-  const firstCount = Math.min(22, count + 2);
+  let memory: Awaited<ReturnType<typeof getVarietyMemory>> = [];
+  if (!lightweight) {
+    await seedFromExistingHistory(language.code, difficulty);
+    memory = await getVarietyMemory(language.code, difficulty);
+  }
+  const firstCount = lightweight ? count + 2 : Math.min(22, count + 2);
   const deck = await buildVarietySlots(language.code, difficulty, firstCount, profile.foci);
   const avoidOpenings = memory.slice(-16).map(item => item.openingKey).filter(Boolean);
   const avoidWords = Array.from(new Set(memory.slice(-16).flatMap(item => item.keyWords))).slice(-8);
   const firstPrompt = buildShadowingPrompt({
     languageCode: language.code, difficulty, slots: deck.slots,
-    avoidOpenings, avoidWords, requestedTopic, promptVariantId: deck.promptVariantId
+    avoidOpenings, avoidWords, requestedTopic, promptVariantId: deck.promptVariantId,
+    lightweight
   });
   const collected: GeneratedShadowingSentence[] = [];
   const usedSlots = new Set<number>();
@@ -259,9 +374,13 @@ async function generateAiShadowingSentences(
   const acceptedSlotFoci = new Set<string>();
   let lastError = '';
   let calls = 0;
+  let repairUsed = false;
+  const chunkDiagnostics: string[] = [];
+  const finishReasons: string[] = [];
+  const softCandidates: Array<{ sentence: GeneratedShadowingSentence; slotIndex: number }> = [];
 
   const rejectionCounts = new Map<string, number>();
-  const consume = (items: unknown[], slotIndices: number[], rowNumbers: number[], providerName: string, modelName: string) => {
+  const consume = (items: unknown[], slotIndices: number[], rowNumbers: number[], providerName: string, modelName: string, openingConstraint?: { allowedFirstWords: string[]; label: string }) => {
     const candidates: Array<{ sentence: GeneratedShadowingSentence; slotIndex: number }> = [];
     const mappedRows = mapShadowingResponseRows(items, rowNumbers);
     for (let i = 0; i < items.length; i++) {
@@ -276,7 +395,8 @@ async function generateAiShadowingSentences(
         const sentence = parseSentence(JSON.stringify(rawItem), difficulty, language.code);
         if (!focusMatchesSentence(sentence.phoneticFocus, sentence.text, language.code)) {
           rejectionCounts.set('focus', (rejectionCounts.get('focus') ?? 0) + 1);
-          continue;
+          if (lightweight) sentence.phoneticFocus = deck.slots[slotIndices[rowIndex]]?.focus || sentence.phoneticFocus;
+          else continue;
         }
         candidates.push({
           sentence: { ...sentence, providerName, modelName, promptVariantId: deck.promptVariantId },
@@ -294,6 +414,9 @@ async function generateAiShadowingSentences(
     );
     for (const rejected of variety.rejected) {
       rejectionCounts.set(rejected.reason, (rejectionCounts.get(rejected.reason) ?? 0) + 1);
+      if (lightweight && rejected.reason === 'opening' && candidates[rejected.index]) {
+        softCandidates.push(candidates[rejected.index]);
+      }
     }
     const acceptedOpenings = new Set(collected.map(item => openingKey(item.text, language.code)));
     const requiredDistinctOpenings = Math.min(18, count);
@@ -302,13 +425,20 @@ async function generateAiShadowingSentences(
       const candidate = candidates[localIndex];
       if (!candidate || usedSlots.has(candidate.slotIndex)) continue;
       const opening = openingKey(candidate.sentence.text, language.code);
+      if (lightweight && !isLightweightOpeningAllowed(candidate.sentence.text, language.code, openingConstraint)) {
+        rejectionCounts.set('opening', (rejectionCounts.get('opening') ?? 0) + 1);
+        softCandidates.push(candidate);
+        continue;
+      }
       if (acceptedOpenings.has(opening) && acceptedOpenings.size < requiredDistinctOpenings) {
         rejectionCounts.set('opening', (rejectionCounts.get('opening') ?? 0) + 1);
+        if (lightweight) softCandidates.push(candidate);
         continue;
       }
       const assignedFocus = deck.slots[candidate.slotIndex]?.focus ?? '';
       if (assignedFocus && acceptedSlotFoci.has(assignedFocus) && acceptedSlotFoci.size < requiredDistinctFoci) {
         rejectionCounts.set('focus-slot', (rejectionCounts.get('focus-slot') ?? 0) + 1);
+        if (lightweight) softCandidates.push(candidate);
         continue;
       }
       const normalized = normalizeShadowingSentenceForDuplicateCheck(candidate.sentence.text);
@@ -325,33 +455,72 @@ async function generateAiShadowingSentences(
     const primaryReady = await getSlotAccountReadiness('llm_generator', 'primary');
     const secondaryReady = await getSlotAccountReadiness('llm_generator', 'secondary');
     const firstAccount = primaryReady.usable ? 'primary' : secondaryReady.usable ? 'secondary' : 'primary';
-    calls++;
     let first: Awaited<ReturnType<typeof requestSentences>>;
-    try {
-      first = await requestSentences({
-        prompt: firstPrompt, difficulty, languageCode: language.code,
-        expectedCount: firstCount, account: firstAccount, transport
+    if (lightweight) {
+      const chunks = splitShadowingSlotIndexes(deck.slots.length, 11);
+      calls += chunks.length;
+      const settled = await Promise.allSettled(chunks.map(async (slotIndices, chunkIndex) => {
+        const chunkSlots = slotIndices.map(index => deck.slots[index]);
+        const rowNumbers = slotIndices.map(index => index + 1);
+        const openingConstraint = getLightweightOpeningConstraint(language.code, chunkIndex);
+        const prompt = buildShadowingPrompt({
+          languageCode: language.code, difficulty, slots: chunkSlots,
+          rowNumbers, avoidOpenings, avoidWords, requestedTopic,
+          promptVariantId: deck.promptVariantId, lightweight: true, openingConstraint
+        });
+        const result = await requestSentences({
+          prompt, difficulty, languageCode: language.code,
+          expectedCount: slotIndices.length, account: firstAccount, transport, lightweight: true, onRequest: trackRequest
+        });
+        return { result, slotIndices, rowNumbers, chunkIndex };
+      }));
+      const successful = settled.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
+      settled.forEach((result, index) => {
+        if (result.status === 'fulfilled') {
+          finishReasons.push(result.value.result.finishReason);
+          chunkDiagnostics.push(`chunk${index + 1}:ok(${result.value.result.items.length},finish=${result.value.result.finishReason})`);
+        } else {
+          const detail = result.reason instanceof Error ? result.reason.message : String(result.reason);
+          lastError = detail;
+          chunkDiagnostics.push(`chunk${index + 1}:failed(${detail})`);
+        }
       });
-    } catch (firstError) {
-      lastError = firstError instanceof Error ? firstError.message : String(firstError);
-      const fallbackAccount = firstAccount === 'primary'
-        ? (secondaryReady.usable ? 'secondary' : 'primary')
-        : (primaryReady.usable ? 'primary' : 'secondary');
+      if (!successful.length) throw new Error(lastError || 'All Shadowing generation chunks failed.');
+      first = successful[0].result;
+      for (const chunk of successful.sort((a, b) => a.slotIndices[0] - b.slotIndices[0])) {
+        const openingConstraint = getLightweightOpeningConstraint(language.code, chunk.chunkIndex);
+        consume(chunk.result.items, chunk.slotIndices, chunk.rowNumbers, chunk.result.providerName, chunk.result.modelName, openingConstraint);
+      }
+    } else {
       calls++;
-      first = await requestSentences({
-        prompt: firstPrompt, difficulty, languageCode: language.code,
-        expectedCount: firstCount, account: fallbackAccount, transport
-      });
+      try {
+        first = await requestSentences({
+          prompt: firstPrompt, difficulty, languageCode: language.code,
+          expectedCount: firstCount, account: firstAccount, transport, lightweight: false, onRequest: trackRequest
+        });
+      } catch (firstError) {
+        lastError = firstError instanceof Error ? firstError.message : String(firstError);
+        const fallbackAccount = firstAccount === 'primary'
+          ? (secondaryReady.usable ? 'secondary' : 'primary')
+          : (primaryReady.usable ? 'primary' : 'secondary');
+        calls++;
+        first = await requestSentences({
+          prompt: firstPrompt, difficulty, languageCode: language.code,
+          expectedCount: firstCount, account: fallbackAccount, transport, lightweight: false, onRequest: trackRequest
+        });
+      }
+      finishReasons.push(first.finishReason);
+      consume(first.items, deck.slots.map((_, index) => index), deck.slots.map((_, index) => index + 1), first.providerName, first.modelName);
     }
-    consume(first.items, deck.slots.map((_, index) => index), deck.slots.map((_, index) => index + 1), first.providerName, first.modelName);
 
-    // One repair request is retained for providers that under-deliver a large
-    // JSON array. It uses the other verified account where possible. The total
-    // generation-request budget is always two, including provider fallback.
-    if (collected.length < count && calls < 2) {
+    // DEFAULT retains its original two-call budget (initial + optional repair,
+    // including provider fallback). Lightweight uses two parallel initial chunks
+    // and at most one repair request.
+    if (collected.length < count && (lightweight ? !repairUsed : calls < 2)) {
       const missing = count - collected.length;
+      const repairCount = lightweight ? missing + 2 : missing;
       const unused = deck.slots.map((slot, index) => ({ slot, index }))
-        .filter(item => !usedSlots.has(item.index)).slice(0, missing);
+        .filter(item => !usedSlots.has(item.index)).slice(0, repairCount);
       const reasonCodes: Record<string, string> = { invalid: 'bad', length: 'length', row: 'row', focus: 'focus', opening: 'open', similar: 'near', 'focus-slot': 'slot' };
       const reasons = Array.from(rejectionCounts.entries())
         .map(([reason, total]) => `${reasonCodes[reason] ?? reason}${total}`).join(' ') || 'short';
@@ -360,27 +529,53 @@ async function generateAiShadowingSentences(
         rowNumbers: unused.map(item => item.index + 1),
         avoidOpenings: [...avoidOpenings, ...collected.map(item => item.text.split(/\s+/u).slice(0, 2).join(' '))].slice(-16),
         avoidWords: Array.from(new Set([...avoidWords, ...collected.flatMap(item => item.text.split(/\s+/u))])).slice(-8),
-        requestedTopic, promptVariantId: deck.promptVariantId
-      }) + `\nRepair ${missing}; avoid accepted; rejects ${reasons}.`;
+        requestedTopic, promptVariantId: deck.promptVariantId, lightweight
+      }) + (lightweight
+        ? `\nRepair ${unused.length} slots (${missing} needed, ${unused.length - missing} spares); avoid accepted; rejects ${reasons}.`
+        : `\nRepair ${missing}; avoid accepted; rejects ${reasons}.`);
       const repairAccount = first.account === 'primary' && secondaryReady.usable
         ? 'secondary'
         : first.account === 'secondary' && primaryReady.usable
           ? 'primary'
           : first.account;
       calls++;
+      repairUsed = true;
       const repair = await requestSentences({
         prompt: repairPrompt, difficulty, languageCode: language.code,
-        expectedCount: missing, account: repairAccount, transport
+        expectedCount: unused.length, account: repairAccount, transport, lightweight, onRequest: trackRequest
       });
+      finishReasons.push(repair.finishReason);
       consume(repair.items, unused.map(item => item.index), unused.map(item => item.index + 1), repair.providerName, repair.modelName);
     }
   } catch (error) {
     lastError = error instanceof Error ? error.message : String(error);
   }
+  if (lightweight && collected.length < count) {
+    const pooled = new Set<number>();
+    for (const candidate of softCandidates) {
+      if (collected.length >= count) break;
+      if (pooled.has(candidate.slotIndex) || usedSlots.has(candidate.slotIndex)) continue;
+      pooled.add(candidate.slotIndex);
+      const normalized = normalizeShadowingSentenceForDuplicateCheck(candidate.sentence.text);
+      if (!normalized || seen.has(normalized)) continue;
+      const opening = openingKey(candidate.sentence.text, language.code);
+      if (collected.filter(item => openingKey(item.text, language.code) === opening).length >= 2) continue;
+      const stillValid = validateVarietyBatch(
+        [candidate.sentence.text], language.code, memory, 0.5, [],
+        collected.map(item => item.text)
+      );
+      if (!stillValid.accepted.length) continue;
+      seen.add(normalized);
+      usedSlots.add(candidate.slotIndex);
+      collected.push(candidate.sentence);
+    }
+  }
   if (collected.length < count) {
-    throw new Error(`Could not complete the sentence set: received ${collected.length} of ${count} valid sentences in at most ${calls} generation request(s). ${lastError} Please try again.`);
+    logGenerationRunMetrics({ feature: 'shadowing', mode: lightweight ? 'lightweight' : 'default', wallTimeMs: Date.now() - generationStartedAt, requests: actualRequests });
+    throw new Error(`Could not complete the sentence set: received ${collected.length} of ${count} valid sentences after ${actualRequests} HTTP request(s) across ${calls} generation call(s). RejectionCounts=${JSON.stringify(Object.fromEntries(rejectionCounts))}; chunks=[${chunkDiagnostics.join('; ') || 'single-request path'}]; finishReason=${finishReasons.join(',') || 'unknown'}; ${lastError} Please try again.`);
   }
   await rememberVarietySentences(language.code, difficulty, collected.map(sentence => sentence.text));
+  logGenerationRunMetrics({ feature: 'shadowing', mode: lightweight ? 'lightweight' : 'default', wallTimeMs: Date.now() - generationStartedAt, requests: actualRequests });
   return collected.slice(0, count);
 }
 

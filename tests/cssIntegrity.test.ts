@@ -25,6 +25,63 @@ describe('stylesheet integrity', () => {
     expect(chatRule?.[0]).not.toMatch(/direction\s*:\s*ltr/i);
   });
 
+  it('pins the Lightweight generation label left and its switch right, independent of RTL direction', () => {
+    const rowRule = withoutComments.match(/html \.stitch-scope \.lightweight-generation-toggle-row\s*\{[^}]*\}/);
+    const labelRule = withoutComments.match(/html \.stitch-scope \.lightweight-generation-toggle-row \.settings-toggle-label\s*\{[^}]*\}/);
+    const toggleRule = withoutComments.match(/html \.stitch-scope \.lightweight-generation-toggle-row input\[type="checkbox"\]\s*\{[^}]*\}/);
+    expect(rowRule?.[0]).toMatch(/display\s*:\s*grid/i);
+    expect(rowRule?.[0]).toMatch(/grid-template-columns\s*:\s*minmax\(0,\s*1fr\)\s+44px/i);
+    expect(rowRule?.[0]).toMatch(/direction\s*:\s*ltr/i);
+    expect(labelRule?.[0]).toMatch(/text-align\s*:\s*left/i);
+    expect(toggleRule?.[0]).toMatch(/grid-column\s*:\s*2/i);
+    expect(toggleRule?.[0]).toMatch(/justify-self\s*:\s*end/i);
+  });
+
+  it('aligns the grammar-language toggle outer edge and divider in Persian RTL', () => {
+    const rtlToggle = withoutComments.match(/html\[dir="rtl"\] #sh-translation-card\.sc-ui\.sc-shadowing \.sh-grammar-language-toggle\s*\{[^}]*\}/);
+    const rtlActiveToggle = withoutComments.match(/html\[dir="rtl"\] #sh-translation-card\.sc-ui\.sc-shadowing \.sh-grammar-language-toggle\.is-on\s*\{[^}]*\}/);
+    expect(rtlToggle?.[0]).toMatch(/border-radius\s*:\s*12px 0 0 12px/i);
+    expect(rtlActiveToggle?.[0]).toMatch(/border-width\s*:\s*0 1px 0 0/i);
+    expect(rtlActiveToggle?.[0]).toMatch(/border-right-color\s*:/i);
+    expect(rtlActiveToggle?.[0]).toMatch(/border-left\s*:\s*0/i);
+  });
+
+  it('loads the global glass button layer after all component styles', () => {
+    const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
+    expect(html.indexOf('/src/styles/glass-buttons.css')).toBeGreaterThan(html.indexOf('/src/styles/ielts-result.css'));
+    expect(withoutComments).toContain('--gl-neutral-bg');
+    expect(withoutComments).toContain('--gl-color-sheen');
+    expect(withoutComments).toContain('.gl-tap');
+    expect(withoutComments).toContain('[aria-pressed="true"]');
+  });
+
+  it('limits API lamp glass styling to the status dot and preserves compact navigation geometry', () => {
+    const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(glassCss).toContain(':not(.api-health-lamp)');
+    expect(glassCss).toMatch(/\.sc-ui \.api-health-lamp > span\s*\{/);
+    expect(glassCss).toMatch(/\.bottom-nav\s*\{[^}]*width:\s*max-content/i);
+    expect(glassCss).toMatch(/\.bottom-nav \.nav-btn\s*\{[^}]*border-bottom:\s*0/i);
+    expect(glassCss).toMatch(/html\[data-theme="light"\].*?svg\s*\{/s);
+  });
+
+
+  it('keeps the primary bottom navigation wide and raises larger tab icons', () => {
+    const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(glassCss).toMatch(/\.bottom-nav\s*\{[^}]*width:\s*min\(84vw,\s*540px\)/i);
+    expect(glassCss).toMatch(/\.bottom-nav \.nav-btn\s*\{[^}]*height:\s*66px/i);
+    expect(glassCss).toMatch(/\.bottom-nav \.nav-btn svg\s*\{[^}]*width:\s*25px/i);
+    expect(glassCss).toContain('transform: translateY(-2px)');
+  });
+
+  it('keeps form controls outside the glass button selector scope', () => {
+    const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(glassCss).not.toMatch(/(?:^|[,\s])(?:input|select|textarea|label)(?:[,\s.#:[>+~{])/m);
+    expect(glassCss).toContain(':where(button, [role="button"])');
+  });
+
   it('does not scope Translation & Grammar selectors beneath the Shadowing trainer', () => {
     const badScope = new RegExp('\\.shadowing-main-card\\s+[^,{]*\\.(?:sh-grammar(?:-[\\w-]+)?|sh-translation-actions|sh-translation-controls|sh-translate-btn|sh-scroll-[\\w-]+)', 'g');
     expect(withoutComments.match(badScope)).toBeNull();

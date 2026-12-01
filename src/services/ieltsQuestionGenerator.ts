@@ -1,6 +1,7 @@
 import type { SlotConfig } from '../config/types';
 import { getPreset, normalizeBaseUrl } from '../config/providers';
 import { loadAllSlotsConfig } from '../storage/localStore';
+import { loadAppSettings } from '../storage/appSettings';
 import { loadApiKey } from '../storage/keyStore';
 import { resolveSlotTier } from './tierManager';
 import { runWithSlotApiFallback } from './apiFallback';
@@ -22,6 +23,8 @@ import { CUE_CARD_SEEDS, IELTS_PART1_FORMS, IELTS_PART3_FORMS, takePersistedIelt
 import { sharedTextSimilarity, lemmatizedTokenJaccard, lemmaToken } from './generationVariety';
 import type { IeltsTestMode } from './ieltsSessionEngine';
 import { addIeltsQuestionSets, getCurrentIeltsQuestionGeneration, type StoredIeltsQuestionSet } from './ieltsQuestionSetStore';
+import { generationTruncationError, generationWasTruncated, logGenerationRequestMetrics, logGenerationRunMetrics, withLightweightTruncationRetry } from './lightweightGeneration';
+import { handleLightweightIeltsTransientFailure, isLightweightIeltsTransientError, type LightweightIeltsRetryState } from './ieltsGenerationRetry';
 
 export class LlmQuestionGenerationError extends Error {
   constructor(
@@ -115,7 +118,8 @@ export function buildGeneratorPrompt(
   requestedTopic = '',
   context: IeltsGenerationContext = createIeltsGenerationContext(excludedTopics, requestedTopic),
   recentTitles: string[] = [],
-  retryGuidance = ''
+  retryGuidance = '',
+  lightweight = false
 ): { system: string; user: string } {
   const p1Forms = context.part1Forms ?? ['habit','past','preference','reason','comparison','change'];
   const p3Forms = context.part3Forms ?? ['past vs present','causes','effects','evaluate'];
@@ -141,6 +145,14 @@ export function buildGeneratorPrompt(
   const themeLine = requestedTopic.trim()
     ? `USER-SELECTED THEME FOR PARTS 2 & 3: "${requestedTopic.trim().slice(0, 72)}". Do not force this theme into Part 1.`
     : `CREATIVE DIVERSITY LENSES: ${context.preferredAngles.join('; ')}. Use one as inspiration for the concrete Part 2 subject.`;
+  if (lightweight) {
+    const system = `Create one original IELTS Speaking practice set (not an official exam). Part 1 topics: "${context.part1Topics[0]}" and "${context.part1Topics[1]}" with styles in order: ${p1Forms.join(', ')}. Part 2: one Describe cue card, type ${context.cueCardType}, subject "${requested}". Part 3: ${context.part3Angles.join(' / ')}; styles: ${p3Forms.join(', ')}. ${themeLine}
+Avoid recent topics: ${topicAvoid || 'none'}. Avoid recent question/title keywords: ${avoid || 'none'}.
+Requirements: exactly 6 Part 1 questions (3 per assigned topic), one cue card with exactly 4 useful bullets, and exactly 4 distinct Part 3 questions connected to the cue-card theme. Vary openings and perspectives; keep questions concise, accessible and non-repetitive. Use the exact assigned Part 1 topic names.
+Return JSON only with fields part1Topics, part1Questions, part2CueCard, part3Questions. Part 1 items need topic and question; cue card needs topic, title, prompt and 4 bullets; Part 3 items need topic and question.`;
+    const baseUser = 'Return one complete valid JSON object for the assigned IELTS Speaking set.';
+    return { system, user: retryGuidance ? `${baseUser} Correction: ${retryGuidance}` : baseUser };
+  }
   const system = `${variant} Do not claim this is official or from a real exam.
 ASSIGN: Part 1 topic A: "${context.part1Topics[0]}"; Part 1 topic B: "${context.part1Topics[1]}". Part 1 forms in order: ${p1Forms.join(', ')}.
 Part 2: cue-card type: ${context.cueCardType}; concrete subject: ${requested}.
@@ -439,74 +451,75 @@ export async function requestLlmSessionPlan(params: {
   strictValidation?: boolean;
   deferMemoryCommit?: boolean;
   retryGuidance?: string;
+  lightweightGeneration?: boolean;
+  onRequest?: () => void;
 }): Promise<IeltsTestSessionPlan> {
   const baseUrl = normalizeBaseUrl(params.slotConfig.baseUrl);
-  // Only AI-generated topic/question memory is used. The retired built-in
-  // question bank is deliberately not imported into the production generator.
   const compactMemory = params.generationMemory ?? getCompactLlmGenerationMemory();
   const excludedTopics = compactMemory.topics;
   const generationContext = params.generationContext ?? createIeltsGenerationContext(excludedTopics, params.requestedTopic ?? '', getRecentLlmPart1Topics());
-  const prompt = buildGeneratorPrompt(excludedTopics, compactMemory.questions, params.requestedTopic ?? '', generationContext, compactMemory.titles ?? [], params.retryGuidance ?? '');
+  const lightweight = params.lightweightGeneration === true;
+  const prompt = buildGeneratorPrompt(excludedTopics, compactMemory.questions, params.requestedTopic ?? '', generationContext, compactMemory.titles ?? [], params.retryGuidance ?? '', lightweight);
   const wireFormat = resolveWireFormat({ ...params.slotConfig, baseUrl });
-
+  const model = (params.slotConfig.modelOrVoice || (wireFormat === 'gemini' ? 'gemini-3.5-flash-lite' : 'gpt-4o-mini')).trim();
+  const promptChars = prompt.system.length + prompt.user.length;
   let rawResponseText = '';
 
   if (wireFormat === 'gemini') {
-    const model = (params.slotConfig.modelOrVoice || 'gemini-3.5-flash-lite').trim();
     const modelPath = model.startsWith('models/') ? model : `models/${model}`;
     const prepared = buildGeminiEndpointRequest({
-      baseUrl,
-      defaultPath: `/${modelPath}:generateContent`,
-      apiKey: params.apiKey,
-      slotConfig: params.slotConfig
+      baseUrl, defaultPath: `/${modelPath}:generateContent`,
+      apiKey: params.apiKey, slotConfig: params.slotConfig
     });
-
-    const res = await nativeHttpRequest<{
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    }>(
-      {
-        url: prepared.url,
-        method: 'POST',
-        headers: prepared.headers,
+    const requestStartedAt = Date.now();
+    const res = await withLightweightTruncationRetry({
+      enabled: lightweight, wireFormat, providerId: params.slotConfig.providerId, baseUrl, model
+    }, extraFields => {
+      params.onRequest?.();
+      return nativeHttpRequest<any>({
+        url: prepared.url, method: 'POST', headers: prepared.headers,
         data: {
-          contents: [
-            { role: 'user', parts: [{ text: `${prompt.system}\n\n${prompt.user}` }] }
-          ],
-          generationConfig: {
-            temperature: 0.95,
-            responseMimeType: 'application/json'
-          }
+          contents: [{ role: 'user', parts: [{ text: `${prompt.system}\n\n${prompt.user}` }] }],
+          generationConfig: { temperature: 0.95, responseMimeType: 'application/json', ...extraFields }
         },
-        timeoutMs: 45000,
-        maxRetries: 0 // IELTS uses slot-level API 2 fallback; do not replay a billable request on HTTP 429.
-      },
-      params.transport
-    );
-
-    const body: any = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
-    const parts = body?.candidates?.[0]?.content?.parts;
-    const textPart = Array.isArray(parts) ? parts.find((p: any) => typeof p?.text === 'string') : null;
-    rawResponseText = textPart?.text ?? parts?.[0]?.text ?? '';
-  } else {
-    // OpenAI / Groq / Custom OpenAI-compatible
-    const model = (params.slotConfig.modelOrVoice || 'gpt-4o-mini').trim();
-    const prepared = buildCustomEndpointRequest({
-      baseUrl,
-      defaultPath: '/chat/completions',
-      apiKey: params.apiKey,
-      slotConfig: params.slotConfig,
-      defaultHeaders: {
-        'Content-Type': 'application/json'
-      }
+        timeoutMs: 45000, maxRetries: 0
+      }, params.transport);
+    }, result => {
+      const body: any = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
+      return generationWasTruncated(body?.candidates?.[0]?.finishReason);
+    }, result => {
+      const body: any = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
+      return body?.candidates?.[0]?.finishReason;
     });
-
-    const res = await nativeHttpRequest<{
-      choices?: Array<{ message?: { content?: string } }>;
-    }>(
-      {
-        url: prepared.url,
-        method: 'POST',
-        headers: prepared.headers,
+    const requestMs = Date.now() - requestStartedAt;
+    const processingStartedAt = Date.now();
+    const body: any = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+    const finishReason = body?.candidates?.[0]?.finishReason;
+    if (lightweight && generationWasTruncated(finishReason)) throw generationTruncationError(finishReason);
+    const parts = body?.candidates?.[0]?.content?.parts;
+    const textPart = Array.isArray(parts) ? parts.find((part: any) => typeof part?.text === 'string') : null;
+    rawResponseText = textPart?.text ?? parts?.[0]?.text ?? '';
+    const usage = body?.usageMetadata;
+    logGenerationRequestMetrics({
+      providerId: params.slotConfig.providerId, model, promptChars, requestMs,
+      processingMs: Date.now() - processingStartedAt,
+      finishReason: typeof finishReason === 'string' ? finishReason : 'unknown',
+      promptTokens: usage?.promptTokenCount,
+      completionTokens: usage?.candidatesTokenCount,
+      reasoningTokens: usage?.thoughtsTokenCount
+    });
+  } else {
+    const prepared = buildCustomEndpointRequest({
+      baseUrl, defaultPath: '/chat/completions', apiKey: params.apiKey, slotConfig: params.slotConfig,
+      defaultHeaders: { 'Content-Type': 'application/json' }
+    });
+    const requestStartedAt = Date.now();
+    const res = await withLightweightTruncationRetry({
+      enabled: lightweight, wireFormat, providerId: params.slotConfig.providerId, baseUrl, model
+    }, extraFields => {
+      params.onRequest?.();
+      return nativeHttpRequest<any>({
+        url: prepared.url, method: 'POST', headers: prepared.headers,
         data: {
           model,
           messages: [
@@ -514,16 +527,33 @@ export async function requestLlmSessionPlan(params: {
             { role: 'user', content: prompt.user }
           ],
           temperature: 0.95,
-          response_format: { type: 'json_object' }
+          response_format: { type: 'json_object' },
+          ...extraFields
         },
-        timeoutMs: 45000,
-        maxRetries: 0 // IELTS uses slot-level API 2 fallback; do not replay a billable request on HTTP 429.
-      },
-      params.transport
-    );
-
+        timeoutMs: 45000, maxRetries: 0
+      }, params.transport);
+    }, result => {
+      const body: any = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
+      return generationWasTruncated(body?.choices?.[0]?.finish_reason);
+    }, result => {
+      const body: any = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
+      return body?.choices?.[0]?.finish_reason;
+    });
+    const requestMs = Date.now() - requestStartedAt;
+    const processingStartedAt = Date.now();
     const body: any = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+    const finishReason = body?.choices?.[0]?.finish_reason;
+    if (lightweight && generationWasTruncated(finishReason)) throw generationTruncationError(finishReason);
     rawResponseText = body?.choices?.[0]?.message?.content ?? '';
+    const usage = body?.usage;
+    logGenerationRequestMetrics({
+      providerId: params.slotConfig.providerId, model, promptChars, requestMs,
+      processingMs: Date.now() - processingStartedAt,
+      finishReason: typeof finishReason === 'string' ? finishReason : 'unknown',
+      promptTokens: usage?.prompt_tokens,
+      completionTokens: usage?.completion_tokens,
+      reasoningTokens: usage?.completion_tokens_details?.reasoning_tokens
+    });
   }
 
   return parseLlmSessionPlanResponse(rawResponseText, {
@@ -533,7 +563,6 @@ export async function requestLlmSessionPlan(params: {
     persistMemory: !params.deferMemoryCommit
   });
 }
-
 function getQuestionSetRetryGuidance(message: string): string {
   if (/Part 2 cue card did not sufficiently reflect its assigned subject/i.test(message)) {
     return 'Make the Part 2 title, prompt and all four bullets clearly about the assigned concrete subject; do not replace it with a merely related idea.';
@@ -564,6 +593,8 @@ export async function generateIeltsPlanWithTierFallback(options?: {
   strictValidation?: boolean;
   deferMemoryCommit?: boolean;
   retryGuidance?: string;
+  lightweightGeneration?: boolean;
+  onRequest?: () => void;
 }): Promise<LlmQuestionPlanResult> {
   let fallbackReason: string | undefined;
   let configuredProviderName: string | undefined;
@@ -615,7 +646,9 @@ export async function generateIeltsPlanWithTierFallback(options?: {
           generationMemory,
           strictValidation: options?.strictValidation,
           deferMemoryCommit: true,
-          retryGuidance: options?.retryGuidance
+          retryGuidance: options?.retryGuidance,
+          lightweightGeneration: options?.lightweightGeneration,
+          onRequest: options?.onRequest
         })
       );
       const plan = attempt.result;
@@ -645,7 +678,7 @@ export async function generateIeltsPlanWithTierFallback(options?: {
   } catch (err: any) {
     fallbackReason = err instanceof Error ? err.message : String(err);
     console.warn('[ieltsQuestionGenerator] Online AI question generation failed:', err);
-    const retryableContentError = err instanceof Error && /parse LLM question JSON|empty response|missing valid part|must generate|must contain|must include|topic mismatch|duplicate question|repeats or closely paraphrases|Part 1 must contain|Part 2 cue card did not sufficiently reflect its assigned subject|Part 3 questions must remain connected to the Part 2 cue-card theme/i.test(err.message);
+    const retryableContentError = err instanceof Error && (/parse LLM question JSON|empty response|missing valid part|must generate|must contain|must include|topic mismatch|duplicate question|repeats or closely paraphrases|Part 1 must contain|Part 2 cue card did not sufficiently reflect its assigned subject|Part 3 questions must remain connected to the Part 2 cue-card theme/i.test(err.message) || (options?.lightweightGeneration === true && /HTTP\s*(?:408|429|5\d\d)|rate limit|overloaded|temporarily unavailable|timed?\s*out|ETIMEDOUT|ECONNRESET|ECONNABORTED|cooldown/i.test(err.message)));
     throw new LlmQuestionGenerationError(
       `${configuredProviderName || 'AI Question Generator'}${configuredModelName ? ` (${configuredModelName})` : ''}: ${fallbackReason}`,
       configuredProviderName,
@@ -671,23 +704,36 @@ export async function generateIeltsPlanWithTierFallback(options?: {
  * Generate AI-only IELTS sets with two workers in the normal case.
  * Persist each valid set immediately. A later click resumes an incomplete five-set generation.
  */
+export function reduceLightweightIeltsWorkerLimit(current: number): number {
+  return current > 2 ? 2 : current > 1 ? 1 : 1;
+}
+
 export async function generateIeltsQuestionSets(
   count = 5,
   options?: { transport?: (opts: any) => Promise<any>; requestedTopic?: string; onProgress?: (progress: { completed: number; total: number }) => void }
 ): Promise<StoredIeltsQuestionSet[]> {
+  const generationStartedAt = Date.now();
+  let requestCount = 0;
   const requestedCount = Math.max(1, Math.min(5, Math.floor(count)));
   const currentGeneration = getCurrentIeltsQuestionGeneration();
   const alreadySaved = currentGeneration && currentGeneration.sets.length < 5 ? currentGeneration.sets.length : 0;
   const target = Math.min(requestedCount, Math.max(1, 5 - alreadySaved));
+  const lightweight = (await loadAppSettings()).lightweightGeneration;
   const baseMemory = getCompactLlmGenerationMemory();
   const maxAttempts = target + 5;
   const generated: Array<{ plan: IeltsTestSessionPlan; providerName?: string; modelName?: string } | undefined> = new Array(target);
   try { options?.onProgress?.({ completed: alreadySaved, total: 5 }); } catch { /* Ignore progress callback errors. */ }
   let attempts = 0;
-  let nextIndex = 0;
+  let lightweightRetryState: LightweightIeltsRetryState = {
+    attempts: 0, transientErrors: 0, activeWorkerLimit: 0, maxTransientErrors: Math.max(6, target * 3)
+  };
   let fatalError: unknown;
   let lastRetryReason = '';
   let reducedConcurrency = false;
+  let activeWorkerLimit = lightweight ? Math.min(target, 3) : target >= 5 ? 2 : 1;
+  lightweightRetryState = { ...lightweightRetryState, activeWorkerLimit };
+  const pendingIndexes = Array.from({ length: target }, (_, index) => index);
+  const retryGuidanceByIndex = new Map<number, string>();
   const contexts = Array.from({ length: target }, () =>
     createIeltsGenerationContext(baseMemory.topics, options?.requestedTopic ?? '', getRecentLlmPart1Topics())
   );
@@ -701,16 +747,26 @@ export async function generateIeltsQuestionSets(
       part1Topics: [...getRecentLlmPart1Topics(), ...memories.flatMap(item => item.part1Topics)].slice(-40)
     };
   };
+  const reduceOnProviderPressure = () => {
+    if (lightweight) {
+      activeWorkerLimit = reduceLightweightIeltsWorkerLimit(activeWorkerLimit);
+      lightweightRetryState = { ...lightweightRetryState, activeWorkerLimit };
+    } else reducedConcurrency = true;
+  };
   const worker = async (workerIndex: number): Promise<void> => {
+    if (lightweight && workerIndex > 0) {
+      await new Promise(resolve => setTimeout(resolve, workerIndex * 300));
+    }
     while (!fatalError && attempts < maxAttempts) {
-      if (workerIndex > 0 && reducedConcurrency) return;
-      const index = nextIndex++;
-      if (index >= target) return;
-      let retryGuidance = '';
+      if (lightweight ? workerIndex >= activeWorkerLimit : workerIndex > 0 && reducedConcurrency) return;
+      const index = pendingIndexes.shift();
+      if (index === undefined) return;
+      let retryGuidance = retryGuidanceByIndex.get(index) ?? '';
       let setAttempts = 0;
       let completedThisSet = false;
       while (!fatalError && attempts < maxAttempts && !completedThisSet) {
         attempts++;
+        if (lightweight) lightweightRetryState = { ...lightweightRetryState, attempts };
         setAttempts++;
         const memory = getMemory();
         const context = setAttempts === 1
@@ -720,7 +776,9 @@ export async function generateIeltsQuestionSets(
           const result = await generateIeltsPlanWithTierFallback({
             transport: options?.transport, requestedTopic: options?.requestedTopic,
             allowBuiltinFallback: false, generationContext: context, generationMemory: memory,
-            strictValidation: true, deferMemoryCommit: true, retryGuidance
+            strictValidation: true, deferMemoryCommit: true, retryGuidance,
+            lightweightGeneration: lightweight,
+            onRequest: () => { requestCount++; }
           });
           if (result.source !== 'online_ai' || !result.plan.id.includes('llm')) {
             throw new LlmQuestionGenerationError('IELTS question library accepts AI-generated sets only.', result.providerName, result.modelName);
@@ -743,26 +801,58 @@ export async function generateIeltsQuestionSets(
           generated[index] = { plan: result.plan, providerName: result.providerName, modelName: result.modelName };
           commitGeneratedPlansMemory([result.plan]);
           completedThisSet = true;
-          if (result.fallbackUsed) reducedConcurrency = true;
+          if (result.fallbackUsed) reduceOnProviderPressure();
           try { options?.onProgress?.({ completed: alreadySaved + generated.filter(Boolean).length, total: 5 }); } catch { /* Ignore progress callback errors. */ }
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : String(error);
-          if (/HTTP\s*(?:429|5\d\d)|rate limit|overloaded|timed?\s*out|cooldown/i.test(errorMessage)) reducedConcurrency = true;
+          if (lightweight && isLightweightIeltsTransientError(error)) {
+            const handled = handleLightweightIeltsTransientFailure({ ...lightweightRetryState, attempts }, error);
+            lightweightRetryState = handled.state;
+            attempts = handled.state.attempts;
+            activeWorkerLimit = handled.state.activeWorkerLimit;
+            setAttempts = Math.max(0, setAttempts - 1);
+            lastRetryReason = errorMessage.replace(/\s+/gu, ' ').slice(0, 240);
+            if (!handled.retry) {
+              fatalError = new LlmQuestionGenerationError(
+                'The provider remained unavailable after ' + handled.state.transientErrors +
+                ' temporary failures. The content-generation attempt budget was preserved. Last issue: ' + errorMessage,
+                undefined, undefined, error
+              );
+              return;
+            }
+            console.warn('[ieltsQuestionGenerator] Retrying transient provider failure (' +
+              handled.state.transientErrors + '/' + handled.state.maxTransientErrors +
+              ', workers=' + activeWorkerLimit + '):', errorMessage);
+            if (workerIndex >= activeWorkerLimit) {
+              pendingIndexes.unshift(index);
+              return;
+            }
+            await new Promise(resolve => setTimeout(resolve, handled.delayMs));
+            continue;
+          }
+          if (!lightweight && /HTTP\s*(?:429|5\d\d)|rate limit|overloaded|timed?\s*out|cooldown/i.test(errorMessage)) reducedConcurrency = true;
           if (!(error instanceof LlmQuestionGenerationError) || !error.retryable) {
             fatalError = error;
             return;
           }
           lastRetryReason = errorMessage.replace(/\s+/gu, ' ').slice(0, 240);
           retryGuidance = getQuestionSetRetryGuidance(errorMessage);
-          console.warn('[ieltsQuestionGenerator] Retrying invalid AI question set (' + attempts + '/' + maxAttempts + '):', errorMessage);
+          retryGuidanceByIndex.set(index, retryGuidance);
+          console.warn('[ieltsQuestionGenerator] Retrying AI question set (' + attempts + '/' + maxAttempts + '):', errorMessage);
+          if (lightweight && workerIndex >= activeWorkerLimit) {
+            pendingIndexes.unshift(index);
+            return;
+          }
         }
       }
     }
   };
-  await Promise.all(Array.from({ length: target >= 5 ? 2 : 1 }, (_, index) => worker(index)));
+  const workerCount = lightweight ? Math.min(target, 3) : target >= 5 ? 2 : 1;
+  await Promise.all(Array.from({ length: workerCount }, (_, index) => worker(index)));
   const completed = generated.filter((item): item is NonNullable<typeof item> => Boolean(item));
   if (fatalError) {
     const detail = fatalError instanceof Error ? fatalError.message : String(fatalError);
+    logGenerationRunMetrics({ feature: 'ielts-question-sets', mode: lightweight ? 'lightweight' : 'default', wallTimeMs: Date.now() - generationStartedAt, requests: requestCount });
     throw new LlmQuestionGenerationError(
       'Generation stopped after ' + (alreadySaved + completed.length) + ' of 5 sets. ' +
       (completed.length ? completed.length + ' valid set(s) have already been saved and are available in your library. ' : '') +
@@ -770,6 +860,7 @@ export async function generateIeltsQuestionSets(
     );
   }
   if (completed.length < target) {
+    logGenerationRunMetrics({ feature: 'ielts-question-sets', mode: lightweight ? 'lightweight' : 'default', wallTimeMs: Date.now() - generationStartedAt, requests: requestCount });
     throw new LlmQuestionGenerationError(
       'The AI generated only ' + (alreadySaved + completed.length) + ' of 5 requested sets after ' + attempts + ' attempts. ' +
       (completed.length ? completed.length + ' valid set(s) have already been saved and are available in your library. ' : '') +
@@ -778,5 +869,7 @@ export async function generateIeltsQuestionSets(
     );
   }
   const generatedIds = new Set(completed.map(item => item.plan.id));
-  return getCurrentIeltsQuestionGeneration()?.sets.filter(set => generatedIds.has(set.id)) ?? [];
+  const result = getCurrentIeltsQuestionGeneration()?.sets.filter(set => generatedIds.has(set.id)) ?? [];
+  logGenerationRunMetrics({ feature: 'ielts-question-sets', mode: lightweight ? 'lightweight' : 'default', wallTimeMs: Date.now() - generationStartedAt, requests: requestCount });
+  return result;
 }

@@ -800,13 +800,13 @@ export async function renderSettingsView(
           ${SLOT_ORDER.map((slotId) => `<li data-progress-slot="${slotId}" data-state="queued"><span>${escapeHtml(slotDisplayCopy[slotId].title)}</span><span class="test-all-progress-state">Queued</span></li>`).join('')}
         </ul>
       </div>
-      <div id="backup-status" class="status-box info" role="status" aria-live="polite">AI settings can be exported with API keys for device migration, or without keys for safer sharing. Importing a no-key backup leaves the API keys already stored on this device unchanged.</div>
+      <div id="backup-status" class="status-box info" role="status" aria-live="polite"></div>
     </section>
     <section class="card backup-card">
       <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.backup}</span><h2 class="card-title">Backup &amp; Restore</h2></div>
       <div class="backup-section">
         <h3 class="section-heading">AI provider settings</h3>
-        
+        <p class="card-subtitle backup-intro">AI settings can be exported with API keys for device migration, or without keys for safer sharing. Importing a no-key backup leaves the API keys already stored on this device unchanged.</p>
         <aside class="backup-security-warning" role="note" aria-label="Security warning"><strong class="backup-security-title">Security warning</strong><p><strong>Export AI settings</strong> includes your API keys. Anyone who gets that file could use those keys. Keep it private and store it securely. For sharing or cloud storage, use the no-key export instead.</p></aside>
         <div class="btn-row">
           <button type="button" class="btn btn-secondary" id="export-ai-backup">Export AI settings (with keys)</button>
@@ -865,7 +865,15 @@ export async function renderSettingsView(
           <input type="checkbox" id="shadowing-prefetch-enabled" ${appSettings.prefetchShadowingAudio ? 'checked' : ''} />
         </label>
         <p class="card-subtitle">When enabled, SpeakCoach prepares up to four upcoming sentences in the background to reduce waiting. This uses your configured TTS provider's quota, even if you do not reach every sentence. Turn it off to avoid background TTS requests.</p>
-        <div id="shadowing-prefetch-status" class="appearance-status" role="status" aria-live="polite">This preference is saved on this device.</div>
+        <div id="shadowing-prefetch-status" class="appearance-status" role="status" aria-live="polite"></div>
+      </div>
+      <div class="appearance-setting settings-pref-group settings-pref-group-toggle lightweight-generation-setting">
+        <label class="settings-toggle-row lightweight-generation-toggle-row" for="lightweight-generation-enabled">
+          <span class="settings-toggle-label">Use lightweight generation</span>
+          <input type="checkbox" id="lightweight-generation-enabled" ${appSettings.lightweightGeneration ? 'checked' : ''} />
+        </label>
+        <p class="card-subtitle">Uses a separate, faster generation path for Shadowing sentence sets and IELTS question-library sets. It avoids a restrictive output-token cap and can generate up to five IELTS sets concurrently, reducing concurrency if the provider becomes overloaded. Some history-based variety checks are skipped, so results may be more repetitive. IELTS session questions and standard generation remain unchanged.</p>
+        <div id="lightweight-generation-status" class="appearance-status" role="status" aria-live="polite"></div>
       </div>
     </section>
     <section class="card settings-update-card" aria-labelledby="settings-update-title">
@@ -877,7 +885,7 @@ export async function renderSettingsView(
       <div class="btn-row">
         <button type="button" class="btn btn-secondary" id="check-speakcoach-update">Check for updates</button>
       </div>
-      <div id="speakcoach-update-status" class="status-box info" role="status" aria-live="polite">Updates are checked against the public SpeakCoach repository.</div>
+      <div id="speakcoach-update-status" class="status-box info" role="status" aria-live="polite" hidden></div>
       <div id="speakcoach-update-available" hidden>
         <p><strong id="speakcoach-update-version"></strong></p>
         <p class="card-subtitle" id="speakcoach-update-notes"></p>
@@ -1492,6 +1500,7 @@ export async function renderSettingsView(
     if (!updateStatus) return;
     updateStatus.className = `status-box ${kind}`;
     updateStatus.textContent = message;
+    updateStatus.hidden = message.trim().length === 0;
   };
 
   checkUpdateButton?.addEventListener('click', async () => {
@@ -1603,6 +1612,25 @@ export async function renderSettingsView(
       if (status) status.textContent = 'Could not save this preference. Please try again.';
     } finally {
       shadowingPrefetchToggle.disabled = false;
+    }
+  });
+
+  const lightweightGenerationToggle = container.querySelector<HTMLInputElement>('#lightweight-generation-enabled');
+  lightweightGenerationToggle?.addEventListener('change', async () => {
+    const enabled = lightweightGenerationToggle.checked;
+    lightweightGenerationToggle.disabled = true;
+    const status = container.querySelector<HTMLElement>('#lightweight-generation-status');
+    try {
+      await saveAppSettings({ lightweightGeneration: enabled });
+      appSettings.lightweightGeneration = enabled;
+      if (status) status.textContent = enabled
+        ? 'Fast generation is enabled for Shadowing and IELTS question sets.'
+        : 'Standard generation prompts are enabled.';
+    } catch {
+      lightweightGenerationToggle.checked = appSettings.lightweightGeneration;
+      if (status) status.textContent = 'Could not save this preference. Please try again.';
+    } finally {
+      lightweightGenerationToggle.disabled = false;
     }
   });
 
