@@ -332,6 +332,20 @@ html[data-theme="light"] :where(button, [role="button"]):not(.api-health-lamp):n
   stroke: currentColor !important;
 }
 
+/* Preserve the intentionally flat Quick Setup disclosure row. */
+html .stitch-scope .quick-setup-toggle {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html .stitch-scope .quick-setup-toggle .quick-setup-toggle-icon {
+  color: var(--text-secondary) !important;
+  border-color: var(--text-secondary) !important;
+}
+
 /* =====================================================================
    glass-buttons.css — ROUND 2 (append at the VERY END of the file)
    Why: in the real app the first version only applied the gradient.
@@ -373,7 +387,7 @@ html[data-theme="dark"] {
   .sh-play-main-btn, #sh-record-btn, .sh-translate-btn, .sh-grammar-btn, .settings-save-button,
   .ielts-set-start, .ielts-refresh-btn, .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle,
   [data-variant="primary"], [data-tone="danger"],
-  .nav-btn, .api-health-lamp, .sh-history-arrow)) {
+  .quick-setup-toggle, .nav-btn, .api-health-lamp, .sh-history-arrow)) {
   background-color: transparent !important;            /* was opaque -> glass could not show through */
   border-color: var(--gl-neutral-border) !important;   /* was grey #2E323C */
   box-shadow: var(--gl-neutral-shadow) !important;     /* was "none" */
@@ -405,12 +419,12 @@ html[data-theme="dark"] {
   .btn-primary, .btn-danger, .btn-record, #sh-generate-ai-btn, #sh-play-normal-btn, #ielts-skip-question-btn,
   .sh-play-main-btn, #sh-record-btn, .sh-translate-btn, .sh-grammar-btn, .settings-save-button,
   .ielts-set-start, .ielts-refresh-btn, .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle,
-  [data-variant="primary"], [data-tone="danger"], .nav-btn, .api-health-lamp, .sh-history-arrow)),
+  [data-variant="primary"], [data-tone="danger"], .quick-setup-toggle, .nav-btn, .api-health-lamp, .sh-history-arrow)),
 :where(button, [role="button"]).gl-tap:not(:where(
   .btn-primary, .btn-danger, .btn-record, #sh-generate-ai-btn, #sh-play-normal-btn, #ielts-skip-question-btn,
   .sh-play-main-btn, #sh-record-btn, .sh-translate-btn, .sh-grammar-btn, .settings-save-button,
   .ielts-set-start, .ielts-refresh-btn, .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle,
-  [data-variant="primary"], [data-tone="danger"], .nav-btn, .api-health-lamp, .sh-history-arrow)) {
+  [data-variant="primary"], [data-tone="danger"], .quick-setup-toggle, .nav-btn, .api-health-lamp, .sh-history-arrow)) {
   background-color: transparent !important;
   background-image: linear-gradient(to bottom right,
     rgba(255,255,255,.10),
@@ -456,7 +470,7 @@ html[data-theme="light"] .sc-ui .sh-history-arrow { color: #3D4650; }
     .btn-primary, .btn-danger, .btn-record, #sh-generate-ai-btn, #sh-play-normal-btn, #ielts-skip-question-btn,
     .sh-play-main-btn, #sh-record-btn, .sh-translate-btn, .sh-grammar-btn, .settings-save-button,
     .ielts-set-start, .ielts-refresh-btn, .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle,
-    [data-variant="primary"], [data-tone="danger"], .nav-btn, .api-health-lamp, .sh-history-arrow)):not(
+    [data-variant="primary"], [data-tone="danger"], .quick-setup-toggle, .nav-btn, .api-health-lamp, .sh-history-arrow)):not(
     :disabled):not(.gl-tap):not([aria-pressed="true"], [aria-selected="true"], [aria-expanded="true"],
     [aria-current="page"], [aria-checked="true"], .is-on, .active, .is-playing):hover {
     background-image: var(--gl-neutral-bg-hover) !important;
