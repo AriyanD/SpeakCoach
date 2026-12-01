@@ -65,6 +65,16 @@ describe('stylesheet integrity', () => {
     expect(glassCss).toMatch(/html\[data-theme="light"\].*?svg\s*\{/s);
   });
 
+
+  it('keeps the primary bottom navigation wide and raises larger tab icons', () => {
+    const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(glassCss).toMatch(/\.bottom-nav\s*\{[^}]*width:\s*min\(84vw,\s*540px\)/i);
+    expect(glassCss).toMatch(/\.bottom-nav \.nav-btn\s*\{[^}]*height:\s*66px/i);
+    expect(glassCss).toMatch(/\.bottom-nav \.nav-btn svg\s*\{[^}]*width:\s*25px/i);
+    expect(glassCss).toContain('transform: translateY(-2px)');
+  });
+
   it('keeps form controls outside the glass button selector scope', () => {
     const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '');
