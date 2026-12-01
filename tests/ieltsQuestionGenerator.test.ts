@@ -832,6 +832,6 @@ describe('IELTS prompt modes', () => {
     expect(lightweight.system).toContain('exactly 6 Part 1 questions');
     expect(lightweight.system).toContain('exactly 4 distinct Part 3 questions');
     expect(lightweight.system).toContain('Public transport');
-    expect(standard.system).toContain('CREATIVE DIVERSITY LENSES');
+    expect(standard.system).toContain('USER-SELECTED THEME FOR PARTS 2 & 3');
   });
 });
