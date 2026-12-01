@@ -66,17 +66,21 @@ describe('stylesheet integrity', () => {
   });
 
 
-  it('keeps the main compact tray dimensions and aligns only its outer tab buttons', () => {
+  it('keeps the 80vw tray and enlarged tab buttons aligned to its edges', () => {
     const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '');
     const trayRule = glassCss.match(/\.bottom-nav\s*\{[^}]*width:\s*max-content\s*!important;[^}]*\}/);
+    expect(trayRule?.[0]).toMatch(/width:\s*80vw\s*!important/i);
     expect(trayRule?.[0]).toMatch(/max-width:\s*calc\(100vw\s*-\s*24px\)/i);
     expect(trayRule?.[0]).toMatch(/padding:\s*5px 8px 0/i);
     const buttonRule = [...glassCss.matchAll(/\.bottom-nav \.nav-btn\s*\{[^}]*\}/g)]
       .map(match => match[0]).at(-1);
+    expect(buttonRule).toMatch(/flex:\s*1 1 0/i);
+    expect(buttonRule).toMatch(/min-height:\s*64px/i);
     expect(buttonRule).toMatch(/margin-top:\s*-5px/i);
     expect(glassCss).toMatch(/\.bottom-nav \.nav-btn:first-child\s*\{[^}]*margin-left:\s*-8px/i);
     expect(glassCss).toMatch(/\.bottom-nav \.nav-btn:last-child\s*\{[^}]*margin-right:\s*-8px/i);
+    expect(glassCss).toMatch(/\.bottom-nav \.nav-btn svg\s*\{[^}]*transform:\s*translateY\(-4px\)/i);
     expect(glassCss).not.toContain('--nav-content-inset');
     expect(glassCss).not.toMatch(/\.view-container\s*\{/);
   });
@@ -99,7 +103,7 @@ describe('stylesheet integrity', () => {
     const autoOn = glassCss.match(/\.sc-ui\.sc-shadowing \.sh-translation-toggle\.is-on\s*\{[^}]*\}/);
     const autoOff = glassCss.match(/\.sc-ui\.sc-shadowing \.sh-translation-toggle\.is-off\s*\{[^}]*\}/);
     const autoOffIcon = glassCss.match(/\.sc-ui\.sc-shadowing \.sh-translation-toggle\.is-off svg\s*\{[^}]*\}/);
-    expect(grammarOn?.[0]).toMatch(/background:\s*var\(--sc-accent\)\s*!important/i);
+    expect(grammarOn?.[0]).toMatch(/background:\s*var\(--sc-accent-strong\)\s*!important/i);
     expect(grammarOn?.[0]).toMatch(/background-image:\s*var\(--gl-color-sheen\)\s*!important/i);
     expect(grammarOn?.[0]).toMatch(/box-shadow:\s*var\(--gl-color-shadow\)\s*!important/i);
     expect(grammarOn?.[0]).toMatch(/backdrop-filter:\s*var\(--gl-blur\)\s*!important/i);
