@@ -17,7 +17,9 @@ const LIGHTWEIGHT_OPENING_STARTERS: Partial<OpeningStarterSets> = {
   tr: [['Eğer','Sonra','Önce','Rağmen','Sırasında','Çünkü','Her','Bir','Bu','Ne','Daha'], ['Birçok','Bazı','İnsanlar','Çoğu','Şu','Aileler','Yerel','Farklı','Topluluklar','Çalışanlar','Öğrenciler']],
   fa: [['وقتی','پس','قبل','بعد','درحالی','اگر','باوجود','ازآنجا','هرزمان','چون','پس‌از'], ['بسیاری','برخی','مردم','هر','این','آن','یک','خانواده','دانشجویان','کارگران','گروه']],
   ar: [['عندما','بعد','قبل','بينما','رغم','منذ','كلما','أثناء','لأن','إذا','حين'], ['كثير','بعض','الناس','كل','هذا','هذه','أحد','العديد','المجتمع','الأسر','مختلف']],
-  ko: [['언제','후에','전에','동안','비록','이후','만약','때','최근','매번','먼저'], ['많은','일부','사람들','각','이','그','한','지역','가족','여러','대부분']]
+  ko: [['언제','후에','전에','동안','비록','이후','만약','때','최근','매번','먼저'], ['많은','일부','사람들','각','이','그','한','지역','가족','여러','대부분']],
+  zh: [['当','在','如','虽','因','每','随','经','自','为','随'], ['很','一','许','当','地','这','那','社','家','学','人']],
+  ja: [['もし','前','後','間','たとえ','以来','毎','一度','その後','以前','まず'], ['多く','一部','人々','各','この','その','地域','家族','学生','住民','企業']]
 };
 
 export function getLightweightOpeningConstraint(
@@ -37,9 +39,11 @@ export function isLightweightOpeningAllowed(
   constraint?: { allowedFirstWords: string[]; label: string }
 ): boolean {
   if (!constraint) return true;
-  const first = text.normalize('NFKC').trim()
-    .replace(/^[\p{P}\p{S}]+/u, '')
-    .split(/\s+/u)[0]?.toLocaleLowerCase(languageCode);
+  const cleaned = text.normalize('NFKC').trim().replace(/^[\p{P}\p{S}]+/u, '');
+  if (languageCode === 'zh' || languageCode === 'ja') {
+    return constraint.allowedFirstWords.some(word => cleaned.startsWith(word));
+  }
+  const first = cleaned.split(/\s+/u)[0]?.toLocaleLowerCase(languageCode);
   return !!first && constraint.allowedFirstWords.some(word => word.toLocaleLowerCase(languageCode) === first);
 }
 

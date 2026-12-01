@@ -564,7 +564,7 @@ async function generateAiShadowingSentences(
   }
   if (collected.length < count) {
     logGenerationRunMetrics({ feature: 'shadowing', mode: lightweight ? 'lightweight' : 'default', wallTimeMs: Date.now() - generationStartedAt, requests: actualRequests });
-    throw new Error(`Could not complete the sentence set: received ${collected.length} of ${count} valid sentences in at most ${calls} generation request(s). RejectionCounts=${JSON.stringify(Object.fromEntries(rejectionCounts))}; chunks=[${chunkDiagnostics.join('; ') || 'single-request path'}]; finishReason=${finishReasons.join(',') || 'unknown'}; ${lastError} Please try again.`);
+    throw new Error(`Could not complete the sentence set: received ${collected.length} of ${count} valid sentences after ${actualRequests} HTTP request(s) across ${calls} generation call(s). RejectionCounts=${JSON.stringify(Object.fromEntries(rejectionCounts))}; chunks=[${chunkDiagnostics.join('; ') || 'single-request path'}]; finishReason=${finishReasons.join(',') || 'unknown'}; ${lastError} Please try again.`);
   }
   await rememberVarietySentences(language.code, difficulty, collected.map(sentence => sentence.text));
   logGenerationRunMetrics({ feature: 'shadowing', mode: lightweight ? 'lightweight' : 'default', wallTimeMs: Date.now() - generationStartedAt, requests: actualRequests });
