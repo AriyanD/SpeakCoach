@@ -579,3 +579,17 @@ html .stitch-scope .settings-about-coffee:active {
   border-color: var(--gl-on-border) !important;
   box-shadow: var(--gl-on-shadow) !important;
 }
+
+
+/* Remove only the shared backing panel behind the three bottom tabs.
+   Keep the navigation footprint and each tab's individual glass surface intact. */
+.bottom-nav {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  overflow: visible !important;
+}
