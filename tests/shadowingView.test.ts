@@ -57,6 +57,9 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(grammarAction?.parentElement).toBe(grammarGroup);
     expect(grammarLanguageToggle?.parentElement).toBe(grammarGroup);
     expect(grammarAction?.nextElementSibling).toBe(grammarLanguageToggle);
+    expect(grammarLanguageToggle?.classList.contains('is-off')).toBe(true);
+    expect(grammarLanguageToggle?.getAttribute('aria-pressed')).toBe('false');
+    expect(root.querySelector('#sh-auto-translate-toggle')?.classList.contains('is-off')).toBe(true);
     expect(transcript).toBeNull();
     expect(root.querySelector('#sh-record-btn')?.classList.contains('btn-record')).toBe(true);
     expect(root.querySelector('#sh-translate-btn')?.classList.contains('btn-secondary')).toBe(true);
@@ -73,7 +76,10 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     const root = document.createElement('div'); document.body.appendChild(root);
     await bootstrapApp(root, 'shadowing');
     root.querySelector<HTMLButtonElement>('#sh-autoplay-next-btn')?.click();
+    const autoTranslateToggle = root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle');
+    expect(autoTranslateToggle?.classList.contains('is-off')).toBe(true);
     root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.click();
+    expect(autoTranslateToggle?.classList.contains('is-on')).toBe(true);
     await new Promise(resolve => setTimeout(resolve, 30));
     const { loadAppSettings } = await import('../src/storage/appSettings');
     await expect(loadAppSettings()).resolves.toMatchObject({ autoPlayNextShadowing: true, autoTranslateSentenceSets: true });
