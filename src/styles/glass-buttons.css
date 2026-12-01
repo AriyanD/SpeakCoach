@@ -272,3 +272,27 @@ html[data-theme="light"] :where(button, [role="button"]):not(.api-health-lamp):n
 /* Preserve the selected primary tab accent after light-mode neutral-icon rules. */
 .bottom-nav .nav-btn svg { color: currentColor !important; }
 .bottom-nav .nav-btn.active svg { color: var(--accent) !important; }
+
+/* Give the three primary destinations a wider, taller touch surface while
+   lifting and enlarging their icons away from the screen edge. */
+.bottom-nav {
+  width: min(84vw, 540px) !important;
+  max-width: calc(100vw - 24px) !important;
+  gap: 7px !important;
+  padding: 7px 10px 0 !important;
+}
+.bottom-nav .nav-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 66px !important;
+  height: 66px;
+  padding: 7px 8px 19px !important;
+  justify-content: center;
+  gap: 4px;
+}
+.bottom-nav .nav-btn svg {
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  transform: translateY(-2px);
+}
