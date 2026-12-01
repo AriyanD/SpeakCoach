@@ -276,10 +276,11 @@ html[data-theme="light"] :where(button, [role="button"]):not(.api-health-lamp):n
 /* Give the three primary destinations a wider, taller touch surface while
    lifting and enlarging their icons away from the screen edge. */
 .bottom-nav {
-  width: min(84vw, 540px) !important;
-  max-width: calc(100vw - 24px) !important;
+  /* Match the app's 640px content column instead of shrinking to a floating 84vw tray. */
+  width: min(100vw, 640px) !important;
+  max-width: min(100vw, 640px) !important;
   gap: 7px !important;
-  padding: 7px 10px 0 !important;
+  padding: 7px 21px 0 !important;
 }
 .bottom-nav .nav-btn {
   flex: 1 1 0;
@@ -295,4 +296,16 @@ html[data-theme="light"] :where(button, [role="button"]):not(.api-health-lamp):n
   height: 25px;
   flex: 0 0 25px;
   transform: translateY(-2px);
+}
+
+/* Keep tab-button edges aligned with .view-container at each content breakpoint.
+   The extra 1px is the navigation tray's border. */
+@media (max-width: 519px) {
+  .bottom-nav { padding-inline: 17px !important; }
+}
+@media (max-width: 390px) {
+  .bottom-nav { padding-inline: 12px !important; }
+}
+@media (max-width: 360px) {
+  .bottom-nav { padding-inline: 11px !important; }
 }
