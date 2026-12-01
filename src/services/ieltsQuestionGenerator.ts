@@ -771,7 +771,7 @@ export async function generateIeltsQuestionSets(
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : String(error);
           const providerPressure = /HTTP\s*(?:429|5\d\d)|rate limit|overloaded|temporarily unavailable|timed?\s*out|ETIMEDOUT|ECONNRESET|ECONNABORTED|cooldown/i.test(errorMessage);
-          if (providerPressure) reduceOnProviderPressure();
+          if (lightweight && providerPressure) reduceOnProviderPressure();
           if (!(error instanceof LlmQuestionGenerationError) || !error.retryable) {
             fatalError = error;
             return;
