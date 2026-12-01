@@ -51,7 +51,7 @@ html[data-theme="dark"] {
 }
 
 /* Neutral buttons: glass surface, white icon, existing label and geometry preserved. */
-:where(button, [role="button"]) {
+:where(button, [role="button"]):not(.api-health-lamp) {
   border-color: var(--gl-neutral-border);
   background-image: var(--gl-neutral-bg) !important;
   box-shadow: var(--gl-neutral-shadow);
@@ -178,4 +178,93 @@ html[data-theme="dark"] {
 }
 @media (prefers-reduced-motion: reduce) {
   :where(button, [role="button"]) { transition: none !important; }
+}
+
+
+/* Follow-up polish: API health indicators are controls, but only the status
+   dot itself receives the glass treatment. Keep its clickable hit-area compact. */
+.sc-ui .api-health-lamp {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.sc-ui .api-health-lamp > span {
+  box-sizing: border-box;
+  border: 1px solid rgba(255,255,255,.62);
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,.78),
+    inset 0 -1px 2px rgba(18,19,22,.20),
+    0 1px 4px rgba(18,19,22,.14),
+    0 0 7px color-mix(in srgb, currentColor 20%, transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(1.35);
+  backdrop-filter: blur(8px) saturate(1.35);
+}
+
+/* Compact floating navigation tray: only spans the three primary tabs. */
+.bottom-nav {
+  left: 50% !important;
+  right: auto !important;
+  bottom: -8px !important;
+  transform: translateX(-50%) !important;
+  width: max-content !important;
+  max-width: calc(100vw - 24px) !important;
+  display: flex !important;
+  align-items: stretch;
+  justify-content: center;
+  gap: 5px !important;
+  padding: 5px 8px 0 !important;
+  border: 1px solid var(--gl-neutral-border) !important;
+  border-bottom: 0 !important;
+  border-radius: 17px 17px 0 0 !important;
+  background: var(--gl-neutral-bg) !important;
+  box-shadow: var(--gl-neutral-shadow) !important;
+  -webkit-backdrop-filter: var(--gl-blur);
+  backdrop-filter: var(--gl-blur);
+  overflow: hidden;
+}
+.bottom-nav .nav-btn {
+  flex: 0 1 104px;
+  min-width: 82px;
+  min-height: 58px !important;
+  height: 58px;
+  margin: 0 0 -8px;
+  padding: 7px 8px 15px !important;
+  border: 0 !important;
+  border-bottom: 0 !important;
+  border-radius: 13px 13px 0 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--text-secondary);
+}
+.bottom-nav .nav-btn.active {
+  color: var(--accent) !important;
+  background: var(--accent-soft) !important;
+}
+.bottom-nav .nav-btn svg { color: currentColor !important; stroke: currentColor; }
+
+/* Light appearance: neutral-control glyphs must be dark enough on pale glass.
+   Dark appearance rules above remain unchanged. */
+html[data-theme="light"] :where(button, [role="button"]):not(.api-health-lamp):not(:is(
+  .btn-primary, .btn-danger, .btn-record, #sh-generate-ai-btn, #sh-play-normal-btn, #ielts-skip-question-btn,
+  .sh-play-main-btn, #sh-record-btn, .sh-translate-btn, .sh-grammar-btn,
+  .settings-save-button, .ielts-set-start, .ielts-refresh-btn,
+  .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle,
+  [data-variant="primary"], [data-tone="danger"]
+)) svg {
+  color: #3D4650 !important;
+  stroke: currentColor;
+}
+html[data-theme="light"] :where(button, [role="button"]):not(.api-health-lamp):not(:is(
+  .btn-primary, .btn-danger, .btn-record, #sh-generate-ai-btn, #sh-play-normal-btn, #ielts-skip-question-btn,
+  .sh-play-main-btn, #sh-record-btn, .sh-translate-btn, .sh-grammar-btn,
+  .settings-save-button, .ielts-set-start, .ielts-refresh-btn,
+  .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle,
+  [data-variant="primary"], [data-tone="danger"]
+)) :is(.quick-setup-toggle-icon, .provider-picker-chevron, .settings-chevron) {
+  color: #3D4650 !important;
+  border-color: #3D4650 !important;
 }
