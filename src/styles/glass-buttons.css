@@ -203,13 +203,14 @@ html[data-theme="dark"] {
   backdrop-filter: blur(8px) saturate(1.35);
 }
 
-/* Compact floating navigation tray: only spans the three primary tabs. */
+/* Floating navigation tray: keep the existing glass treatment while giving
+   the tray and all three tabs a shared 80vw footprint. */
 .bottom-nav {
   left: 50% !important;
   right: auto !important;
   bottom: -8px !important;
   transform: translateX(-50%) !important;
-  width: max-content !important;
+  width: 80vw !important;
   max-width: calc(100vw - 24px) !important;
   display: flex !important;
   align-items: stretch;
@@ -226,10 +227,10 @@ html[data-theme="dark"] {
   overflow: hidden;
 }
 .bottom-nav .nav-btn {
-  flex: 0 1 104px;
-  min-width: 82px;
-  min-height: 58px !important;
-  height: 58px;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 64px !important;
+  height: 64px;
   margin: 0 0 -8px;
   padding: 7px 8px 15px !important;
   border: 0 !important;
@@ -244,7 +245,11 @@ html[data-theme="dark"] {
   color: var(--accent) !important;
   background: var(--accent-soft) !important;
 }
-.bottom-nav .nav-btn svg { color: currentColor !important; stroke: currentColor; }
+.bottom-nav .nav-btn svg {
+  color: currentColor !important;
+  stroke: currentColor;
+  transform: translateY(-4px);
+}
 
 /* Light appearance: neutral-control glyphs must be dark enough on pale glass.
    Dark appearance rules above remain unchanged. */
@@ -273,12 +278,9 @@ html[data-theme="light"] :where(button, [role="button"]):not(.api-health-lamp):n
 .bottom-nav .nav-btn svg { color: currentColor !important; }
 .bottom-nav .nav-btn.active svg { color: var(--accent) !important; }
 
-/* Preserve the compact tray width from main. Move only the tab buttons:
-   their top edges meet the tray top, and the outer buttons reach its side edges.
-   Negative margins consume the tray's existing padding; tray dimensions stay unchanged. */
+/* Align the tab surfaces with the tray's top and outer edges without
+   changing the tray's glass shape or the buttons' lower-edge treatment. */
 .bottom-nav .nav-btn {
-  flex: 1 1 104px;
-  min-width: 82px;
   margin-top: -5px;
 }
 .bottom-nav .nav-btn:first-child { margin-left: -8px; }
@@ -287,7 +289,7 @@ html[data-theme="light"] :where(button, [role="button"]):not(.api-health-lamp):n
 /* Exact state matching for the two Shadowing translation toggles.
    These rules intentionally come last to beat generic light-theme SVG colors. */
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-on {
-  background: var(--sc-accent) !important;
+  background: var(--sc-accent-strong) !important;
   background-image: var(--gl-color-sheen) !important;
   box-shadow: var(--gl-color-shadow) !important;
   -webkit-backdrop-filter: var(--gl-blur) !important;
