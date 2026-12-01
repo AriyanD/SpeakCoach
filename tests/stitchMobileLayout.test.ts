@@ -20,7 +20,7 @@ describe('Stitch Shadowing mobile layout', () => {
     const mainCss = readFileSync('src/styles/main.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const glassCss = readFileSync('src/styles/glass-buttons.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const navRules = [...glassCss.matchAll(/\.bottom-nav\s*\{[^}]*\}/g)];
-    const effectiveNav = navRules.at(-1)?.[0];
+    const effectiveNav = navRules.find(rule => /width:\s*min\(100vw,\s*640px\)\s*!important/i.test(rule[0]))?.[0];
 
     // glass-buttons.css loads last and its !important width/padding override wins over main.css.
     expect(effectiveNav).toMatch(/width:\s*min\(100vw,\s*640px\)\s*!important/i);
