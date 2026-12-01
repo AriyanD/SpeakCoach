@@ -273,49 +273,25 @@ html[data-theme="light"] :where(button, [role="button"]):not(.api-health-lamp):n
 .bottom-nav .nav-btn svg { color: currentColor !important; }
 .bottom-nav .nav-btn.active svg { color: var(--accent) !important; }
 
-/* Keep the content panel unchanged. Expand only the navigation buttons so
-   their outer edges meet the .view-container content edges. #app is capped at 620px;
-   the 18px allowance is the tray border + its 8px inner padding on both sides. */
-.bottom-nav {
-  --nav-content-inset: 18px;
-  width: calc(min(100vw, 620px) - var(--nav-content-inset) - var(--nav-content-inset) + 18px) !important;
-  max-width: calc(min(100vw, 620px) - var(--nav-content-inset) - var(--nav-content-inset) + 18px) !important;
-  gap: 7px !important;
-  padding: 7px 8px 0 !important;
-}
-@media (min-width: 520px) {
-  .bottom-nav { --nav-content-inset: 22px; }
-}
-@media (max-width: 390px) {
-  .bottom-nav { --nav-content-inset: 13px; }
-}
-@media (max-width: 360px) {
-  .bottom-nav { --nav-content-inset: 12px; }
-}
+/* Preserve the compact tray width from main. Move only the tab buttons:
+   their top edges meet the tray top, and the outer buttons reach its side edges.
+   Negative margins consume the tray's existing padding; tray dimensions stay unchanged. */
 .bottom-nav .nav-btn {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 66px !important;
-  height: 66px;
-  padding: 7px 8px 19px !important;
-  justify-content: center;
-  gap: 4px;
+  flex: 1 1 104px;
+  min-width: 82px;
+  margin-top: -5px;
 }
-.bottom-nav .nav-btn svg {
-  width: 25px;
-  height: 25px;
-  flex: 0 0 25px;
-  transform: translateY(-2px);
-}
-
-
-
+.bottom-nav .nav-btn:first-child { margin-left: -8px; }
+.bottom-nav .nav-btn:last-child { margin-right: -8px; }
 
 /* Exact state matching for the two Shadowing translation toggles.
    These rules intentionally come last to beat generic light-theme SVG colors. */
 #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-toggle.is-on {
   background: var(--sc-accent) !important;
-  background-image: none !important;
+  background-image: var(--gl-color-sheen) !important;
+  box-shadow: var(--gl-color-shadow) !important;
+  -webkit-backdrop-filter: var(--gl-blur) !important;
+  backdrop-filter: var(--gl-blur) !important;
   opacity: 1 !important;
   color: #0F1115 !important;
 }
