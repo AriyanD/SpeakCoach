@@ -16,7 +16,7 @@ describe('Stitch Shadowing mobile layout', () => {
     expect(css).toContain('.pill-btn { min-width: 0; white-space: nowrap; }');
   });
 
-  it('aligns only the navigation-button edges with the unchanged content column', () => {
+  it('preserves the compact main navigation tray while aligning its buttons to its edges', () => {
     const mainCss = readFileSync('src/styles/main.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const glassCss = readFileSync('src/styles/glass-buttons.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     expect(mainCss).toContain('#app {\n  max-width: 620px;');
@@ -25,14 +25,13 @@ describe('Stitch Shadowing mobile layout', () => {
     expect(mainCss).toContain('@media (max-width: 390px) {\n  .view-container { padding: 16px 13px 25px;');
     expect(mainCss).toContain('@media (max-width: 360px) {\n  .view-container { padding-inline: 12px;');
 
-    const navRule = glassCss.match(/\.bottom-nav\s*\{[^}]*--nav-content-inset:\s*18px;[^}]*\}/);
-    expect(navRule?.[0]).toMatch(/min\(100vw,\s*620px\)/i);
-    expect(navRule?.[0]).toMatch(/-\s*var\(--nav-content-inset\)\s*-\s*var\(--nav-content-inset\)\s*\+\s*18px/i);
-    expect(navRule?.[0]).toMatch(/padding:\s*7px 8px 0/i);
-    expect(glassCss).toMatch(/@media\s*\(min-width:\s*520px\)\s*\{\s*\.bottom-nav\s*\{\s*--nav-content-inset:\s*22px/i);
-    expect(glassCss).toMatch(/@media\s*\(max-width:\s*390px\)\s*\{\s*\.bottom-nav\s*\{\s*--nav-content-inset:\s*13px/i);
-    expect(glassCss).toMatch(/@media\s*\(max-width:\s*360px\)\s*\{\s*\.bottom-nav\s*\{\s*--nav-content-inset:\s*12px/i);
+    const trayRule = glassCss.match(/\.bottom-nav\s*\{[^}]*width:\s*max-content\s*!important;[^}]*\}/);
+    expect(trayRule?.[0]).toMatch(/max-width:\s*calc\(100vw\s*-\s*24px\)/i);
+    expect(trayRule?.[0]).toMatch(/padding:\s*5px 8px 0/i);
+    expect(glassCss).toMatch(/\.bottom-nav \.nav-btn:first-child\s*\{[^}]*margin-left:\s*-8px/i);
+    expect(glassCss).toMatch(/\.bottom-nav \.nav-btn:last-child\s*\{[^}]*margin-right:\s*-8px/i);
+    expect(glassCss).toMatch(/\.bottom-nav \.nav-btn\s*\{[^}]*margin-top:\s*-5px/i);
+    expect(glassCss).not.toContain('--nav-content-inset');
     expect(glassCss).not.toMatch(/\.view-container\s*\{/);
-    expect(glassCss).not.toMatch(/\.bottom-nav\s*\{[^}]*padding-inline:\s*(17|12|11)px\s*!important/i);
   });
 });
