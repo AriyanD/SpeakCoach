@@ -75,6 +75,24 @@ describe('stylesheet integrity', () => {
     expect(glassCss).toContain('transform: translateY(-2px)');
   });
 
+  it('styles the support link as glass and removes only the bottom navigation backing panel', () => {
+    const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8');
+    const coffeeRule = glassCss.match(/html \.stitch-scope \.settings-about-coffee\\s*\\{[^}]*\\}/)?.[0];
+    const navRule = glassCss.match(/\\.bottom-nav\\s*\\{[^}]*overflow:\\s*visible\\s*!important;[^}]*\\}/)?.[0];
+    expect(coffeeRule).toContain('background-image: var(--gl-neutral-bg)');
+    expect(coffeeRule).toContain('backdrop-filter: var(--gl-blur)');
+    expect(navRule).toContain('background: transparent !important');
+    expect(navRule).toContain('box-shadow: none !important');
+    expect(navRule).toContain('border: 0 !important');
+    expect(glassCss).toContain('.bottom-nav .nav-btn');
+  });
+
+  it('matches the Retry-to-Replay gap to the two Replay controls', () => {
+    const shadowCss = readFileSync(resolve(stylesDirectory, 'stitch-shadowing.css'), 'utf8');
+    expect(shadowCss).toMatch(/\\.sh-retry-weak-actions\\s*\\{\\s*margin-bottom:\\s*-4px;\\s*\\}/);
+    expect(shadowCss).toMatch(/\\.sh-report-playback-actions\\s*\\{[^}]*gap:\\s*8px/);
+  });
+
   it('keeps form controls outside the glass button selector scope', () => {
     const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '');
