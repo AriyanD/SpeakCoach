@@ -16,8 +16,6 @@
 
 <h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">دانلود برنامه</a> 👈</h2>
 
-## پیش‌نمایش برنامه
-
 <table align="center" width="100%" dir="rtl" style="width:100%;table-layout:fixed">
 <tr><th colspan="3" align="center"><h2>حمایت از SpeakCoach</h2></th></tr>
 <tr>
@@ -25,6 +23,8 @@
 <td width="33.333%" align="center" valign="top"><strong>کمک با رمزارز</strong><br><b>BNB / BEP-20 · BNB Smart Chain</b><br><img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&amp;data=0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39" width="140" alt="QR دریافت روی شبکه BNB Smart Chain"><br><code>0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39</code><br><sub>شبکه BNB Smart Chain (BEP-20) را انتخاب کنید.</sub></td>
 <td width="33.333%" align="center" valign="top"><strong>کمک ریالی</strong><br><a href="https://www.coffeebede.com/ariyand"><img src="docs/donate-coffee.svg" width="140" alt="QR خرید قهوه برای حمایت از برنامه"></a><br><a href="https://www.coffeebede.com/ariyand"><b>☕ من را یک قهوه مهمان کنید</b></a></td>
 </tr></table>
+
+## پیش‌نمایش برنامه
 
 <table dir="ltr">
 <tr>
