@@ -16,6 +16,12 @@
 
 <h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">Download here</a> 👈</h2>
 
+## App preview
+
+| Shadowing | Shadowing | IELTS Speaking | IELTS result |
+|:--:|:--:|:--:|:--:|
+| **Translate before practising**<br><img src="docs/screenshots/dark-02-shadowing-exercise-to-translate.png" width="155" alt="Translate before practising"> | **Shadowing exercise feedback**<br><img src="docs/screenshots/dark-04-shadowing-exercise-result.png" width="155" alt="Shadowing exercise feedback"> | **IELTS question sets**<br><img src="docs/screenshots/dark-05-ielts-question-sets.png" width="155" alt="IELTS question sets"> | **Result summary and assessment criteria**<br><img src="docs/screenshots/dark-08a-ielts-result-summary-criteria.png" width="155" alt="Result summary and assessment criteria"> |
+
 
 </div>
 
@@ -55,45 +61,10 @@ There is **no SpeakCoach server and no subscription**. You connect your own AI p
 - **Translation and grammar help:** translate a sentence or selected words, or translate a generated set in one batch. Choose the translation language and whether grammar explanations appear in the practice language or translation language; ask follow-up questions in the built-in tutor chat.
 - **Fast replays:** AI voice audio for the active set is saved on your phone, so sentences you already heard play again instantly, even after restarting the app. Upcoming sentences are fetched in the background in groups of four as you progress (can be switched off in Settings to save quota).
 
-<p align="center">
-  <img src="docs/screenshots/white-02-shadowing-exercise-to-translate.png" alt="Translate a sentence before practising" width="320">
-  <br><em>Translate a sentence before practising</em>
-</p>
 
-<p align="center">
-  <img src="docs/screenshots/white-03-shadowing-translation-grammar-chat.png" alt="Translation, grammar help and tutor chat" width="320">
-  <br><em>Translation, grammar help and tutor chat</em>
-</p>
 
-<p align="center">
-  <img src="docs/screenshots/white-04-shadowing-exercise-result.png" alt="Shadowing exercise feedback and result" width="320">
-  <br><em>Shadowing exercise feedback and result</em>
-</p>
 
-<details>
-<summary>Show dark theme screenshots</summary>
 
-<p align="center">
-  <img src="docs/screenshots/dark-02-shadowing-exercise-to-translate.png" alt="Translate a sentence before practising" width="320">
-  <br><em>Translate a sentence before practising</em>
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/dark-03-shadowing-translation-grammar-chat.png" alt="Translation, grammar help and tutor chat" width="320">
-  <br><em>Translation, grammar help and tutor chat</em>
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/dark-04-shadowing-exercise-result.png" alt="Shadowing exercise feedback and result" width="320">
-  <br><em>Shadowing exercise feedback and result</em>
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/dark-10-sentence-set-settings.png" alt="Sentence-set options" width="320">
-  <br><em>Sentence-set options</em>
-</p>
-
-</details>
 
 
 <p align="center">
@@ -109,110 +80,17 @@ There is **no SpeakCoach server and no subscription**. You connect your own AI p
 - **History and trends**, per-criterion feedback, corrections, vocabulary upgrades, and **re-evaluation** with Automatic, API 1 only or API 2 only. A failed re-evaluation shows its reason on the spot and never overwrites a score you already have.
 - Interrupted sessions keep your answers so you can retry evaluation later.
 
-<p align="center">
-  <img src="docs/screenshots/white-05-ielts-question-sets.png" alt="IELTS question sets" width="320">
-  <br><em>IELTS question sets</em>
-</p>
 
-<p align="center">
-  <img src="docs/screenshots/white-06-ielts-examiner-speaking.png" alt="Examiner speaking" width="320">
-  <br><em>Examiner speaking</em>
-</p>
 
-<p align="center">
-  <img src="docs/screenshots/white-07-ielts-candidate-speaking.png" alt="Candidate speaking" width="320">
-  <br><em>Candidate speaking</em>
-</p>
 
-<p align="center">
-  <img src="docs/screenshots/white-08a-ielts-result-summary-criteria.png" alt="Result summary and assessment criteria" width="320">
-  <br><em>Result summary and assessment criteria</em>
-</p>
 
-<p align="center">
-  <img src="docs/screenshots/white-08b-ielts-result-focus-progress.png" alt="Next focus and progress" width="320">
-  <br><em>Next focus and progress</em>
-</p>
 
-<p align="center">
-  <img src="docs/screenshots/white-08c-ielts-result-corrections.png" alt="Answer corrections" width="320">
-  <br><em>Answer corrections</em>
-</p>
 
-<p align="center">
-  <img src="docs/screenshots/white-08d-ielts-result-vocab-statistics.png" alt="Vocabulary statistics" width="320">
-  <br><em>Vocabulary statistics</em>
-</p>
 
-<p align="center">
-  <img src="docs/screenshots/white-08e-ielts-result-model-answers.png" alt="Model answers" width="320">
-  <br><em>Model answers</em>
-</p>
 
-<p align="center">
-  <img src="docs/screenshots/white-08f-ielts-result-answer-transcripts.png" alt="Answer transcripts" width="320">
-  <br><em>Answer transcripts</em>
-</p>
 
-<p align="center">
-  <img src="docs/screenshots/white-09-ielts-corrections-vocabulary.png" alt="Corrections and vocabulary improvements" width="320">
-  <br><em>Corrections and vocabulary improvements</em>
-</p>
 
-<details>
-<summary>Show dark theme screenshots</summary>
 
-<p align="center">
-  <img src="docs/screenshots/dark-05-ielts-question-sets.png" alt="IELTS question sets" width="320">
-  <br><em>IELTS question sets</em>
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/dark-06-ielts-examiner-speaking.png" alt="Examiner speaking" width="320">
-  <br><em>Examiner speaking</em>
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/dark-07-ielts-candidate-speaking.png" alt="Candidate speaking" width="320">
-  <br><em>Candidate speaking</em>
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/dark-08a-ielts-result-summary-criteria.png" alt="Result summary and assessment criteria" width="320">
-  <br><em>Result summary and assessment criteria</em>
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/dark-08b-ielts-result-focus-progress.png" alt="Next focus and progress" width="320">
-  <br><em>Next focus and progress</em>
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/dark-08c-ielts-result-corrections.png" alt="Answer corrections" width="320">
-  <br><em>Answer corrections</em>
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/dark-08d-ielts-result-vocab-statistics.png" alt="Vocabulary statistics" width="320">
-  <br><em>Vocabulary statistics</em>
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/dark-08e-ielts-result-model-answers.png" alt="Model answers" width="320">
-  <br><em>Model answers</em>
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/dark-08f-ielts-result-answer-transcripts.png" alt="Answer transcripts" width="320">
-  <br><em>Answer transcripts</em>
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/dark-09-ielts-corrections-vocabulary.png" alt="Corrections and vocabulary improvements" width="320">
-  <br><em>Corrections and vocabulary improvements</em>
-</p>
-
-</details>
 
 
 <p align="center">
@@ -305,9 +183,34 @@ TypeScript · vanilla DOM UI · Vite · Capacitor 6 (Android) · Vitest · GitHu
 - [Changelog and upcoming release notes](CHANGELOG.md)
 - [Mobile preview in the browser](MOBILE_PREVIEW.md)
 
-## Screenshots
+## Screenshot gallery
 
-The feature screenshots are grouped with their corresponding Shadowing and IELTS sections above.
+Dark-theme screenshots are shown by default. Expand the section below to view the light-theme versions.
+
+| Shadowing | Shadowing | IELTS Speaking | IELTS result |
+|:--:|:--:|:--:|:--:|
+| **Translate before practising**<br><img src="docs/screenshots/dark-02-shadowing-exercise-to-translate.png" width="170" alt="Translate before practising"> | **Translation, grammar help and tutor chat**<br><img src="docs/screenshots/dark-03-shadowing-translation-grammar-chat.png" width="170" alt="Translation, grammar help and tutor chat"> | **Shadowing exercise feedback**<br><img src="docs/screenshots/dark-04-shadowing-exercise-result.png" width="170" alt="Shadowing exercise feedback"> | **IELTS question sets**<br><img src="docs/screenshots/dark-05-ielts-question-sets.png" width="170" alt="IELTS question sets"> |
+
+| **Examiner speaking screen**<br><img src="docs/screenshots/dark-06-ielts-examiner-speaking.png" width="170" alt="Examiner speaking screen"> | **Candidate speaking screen**<br><img src="docs/screenshots/dark-07-ielts-candidate-speaking.png" width="170" alt="Candidate speaking screen"> | **Result summary and assessment criteria**<br><img src="docs/screenshots/dark-08a-ielts-result-summary-criteria.png" width="170" alt="Result summary and assessment criteria"> | **Next focus and progress**<br><img src="docs/screenshots/dark-08b-ielts-result-focus-progress.png" width="170" alt="Next focus and progress"> |
+
+| **Answer corrections**<br><img src="docs/screenshots/dark-08c-ielts-result-corrections.png" width="170" alt="Answer corrections"> | **Vocabulary statistics**<br><img src="docs/screenshots/dark-08d-ielts-result-vocab-statistics.png" width="170" alt="Vocabulary statistics"> | **Model answers**<br><img src="docs/screenshots/dark-08e-ielts-result-model-answers.png" width="170" alt="Model answers"> | **Answer transcripts**<br><img src="docs/screenshots/dark-08f-ielts-result-answer-transcripts.png" width="170" alt="Answer transcripts"> |
+
+| **Corrections and vocabulary improvements**<br><img src="docs/screenshots/dark-09-ielts-corrections-vocabulary.png" width="170" alt="Corrections and vocabulary improvements"> | **Sentence-set options**<br><img src="docs/screenshots/dark-10-sentence-set-settings.png" width="170" alt="Sentence-set options"> |   |   |
+
+<details>
+<summary>Show light theme screenshots</summary>
+
+| Shadowing | Shadowing | IELTS Speaking | IELTS result |
+|:--:|:--:|:--:|:--:|
+| **Translate before practising**<br><img src="docs/screenshots/white-02-shadowing-exercise-to-translate.png" width="170" alt="Translate before practising"> | **Translation, grammar help and tutor chat**<br><img src="docs/screenshots/white-03-shadowing-translation-grammar-chat.png" width="170" alt="Translation, grammar help and tutor chat"> | **Shadowing exercise feedback**<br><img src="docs/screenshots/white-04-shadowing-exercise-result.png" width="170" alt="Shadowing exercise feedback"> | **IELTS question sets**<br><img src="docs/screenshots/white-05-ielts-question-sets.png" width="170" alt="IELTS question sets"> |
+
+| **Examiner speaking screen**<br><img src="docs/screenshots/white-06-ielts-examiner-speaking.png" width="170" alt="Examiner speaking screen"> | **Candidate speaking screen**<br><img src="docs/screenshots/white-07-ielts-candidate-speaking.png" width="170" alt="Candidate speaking screen"> | **Result summary and assessment criteria**<br><img src="docs/screenshots/white-08a-ielts-result-summary-criteria.png" width="170" alt="Result summary and assessment criteria"> | **Next focus and progress**<br><img src="docs/screenshots/white-08b-ielts-result-focus-progress.png" width="170" alt="Next focus and progress"> |
+
+| **Answer corrections**<br><img src="docs/screenshots/white-08c-ielts-result-corrections.png" width="170" alt="Answer corrections"> | **Vocabulary statistics**<br><img src="docs/screenshots/white-08d-ielts-result-vocab-statistics.png" width="170" alt="Vocabulary statistics"> | **Model answers**<br><img src="docs/screenshots/white-08e-ielts-result-model-answers.png" width="170" alt="Model answers"> | **Answer transcripts**<br><img src="docs/screenshots/white-08f-ielts-result-answer-transcripts.png" width="170" alt="Answer transcripts"> |
+
+| **Corrections and vocabulary improvements**<br><img src="docs/screenshots/white-09-ielts-corrections-vocabulary.png" width="170" alt="Corrections and vocabulary improvements"> |   |   |   |
+
+</details>
 
 ## Support the project ☕
 
