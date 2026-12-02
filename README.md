@@ -20,7 +20,7 @@
 
 ### 💜 Support SpeakCoach
 
-<sub dir="ltr">Free, no server, no subscription. Scan a QR code or copy an address.</sub>
+<sub dir="ltr">SpeakCoach is free and built in spare time. If it helps your practice and you would like to support further development:</sub>
 
 <table width="100%">
 <tr>
