@@ -46,7 +46,7 @@ SpeakCoach یک مربی تمرین برای کسانی است که می‌خو�
 ## ویژگی‌ها
 
 <p align="center">
-  <img src="docs/screenshots/light_00shadowing.jpg" alt="صفحهٔ تمرین شدوئینگ SpeakCoach" width="720">
+  <img src="docs/screenshots/light-0-shadowing.jpg" alt="صفحهٔ تمرین شدوئینگ SpeakCoach" width="720">
 </p>
 
 ### شدوئینگ
@@ -61,7 +61,7 @@ SpeakCoach یک مربی تمرین برای کسانی است که می‌خو�
 - **پخش مجدد سریع:** صدای هوش مصنوعی مجموعهٔ فعال روی گوشی ذخیره می‌شود؛ جمله‌هایی که قبلاً شنیده‌اید حتی بعد از بستن و باز کردن برنامه فوراً پخش می‌شوند. جمله‌های بعدی با پیشرفت شما به‌صورت گروه‌های چهارتایی در پس‌زمینه گرفته می‌شوند (برای صرفه‌جویی در سهمیه می‌توانید در تنظیمات خاموشش کنید).
 
 <p align="center">
-  <img src="docs/screenshots/light_00IELTS.jpg" alt="صفحهٔ اسپیکینگ آیلتس SpeakCoach" width="720">
+  <img src="docs/screenshots/light-0-IELTS.jpg" alt="صفحهٔ اسپیکینگ آیلتس SpeakCoach" width="720">
 </p>
 
 ### اسپیکینگ آیلتس
@@ -74,7 +74,7 @@ SpeakCoach یک مربی تمرین برای کسانی است که می‌خو�
 - اگر جلسه ناقص بماند، پاسخ‌هایتان ذخیره می‌شود و بعداً می‌توانید ارزیابی را دوباره امتحان کنید.
 
 <p align="center">
-  <img src="docs/screenshots/light_00IELTSResult.jpg" alt="صفحهٔ نتیجهٔ ارزیابی آیلتس SpeakCoach" width="720">
+  <img src="docs/screenshots/light-0-IELTS-Result.jpg" alt="صفحهٔ نتیجهٔ ارزیابی آیلتس SpeakCoach" width="720">
 </p>
 
 ### هوش مصنوعی انعطاف‌پذیر، با جایگزین
