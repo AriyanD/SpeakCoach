@@ -16,6 +16,22 @@
 
 <h2><a href="https://www.coffeebede.com/ariyand">☕ Buy me a coffee</a></h2>
 
+<h2>💛 Support SpeakCoach with crypto</h2>
+
+**Network: BNB Smart Chain (BEP-20) only**
+
+Scan the QR code or copy the address below. Make sure your wallet is set to **BNB Smart Chain** before sending.
+
+<p align="center">
+  <img src="docs/donate-bnb-smart-chain.svg" alt="BNB Smart Chain donation QR code" width="220">
+</p>
+
+```text
+0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39
+```
+
+> Send only assets on BNB Smart Chain (BEP-20) to this address. Do not send TRC-20, ERC-20, or assets on another network. Network fees may apply.
+
 <h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">Download here</a> 👈</h2>
 
 ## App preview
