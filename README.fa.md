@@ -16,9 +16,6 @@
 
 <h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">Download here</a> 👈</h2>
 
-| شدوئینگ | اسپیکینگ آیلتس | نتیجهٔ آیلتس |
-|:--:|:--:|:--:|
-| <img src="docs/screenshots/light-0-shadowing.jpg" width="220" alt="صفحهٔ شدوئینگ"> | <img src="docs/screenshots/light-0-IELTS.jpg" width="220" alt="صفحهٔ اسپیکینگ آیلتس"> | <img src="docs/screenshots/light-0-IELTS-Result.jpg" width="220" alt="نتیجهٔ آیلتس"> |
 
 </div>
 
