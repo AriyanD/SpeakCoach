@@ -16,9 +16,9 @@
 
 <h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">Download here</a> 👈</h2>
 
-| Shadowing | Shadowing score | IELTS question sets | IELTS result | Settings |
-|:--:|:--:|:--:|:--:|:--:|
-| <img src="docs/screenshots/dark-03-shadowing.png" width="160" alt="Shadowing Trainer, dark theme"> | <img src="docs/screenshots/dark-03b-shadowing-result.png" width="160" alt="Shadowing score, dark theme"> | <img src="docs/screenshots/dark-04-ielts.png" width="160" alt="IELTS question sets, dark theme"> | <img src="docs/screenshots/dark-05b-ielts-result.png" width="160" alt="IELTS result, dark theme"> | <img src="docs/screenshots/dark-06-settings.png" width="160" alt="Settings, dark theme"> |
+| Shadowing | IELTS Speaking | IELTS result |
+|:--:|:--:|:--:|
+| <img src="docs/screenshots/light-0-shadowing.jpg" width="220" alt="SpeakCoach Shadowing"> | <img src="docs/screenshots/light-0-IELTS.jpg" width="220" alt="SpeakCoach IELTS Speaking"> | <img src="docs/screenshots/light-0-IELTS-Result.jpg" width="220" alt="SpeakCoach IELTS result"> |
 
 </div>
 
@@ -58,6 +58,47 @@ There is **no SpeakCoach server and no subscription**. You connect your own AI p
 - **Translation and grammar help:** translate a sentence or selected words, or translate a generated set in one batch. Choose the translation language and whether grammar explanations appear in the practice language or translation language; ask follow-up questions in the built-in tutor chat.
 - **Fast replays:** AI voice audio for the active set is saved on your phone, so sentences you already heard play again instantly, even after restarting the app. Upcoming sentences are fetched in the background in groups of four as you progress (can be switched off in Settings to save quota).
 
+<details>
+<summary>More Shadowing screenshots (including Dark theme)</summary>
+
+<p align="center">
+  <img src="docs/screenshots/white-02-shadowing-exercise-to-translate.png" alt="Translate a sentence before practising" width="320">
+  <br><em>Translate a sentence before practising</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-03-shadowing-translation-grammar-chat.png" alt="Translation, grammar help and tutor chat" width="320">
+  <br><em>Translation, grammar help and tutor chat</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-04-shadowing-exercise-result.png" alt="Shadowing exercise feedback and result" width="320">
+  <br><em>Shadowing exercise feedback and result</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-02-shadowing-exercise-to-translate.png" alt="Translate a sentence before practising" width="320">
+  <br><em>Translate a sentence before practising</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-03-shadowing-translation-grammar-chat.png" alt="Translation, grammar help and tutor chat" width="320">
+  <br><em>Translation, grammar help and tutor chat</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-04-shadowing-exercise-result.png" alt="Shadowing exercise feedback and result" width="320">
+  <br><em>Shadowing exercise feedback and result</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-10-sentence-set-settings.png" alt="Sentence-set options" width="320">
+  <br><em>Sentence-set options</em>
+</p>
+
+</details>
+
+
 <p align="center">
   <img src="docs/screenshots/light-0-IELTS.jpg" alt="SpeakCoach IELTS Speaking screen" width="720">
 </p>
@@ -70,6 +111,112 @@ There is **no SpeakCoach server and no subscription**. You connect your own AI p
 - A redesigned **result screen**: overall practice-band gauge, per-criterion bars with comments and a suggested next focus, with clear recovery paths (Re-evaluate, Back to history, Return to menu).
 - **History and trends**, per-criterion feedback, corrections, vocabulary upgrades, and **re-evaluation** with Automatic, API 1 only or API 2 only. A failed re-evaluation shows its reason on the spot and never overwrites a score you already have.
 - Interrupted sessions keep your answers so you can retry evaluation later.
+
+<details>
+<summary>More IELTS screenshots (including Dark theme)</summary>
+
+<p align="center">
+  <img src="docs/screenshots/white-05-ielts-question-sets.png" alt="IELTS question sets" width="320">
+  <br><em>IELTS question sets</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-06-ielts-examiner-speaking.png" alt="Examiner speaking" width="320">
+  <br><em>Examiner speaking</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-07-ielts-candidate-speaking.png" alt="Candidate speaking" width="320">
+  <br><em>Candidate speaking</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-08a-ielts-result-summary-criteria.png" alt="Result summary and assessment criteria" width="320">
+  <br><em>Result summary and assessment criteria</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-08b-ielts-result-focus-progress.png" alt="Next focus and progress" width="320">
+  <br><em>Next focus and progress</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-08c-ielts-result-corrections.png" alt="Answer corrections" width="320">
+  <br><em>Answer corrections</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-08d-ielts-result-vocab-statistics.png" alt="Vocabulary statistics" width="320">
+  <br><em>Vocabulary statistics</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-08e-ielts-result-model-answers.png" alt="Model answers" width="320">
+  <br><em>Model answers</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-08f-ielts-result-answer-transcripts.png" alt="Answer transcripts" width="320">
+  <br><em>Answer transcripts</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-09-ielts-corrections-vocabulary.png" alt="Corrections and vocabulary improvements" width="320">
+  <br><em>Corrections and vocabulary improvements</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-05-ielts-question-sets.png" alt="IELTS question sets" width="320">
+  <br><em>IELTS question sets</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-06-ielts-examiner-speaking.png" alt="Examiner speaking" width="320">
+  <br><em>Examiner speaking</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-07-ielts-candidate-speaking.png" alt="Candidate speaking" width="320">
+  <br><em>Candidate speaking</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-08a-ielts-result-summary-criteria.png" alt="Result summary and assessment criteria" width="320">
+  <br><em>Result summary and assessment criteria</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-08b-ielts-result-focus-progress.png" alt="Next focus and progress" width="320">
+  <br><em>Next focus and progress</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-08c-ielts-result-corrections.png" alt="Answer corrections" width="320">
+  <br><em>Answer corrections</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-08d-ielts-result-vocab-statistics.png" alt="Vocabulary statistics" width="320">
+  <br><em>Vocabulary statistics</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-08e-ielts-result-model-answers.png" alt="Model answers" width="320">
+  <br><em>Model answers</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-08f-ielts-result-answer-transcripts.png" alt="Answer transcripts" width="320">
+  <br><em>Answer transcripts</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-09-ielts-corrections-vocabulary.png" alt="Corrections and vocabulary improvements" width="320">
+  <br><em>Corrections and vocabulary improvements</em>
+</p>
+
+</details>
+
 
 <p align="center">
   <img src="docs/screenshots/light-0-IELTS-Result.jpg" alt="SpeakCoach IELTS evaluation result screen" width="720">
@@ -163,32 +310,7 @@ TypeScript · vanilla DOM UI · Vite · Capacitor 6 (Android) · Vitest · GitHu
 
 ## Screenshots
 
-| Language | Setup guide | Shadowing |
-|:--:|:--:|:--:|
-| <img src="docs/screenshots/light-01-language.png" width="240" alt="Language selection"> | <img src="docs/screenshots/light-02-setup-guide.png" width="240" alt="Setup guide"> | <img src="docs/screenshots/light-03-shadowing.png" width="240" alt="Shadowing Trainer with sentence set, exercise card and API health lamps"> |
-
-| Shadowing score | IELTS question sets | Test history (sample) |
-|:--:|:--:|:--:|
-| <img src="docs/screenshots/light-03b-shadowing-result.png" width="240" alt="Shadowing practice with word-level score"> | <img src="docs/screenshots/light-04-ielts.png" width="240" alt="IELTS Speaking with bundled starter question sets"> | <img src="docs/screenshots/light-05-ielts-history.png" width="240" alt="IELTS history with sample result and re-evaluation"> |
-
-| IELTS result (sample) | Settings | Test all APIs & Backup |
-|:--:|:--:|:--:|
-| <img src="docs/screenshots/light-05b-ielts-result.png" width="240" alt="Redesigned IELTS result screen with band gauge and criterion bars"> | <img src="docs/screenshots/light-06-settings.png" width="240" alt="AI provider settings with Ready status badges"> | <img src="docs/screenshots/light-07-settings-backup.png" width="240" alt="Test all APIs card and Backup and Restore"> |
-
-<details>
-<summary>Dark theme</summary>
-
-<img src="docs/screenshots/overview-dark.png" alt="SpeakCoach in dark theme" width="100%">
-
-| Shadowing | Shadowing score | IELTS question sets |
-|:--:|:--:|:--:|
-| <img src="docs/screenshots/dark-03-shadowing.png" width="240" alt="Shadowing Trainer, dark theme"> | <img src="docs/screenshots/dark-03b-shadowing-result.png" width="240" alt="Shadowing score, dark theme"> | <img src="docs/screenshots/dark-04-ielts.png" width="240" alt="IELTS question sets, dark theme"> |
-
-| IELTS result (sample) | Settings | Test all APIs & Backup |
-|:--:|:--:|:--:|
-| <img src="docs/screenshots/dark-05b-ielts-result.png" width="240" alt="IELTS result screen, dark theme"> | <img src="docs/screenshots/dark-06-settings.png" width="240" alt="AI provider settings, dark theme"> | <img src="docs/screenshots/dark-07-settings-backup.png" width="240" alt="Test all APIs and Backup, dark theme"> |
-
-</details>
+The feature screenshots are grouped with their corresponding Shadowing and IELTS sections above.
 
 ## Support the project ☕
 

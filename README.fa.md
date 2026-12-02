@@ -16,9 +16,9 @@
 
 <h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">Download here</a> 👈</h2>
 
-| شدوئینگ | امتیاز شدوئینگ | مجموعه سؤال‌های آیلتس | نتیجهٔ آیلتس | تنظیمات |
-|:--:|:--:|:--:|:--:|:--:|
-| <img src="docs/screenshots/dark-03-shadowing.png" width="160" alt="شدوئینگ، تم تاریک"> | <img src="docs/screenshots/dark-03b-shadowing-result.png" width="160" alt="امتیاز شدوئینگ، تم تاریک"> | <img src="docs/screenshots/dark-04-ielts.png" width="160" alt="مجموعه سؤال‌های آیلتس، تم تاریک"> | <img src="docs/screenshots/dark-05b-ielts-result.png" width="160" alt="نتیجهٔ آیلتس، تم تاریک"> | <img src="docs/screenshots/dark-06-settings.png" width="160" alt="تنظیمات، تم تاریک"> |
+| شدوئینگ | اسپیکینگ آیلتس | نتیجهٔ آیلتس |
+|:--:|:--:|:--:|
+| <img src="docs/screenshots/light-0-shadowing.jpg" width="220" alt="صفحهٔ شدوئینگ"> | <img src="docs/screenshots/light-0-IELTS.jpg" width="220" alt="صفحهٔ اسپیکینگ آیلتس"> | <img src="docs/screenshots/light-0-IELTS-Result.jpg" width="220" alt="نتیجهٔ آیلتس"> |
 
 </div>
 
@@ -60,6 +60,47 @@ SpeakCoach یک مربی تمرین برای کسانی است که می‌خو�
 - **ترجمه و کمک گرامری:** ترجمهٔ جمله یا واژه‌های انتخاب‌شده و ترجمهٔ یک‌جای کل مجموعهٔ تولیدشده. زبان ترجمه را انتخاب کنید و مشخص کنید توضیح گرامر به زبان تمرین یا زبان ترجمه نمایش داده شود؛ سپس در گفت‌وگوی آموزشی سؤال تکمیلی بپرسید.
 - **پخش مجدد سریع:** صدای هوش مصنوعی مجموعهٔ فعال روی گوشی ذخیره می‌شود؛ جمله‌هایی که قبلاً شنیده‌اید حتی بعد از بستن و باز کردن برنامه فوراً پخش می‌شوند. جمله‌های بعدی با پیشرفت شما به‌صورت گروه‌های چهارتایی در پس‌زمینه گرفته می‌شوند (برای صرفه‌جویی در سهمیه می‌توانید در تنظیمات خاموشش کنید).
 
+<details>
+<summary>تصاویر بیشتر شدوئینگ (شامل تم تاریک)</summary>
+
+<p align="center">
+  <img src="docs/screenshots/white-02-shadowing-exercise-to-translate.png" alt="Translate a sentence before practising" width="320">
+  <br><em>Translate a sentence before practising</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-03-shadowing-translation-grammar-chat.png" alt="Translation, grammar help and tutor chat" width="320">
+  <br><em>Translation, grammar help and tutor chat</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-04-shadowing-exercise-result.png" alt="Shadowing exercise feedback and result" width="320">
+  <br><em>Shadowing exercise feedback and result</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-02-shadowing-exercise-to-translate.png" alt="Translate a sentence before practising" width="320">
+  <br><em>Translate a sentence before practising</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-03-shadowing-translation-grammar-chat.png" alt="Translation, grammar help and tutor chat" width="320">
+  <br><em>Translation, grammar help and tutor chat</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-04-shadowing-exercise-result.png" alt="Shadowing exercise feedback and result" width="320">
+  <br><em>Shadowing exercise feedback and result</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-10-sentence-set-settings.png" alt="Sentence-set options" width="320">
+  <br><em>Sentence-set options</em>
+</p>
+
+</details>
+
+
 <p align="center">
   <img src="docs/screenshots/light-0-IELTS.jpg" alt="صفحهٔ اسپیکینگ آیلتس SpeakCoach" width="720">
 </p>
@@ -72,6 +113,112 @@ SpeakCoach یک مربی تمرین برای کسانی است که می‌خو�
 - **صفحهٔ نتیجهٔ بازطراحی‌شده:** گیج نمرهٔ کلی تمرینی، نوار و توضیح هر معیار و «تمرکز بعدی» پیشنهادی، با مسیرهای بازیابی روشن (Re-evaluate، Back to history و Return to menu).
 - **تاریخچه و روند پیشرفت**، بازخورد هر معیار، اصلاح جمله‌ها، پیشنهاد واژگان بهتر و **ارزیابی مجدد** به‌صورت خودکار، فقط با API 1 یا فقط با API 2. اگر ارزیابی مجدد شکست بخورد، دلیلش همان‌جا نشان داده می‌شود و نمره‌ای که از قبل دارید هرگز پاک نمی‌شود.
 - اگر جلسه ناقص بماند، پاسخ‌هایتان ذخیره می‌شود و بعداً می‌توانید ارزیابی را دوباره امتحان کنید.
+
+<details>
+<summary>تصاویر بیشتر آیلتس (شامل تم تاریک)</summary>
+
+<p align="center">
+  <img src="docs/screenshots/white-05-ielts-question-sets.png" alt="IELTS question sets" width="320">
+  <br><em>IELTS question sets</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-06-ielts-examiner-speaking.png" alt="Examiner speaking" width="320">
+  <br><em>Examiner speaking</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-07-ielts-candidate-speaking.png" alt="Candidate speaking" width="320">
+  <br><em>Candidate speaking</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-08a-ielts-result-summary-criteria.png" alt="Result summary and assessment criteria" width="320">
+  <br><em>Result summary and assessment criteria</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-08b-ielts-result-focus-progress.png" alt="Next focus and progress" width="320">
+  <br><em>Next focus and progress</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-08c-ielts-result-corrections.png" alt="Answer corrections" width="320">
+  <br><em>Answer corrections</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-08d-ielts-result-vocab-statistics.png" alt="Vocabulary statistics" width="320">
+  <br><em>Vocabulary statistics</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-08e-ielts-result-model-answers.png" alt="Model answers" width="320">
+  <br><em>Model answers</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-08f-ielts-result-answer-transcripts.png" alt="Answer transcripts" width="320">
+  <br><em>Answer transcripts</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/white-09-ielts-corrections-vocabulary.png" alt="Corrections and vocabulary improvements" width="320">
+  <br><em>Corrections and vocabulary improvements</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-05-ielts-question-sets.png" alt="IELTS question sets" width="320">
+  <br><em>IELTS question sets</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-06-ielts-examiner-speaking.png" alt="Examiner speaking" width="320">
+  <br><em>Examiner speaking</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-07-ielts-candidate-speaking.png" alt="Candidate speaking" width="320">
+  <br><em>Candidate speaking</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-08a-ielts-result-summary-criteria.png" alt="Result summary and assessment criteria" width="320">
+  <br><em>Result summary and assessment criteria</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-08b-ielts-result-focus-progress.png" alt="Next focus and progress" width="320">
+  <br><em>Next focus and progress</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-08c-ielts-result-corrections.png" alt="Answer corrections" width="320">
+  <br><em>Answer corrections</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-08d-ielts-result-vocab-statistics.png" alt="Vocabulary statistics" width="320">
+  <br><em>Vocabulary statistics</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-08e-ielts-result-model-answers.png" alt="Model answers" width="320">
+  <br><em>Model answers</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-08f-ielts-result-answer-transcripts.png" alt="Answer transcripts" width="320">
+  <br><em>Answer transcripts</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-09-ielts-corrections-vocabulary.png" alt="Corrections and vocabulary improvements" width="320">
+  <br><em>Corrections and vocabulary improvements</em>
+</p>
+
+</details>
+
 
 <p align="center">
   <img src="docs/screenshots/light-0-IELTS-Result.jpg" alt="صفحهٔ نتیجهٔ ارزیابی آیلتس SpeakCoach" width="720">
@@ -169,36 +316,7 @@ TypeScript · رابط کاربری DOM خالص · Vite · Capacitor 6 (اند�
 
 ## اسکرین‌شات‌ها
 
-</div>
-
-<div align="center">
-
-| زبان | راهنمای راه‌اندازی | شدوئینگ |
-|:--:|:--:|:--:|
-| <img src="docs/screenshots/light-01-language.png" width="240" alt="انتخاب زبان"> | <img src="docs/screenshots/light-02-setup-guide.png" width="240" alt="راهنمای راه‌اندازی"> | <img src="docs/screenshots/light-03-shadowing.png" width="240" alt="شدوئینگ با کارت مجموعه جمله، کارت تمرین و چراغ‌های سلامت API"> |
-
-| امتیاز شدوئینگ | مجموعه سؤال‌های آیلتس | تاریخچه (نمونه) |
-|:--:|:--:|:--:|
-| <img src="docs/screenshots/light-03b-shadowing-result.png" width="240" alt="تمرین شدوئینگ با امتیاز کلمه‌به‌کلمه"> | <img src="docs/screenshots/light-04-ielts.png" width="240" alt="اسپیکینگ آیلتس با آزمون‌های آمادهٔ داخل برنامه"> | <img src="docs/screenshots/light-05-ielts-history.png" width="240" alt="تاریخچهٔ آیلتس با نتیجهٔ نمونه و ارزیابی مجدد"> |
-
-| نتیجهٔ آیلتس (نمونه) | تنظیمات | Test all APIs و پشتیبان‌گیری |
-|:--:|:--:|:--:|
-| <img src="docs/screenshots/light-05b-ielts-result.png" width="240" alt="صفحهٔ نتیجهٔ بازطراحی‌شدهٔ آیلتس با گیج نمره و نوار معیارها"> | <img src="docs/screenshots/light-06-settings.png" width="240" alt="تنظیمات ارائه‌دهنده با نشان‌های Ready"> | <img src="docs/screenshots/light-07-settings-backup.png" width="240" alt="کارت Test all APIs و پشتیبان‌گیری و بازیابی"> |
-
-<details>
-<summary>تم تاریک</summary>
-
-<img src="docs/screenshots/overview-dark.png" alt="SpeakCoach در تم تاریک" width="100%">
-
-| شدوئینگ | امتیاز شدوئینگ | مجموعه سؤال‌های آیلتس |
-|:--:|:--:|:--:|
-| <img src="docs/screenshots/dark-03-shadowing.png" width="240" alt="شدوئینگ، تم تاریک"> | <img src="docs/screenshots/dark-03b-shadowing-result.png" width="240" alt="امتیاز شدوئینگ، تم تاریک"> | <img src="docs/screenshots/dark-04-ielts.png" width="240" alt="مجموعه سؤال‌های آیلتس، تم تاریک"> |
-
-| نتیجهٔ آیلتس (نمونه) | تنظیمات | Test all APIs و پشتیبان‌گیری |
-|:--:|:--:|:--:|
-| <img src="docs/screenshots/dark-05b-ielts-result.png" width="240" alt="نتیجهٔ آیلتس، تم تاریک"> | <img src="docs/screenshots/dark-06-settings.png" width="240" alt="تنظیمات ارائه‌دهنده، تم تاریک"> | <img src="docs/screenshots/dark-07-settings-backup.png" width="240" alt="Test all APIs و پشتیبان‌گیری، تم تاریک"> |
-
-</details>
+تصاویر هر قابلیت در بخش مربوط به شدوئینگ یا آیلتس در بالا قرار گرفته‌اند.
 
 </div>
 
