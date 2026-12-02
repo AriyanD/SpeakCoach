@@ -44,7 +44,7 @@ There is **no SpeakCoach server and no subscription**. You connect your own AI p
 ## Features
 
 <p align="center">
-  <img src="docs/screenshots/light_00shadowing.jpg" alt="SpeakCoach Shadowing practice screen" width="720">
+  <img src="docs/screenshots/light-0-shadowing.jpg" alt="SpeakCoach Shadowing practice screen" width="720">
 </p>
 
 ### Shadowing
@@ -59,7 +59,7 @@ There is **no SpeakCoach server and no subscription**. You connect your own AI p
 - **Fast replays:** AI voice audio for the active set is saved on your phone, so sentences you already heard play again instantly, even after restarting the app. Upcoming sentences are fetched in the background in groups of four as you progress (can be switched off in Settings to save quota).
 
 <p align="center">
-  <img src="docs/screenshots/light_00IELTS.jpg" alt="SpeakCoach IELTS Speaking screen" width="720">
+  <img src="docs/screenshots/light-0-IELTS.jpg" alt="SpeakCoach IELTS Speaking screen" width="720">
 </p>
 
 ### IELTS Speaking
@@ -72,7 +72,7 @@ There is **no SpeakCoach server and no subscription**. You connect your own AI p
 - Interrupted sessions keep your answers so you can retry evaluation later.
 
 <p align="center">
-  <img src="docs/screenshots/light_00IELTSResult.jpg" alt="SpeakCoach IELTS evaluation result screen" width="720">
+  <img src="docs/screenshots/light-0-IELTS-Result.jpg" alt="SpeakCoach IELTS evaluation result screen" width="720">
 </p>
 
 ### Flexible AI, with fallbacks
