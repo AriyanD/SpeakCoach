@@ -16,6 +16,22 @@
 
 <h2><a href="https://www.coffeebede.com/ariyand">☕ من را یک قهوه مهمان کنید</a></h2>
 
+<h2>💛 حمایت از SpeakCoach با رمزارز</h2>
+
+**شبکه: فقط BNB Smart Chain (BEP-20)**
+
+QR کد را اسکن کنید یا آدرس زیر را کپی کنید. پیش از ارسال، مطمئن شوید شبکهٔ انتخاب‌شده در کیف پولتان **BNB Smart Chain** است.
+
+<p align="center">
+  <img src="docs/donate-bnb-smart-chain.svg" alt="کیوآرکد دریافت کمک مالی در شبکه BNB Smart Chain" width="220">
+</p>
+
+```text
+0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39
+```
+
+> فقط دارایی‌هایی را به این آدرس ارسال کنید که روی شبکهٔ BNB Smart Chain (BEP-20) هستند. از ارسال روی شبکه‌های TRC-20، ERC-20 یا شبکه‌های دیگر خودداری کنید. ممکن است کارمزد شبکه اعمال شود.
+
 <h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">دانلود برنامه</a> 👈</h2>
 
 ## پیش‌نمایش برنامه
