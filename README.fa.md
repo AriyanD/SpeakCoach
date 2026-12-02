@@ -16,35 +16,28 @@
 
 <h2><a href="https://www.coffeebede.com/ariyand">☕ من را یک قهوه مهمان کنید</a></h2>
 
-<h2>💛 حمایت از SpeakCoach با رمزارز</h2>
+<table align="center" width="100%" dir="rtl">
+  <tr><th colspan="3" align="center"><h2>حمایت از SpeakCoach</h2></th></tr>
+  <tr>
+    <td width="33%" align="center" valign="top">
+      <h3>کمک با رمزارز</h3><strong>USDT · TRON (TRC-20)</strong><br>
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP" alt="QR دریافت تتر روی شبکه ترون" width="150"><br>
+      <code>TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP</code><br><sub>شبکه TRON (TRC-20) را انتخاب کنید.</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <h3>کمک با رمزارز</h3><strong>BNB / BEP-20 · BNB Smart Chain</strong><br>
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39" alt="QR دریافت روی شبکه BNB Smart Chain" width="150"><br>
+      <code>0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39</code><br><sub>شبکه BNB Smart Chain (BEP-20) را انتخاب کنید.</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <h3>کمک ریالی</h3>
+      <a href="https://www.coffeebede.com/ariyand"><img src="docs/donate-coffee.svg" alt="QR خرید قهوه برای حمایت از برنامه" width="150"></a><br>
+      <a href="https://www.coffeebede.com/ariyand"><strong>☕ من را یک قهوه مهمان کنید</strong></a>
+    </td>
+  </tr>
+</table>
 
-### تتر — شبکهٔ TRON (TRC-20)
-
-QR کد را اسکن کنید یا آدرس را کپی کنید. هنگام ارسال، شبکهٔ **TRON (TRC-20)** را انتخاب کنید.
-
-<p align="center">
-  <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP" alt="کیوآرکد دریافت تتر روی شبکه TRC-20" width="220">
-</p>
-
-```text
-TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP
-```
-
-### BNB / شبکهٔ BEP-20 — BNB Smart Chain
-
-پیش از ارسال، شبکهٔ **BNB Smart Chain (BEP-20)** را انتخاب کنید. این همان آدرس قبلی سازگار با شبکه‌های EVM است.
-
-<p align="center">
-  <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39" alt="کیوآرکد دریافت روی شبکه BNB Smart Chain" width="220">
-</p>
-
-```text
-0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39
-```
-
-> **مهم:** برای هر آدرس دقیقاً شبکهٔ نوشته‌شده را انتخاب کنید. دارایی TRC-20 را به آدرس BNB Smart Chain و دارایی BEP-20 را به آدرس TRON نفرستید. کارمزد شبکه ممکن است اعمال شود. برای دریافت USDT روی BNB Smart Chain، قرارداد توکن را در کیف پول بررسی کنید.
-
-<h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">دانلود برنامه</a> 👈</h2>
+> **نکته مهم:** برای هر آدرس دقیقاً شبکهٔ نوشته‌شده را انتخاب کنید. دارایی TRC-20 را به آدرس BNB Smart Chain و دارایی BEP-20 را به آدرس TRON نفرستید.<h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">دانلود برنامه</a> 👈</h2>
 
 ## پیش‌نمایش برنامه
 
