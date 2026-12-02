@@ -18,19 +18,31 @@
 
 <h2>💛 Support SpeakCoach with crypto</h2>
 
-**Network: BNB Smart Chain (BEP-20) only**
+### USDT — TRON (TRC-20)
 
-Scan the QR code or copy the address below. Make sure your wallet is set to **BNB Smart Chain** before sending.
+Scan the QR code or copy the address. Select **TRON (TRC-20)** in your wallet.
 
 <p align="center">
-  <img src="docs/donate-bnb-smart-chain.svg" alt="BNB Smart Chain donation QR code" width="220">
+  <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP" alt="USDT TRC-20 donation QR code" width="220">
+</p>
+
+```text
+TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP
+```
+
+### BNB / BEP-20 — BNB Smart Chain
+
+Select **BNB Smart Chain (BEP-20)** before sending. This is the existing EVM address.
+
+<p align="center">
+  <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39" alt="BNB Smart Chain donation QR code" width="220">
 </p>
 
 ```text
 0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39
 ```
 
-> Send only assets on BNB Smart Chain (BEP-20) to this address. Do not send TRC-20, ERC-20, or assets on another network. Network fees may apply.
+> **Important:** Choose the exact network shown for each address. Never send TRC-20 assets to the BNB Smart Chain address or BEP-20 assets to the TRON address. Network fees may apply. For USDT on BNB Smart Chain, verify the token contract shown in your wallet before sending.
 
 <h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">Download here</a> 👈</h2>
 
