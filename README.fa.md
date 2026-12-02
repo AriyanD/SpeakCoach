@@ -16,13 +16,41 @@
 
 <h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">دانلود برنامه</a> 👈</h2>
 
-<table align="center" width="100%" dir="rtl" style="width:100%;table-layout:fixed">
-<tr><th colspan="3" align="center"><h2>حمایت از SpeakCoach</h2></th></tr>
+<div align="center" dir="ltr">
+
+<h3 dir="rtl">💜 حمایت از SpeakCoach</h3>
+
+<sub dir="rtl">رایگان، بدون سرور و بدون اشتراک. QR را اسکن کنید یا آدرس را کپی کنید.</sub>
+
+<table width="100%">
 <tr>
-<td width="33.333%" align="center" valign="top"><strong>کمک با رمزارز</strong><br><b>USDT · TRON (TRC-20)</b><br><img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&amp;data=TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP" width="140" alt="QR دریافت تتر روی شبکه ترون"><br><code>TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP</code><br><sub>شبکه TRON (TRC-20) را انتخاب کنید.</sub></td>
-<td width="33.333%" align="center" valign="top"><strong>کمک با رمزارز</strong><br><b>BNB / BEP-20 · BNB Smart Chain</b><br><img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&amp;data=0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39" width="140" alt="QR دریافت روی شبکه BNB Smart Chain"><br><code>0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39</code><br><sub>شبکه BNB Smart Chain (BEP-20) را انتخاب کنید.</sub></td>
-<td width="33.333%" align="center" valign="top"><strong>کمک ریالی</strong><br><a href="https://www.coffeebede.com/ariyand"><img src="docs/donate-coffee.svg" width="140" alt="QR خرید قهوه برای حمایت از برنامه"></a><br><a href="https://www.coffeebede.com/ariyand"><b>☕ من را یک قهوه مهمان کنید</b></a></td>
-</tr></table>
+<td width="33%" align="center" valign="top">
+
+<b dir="rtl">USDT · TRC-20</b><br><sub dir="rtl">شبکهٔ TRON</sub><br>&nbsp;<br>
+<img src="docs/QR/Tron.jpg" width="240" height="240" alt="QR کمک مالی TRON"><br>&nbsp;<br>
+<sub><sub>TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP</sub></sub>
+
+</td>
+<td width="33%" align="center" valign="top">
+
+<b dir="rtl">BNB · BEP-20</b><br><sub dir="rtl">شبکهٔ BNB Smart Chain</sub><br>&nbsp;<br>
+<img src="docs/QR/BNB.jpg" width="240" height="240" alt="QR کمک مالی BNB Smart Chain"><br>&nbsp;<br>
+<sub><sub>0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39</sub></sub>
+
+</td>
+<td width="33%" align="center" valign="top">
+
+<b dir="rtl">ریالی · کافه‌بده</b><br><sub dir="rtl">کمک ریالی</sub><br>&nbsp;<br>
+<a href="https://www.coffeebede.com/ariyand"><img src="docs/QR/coffeebede.png" width="240" height="240" alt="QR کمک مالی کافه‌بده"></a><br>&nbsp;<br>
+<a href="https://www.coffeebede.com/ariyand"><b dir="rtl">☕ من را یک قهوه مهمان کنید</b></a><br><sub><sub><a href="https://www.coffeebede.com/ariyand"></a></sub></sub>
+
+</td>
+</tr>
+</table>
+
+<sub dir="rtl">⚠️ در کیف پول خود حتماً شبکهٔ مطابق را انتخاب کنید؛ ارسال با شبکهٔ اشتباه ممکن است باعث از دست رفتن پول شود.</sub>
+
+</div>
 
 ## پیش‌نمایش برنامه
 
@@ -40,8 +68,6 @@
 <div dir="rtl">
 
 > اسکرین‌شات‌ها از رابط واقعی برنامه (نسخهٔ ۱٫۳٫۰) که در یک مرورگر با اندازهٔ صفحهٔ گوشی (۳۹۰ × ۸۴۴) اجرا شده بود و با **داده‌های نمونهٔ کاملاً ساختگی** گرفته شده‌اند: مجموعه سؤال‌های آزمایشی داخل برنامه، یک نتیجهٔ نمونهٔ آیلتس و کلیدهای API جایگزین که فقط برای نمایش وضعیت‌های «Ready» و «Connected» وارد شده‌اند. امتیاز شدوئینگ با خروجی شبیه‌سازی‌شدهٔ تشخیص گفتار و بدون اتصال به هیچ ارائه‌دهندهٔ گفتاری (امتیازدهی Basic offline) ساخته شده است. هیچ سرویس یا حساب واقعی در آن‌ها نیست و با هیچ ارائه‌دهنده‌ای ارتباط گرفته نشده است. رابط برنامه از انگلیسی و فارسی پشتیبانی می‌کند.
-
-
 
 ## SpeakCoach چیست؟
 
@@ -304,7 +330,37 @@ TypeScript · رابط کاربری DOM خالص · Vite · Capacitor 6 (اند�
 
 SpeakCoach **رایگان** است و بدون سرور و اشتراک ارائه می‌شود. اگر برایتان مفید بود و دوست داشتید از ادامهٔ توسعه‌اش حمایت کنید، می‌توانید من را یک قهوه مهمان کنید:
 
-<h3 align="center"><a href="https://www.coffeebede.com/ariyand">☕ من را یک قهوه مهمان کنید</a></h3>
+<div align="center" dir="ltr">
+
+<table width="100%">
+<tr>
+<td width="33%" align="center" valign="top">
+
+<b dir="rtl">USDT · TRC-20</b><br><sub dir="rtl">شبکهٔ TRON</sub><br>&nbsp;<br>
+<img src="docs/QR/Tron.jpg" width="240" height="240" alt="QR کمک مالی TRON"><br>&nbsp;<br>
+<sub><sub>TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP</sub></sub>
+
+</td>
+<td width="33%" align="center" valign="top">
+
+<b dir="rtl">BNB · BEP-20</b><br><sub dir="rtl">شبکهٔ BNB Smart Chain</sub><br>&nbsp;<br>
+<img src="docs/QR/BNB.jpg" width="240" height="240" alt="QR کمک مالی BNB Smart Chain"><br>&nbsp;<br>
+<sub><sub>0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39</sub></sub>
+
+</td>
+<td width="33%" align="center" valign="top">
+
+<b dir="rtl">ریالی · کافه‌بده</b><br><sub dir="rtl">کمک ریالی</sub><br>&nbsp;<br>
+<a href="https://www.coffeebede.com/ariyand"><img src="docs/QR/coffeebede.png" width="240" height="240" alt="QR کمک مالی کافه‌بده"></a><br>&nbsp;<br>
+<a href="https://www.coffeebede.com/ariyand"><b dir="rtl">☕ من را یک قهوه مهمان کنید</b></a><br><sub><sub><a href="https://www.coffeebede.com/ariyand"></a></sub></sub>
+
+</td>
+</tr>
+</table>
+
+<sub dir="rtl">⚠️ در کیف پول خود حتماً شبکهٔ مطابق را انتخاب کنید؛ ارسال با شبکهٔ اشتباه ممکن است باعث از دست رفتن پول شود.</sub>
+
+</div>
 
 حمایت مالی کاملاً اختیاری است؛ ستاره‌دادن به مخزن، گزارش باگ و معرفی برنامه به دوستانتان هم خیلی کمک می‌کند. 💜
 
