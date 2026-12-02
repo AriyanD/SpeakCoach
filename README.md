@@ -16,35 +16,28 @@
 
 <h2><a href="https://www.coffeebede.com/ariyand">☕ Buy me a coffee</a></h2>
 
-<h2>💛 Support SpeakCoach with crypto</h2>
+<table align="center" width="100%">
+  <tr><th colspan="3" align="center"><h2>Support SpeakCoach</h2></th></tr>
+  <tr>
+    <td width="33%" align="center" valign="top">
+      <h3>Crypto donation</h3><strong>USDT · TRON (TRC-20)</strong><br>
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP" alt="TRON TRC-20 donation QR" width="150"><br>
+      <code>TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP</code><br><sub>Select TRON (TRC-20).</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <h3>Crypto donation</h3><strong>BNB / BEP-20 · BNB Smart Chain</strong><br>
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39" alt="BNB Smart Chain donation QR" width="150"><br>
+      <code>0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39</code><br><sub>Select BNB Smart Chain (BEP-20).</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <h3>Rial donation</h3>
+      <a href="https://www.coffeebede.com/ariyand"><img src="docs/donate-coffee.svg" alt="CoffeeBede donation QR" width="150"></a><br>
+      <a href="https://www.coffeebede.com/ariyand"><strong>☕ Buy me a coffee</strong></a>
+    </td>
+  </tr>
+</table>
 
-### USDT — TRON (TRC-20)
-
-Scan the QR code or copy the address. Select **TRON (TRC-20)** in your wallet.
-
-<p align="center">
-  <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP" alt="USDT TRC-20 donation QR code" width="220">
-</p>
-
-```text
-TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP
-```
-
-### BNB / BEP-20 — BNB Smart Chain
-
-Select **BNB Smart Chain (BEP-20)** before sending. This is the existing EVM address.
-
-<p align="center">
-  <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39" alt="BNB Smart Chain donation QR code" width="220">
-</p>
-
-```text
-0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39
-```
-
-> **Important:** Choose the exact network shown for each address. Never send TRC-20 assets to the BNB Smart Chain address or BEP-20 assets to the TRON address. Network fees may apply. For USDT on BNB Smart Chain, verify the token contract shown in your wallet before sending.
-
-<h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">Download here</a> 👈</h2>
+> **Important:** Select the exact network shown for each crypto address. Never send TRC-20 assets to the BNB Smart Chain address or BEP-20 assets to the TRON address.<h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">Download here</a> 👈</h2>
 
 ## App preview
 
