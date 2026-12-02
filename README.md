@@ -14,6 +14,8 @@
 ![Capacitor](https://img.shields.io/badge/Capacitor-6-119EFF)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
 
+<h2><a href="https://www.coffeebede.com/ariyand">☕ Buy me a coffee</a></h2>
+
 <h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">Download here</a> 👈</h2>
 
 ## App preview
@@ -26,14 +28,6 @@
 </div>
 
 > Screenshots were captured from the real app UI (version 1.3.0) running in a 390 × 844 phone-size browser viewport, with **clearly fictional sample data**: the bundled starter question sets, one sample IELTS result, and placeholder API keys that exist only to show the “Ready” and “Connected” states. The Shadowing score was produced with simulated speech-recognition output and no speech provider connected (Basic offline scoring). No real provider or account is shown, and no provider was contacted.
-
-<div align="center">
-
-<h2><a href="https://www.coffeebede.com/ariyand">☕ Buy me a coffee</a></h2>
-
-<sub>SpeakCoach is free, has no server and no subscription. If it helps your practice, a coffee keeps it going. 💜</sub>
-
-</div>
 
 ## What is SpeakCoach?
 
