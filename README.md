@@ -43,6 +43,10 @@ There is **no SpeakCoach server and no subscription**. You connect your own AI p
 
 ## Features
 
+<p align="center">
+  <img src="docs/screenshots/light_00shadowing.jpg" alt="SpeakCoach Shadowing practice screen" width="720">
+</p>
+
 ### Shadowing
 - Built-in multilingual sentence library by **language**, **topic** and **difficulty** (Easy / Medium / Hard).
 - **AI-generated sentence sets** (20 sentences) on demand, optionally on a topic you choose, with a **history** you can step back through.
@@ -54,6 +58,10 @@ There is **no SpeakCoach server and no subscription**. You connect your own AI p
 - **Translation and grammar help:** translate a sentence or selected words, or translate a generated set in one batch. Choose the translation language and whether grammar explanations appear in the practice language or translation language; ask follow-up questions in the built-in tutor chat.
 - **Fast replays:** AI voice audio for the active set is saved on your phone, so sentences you already heard play again instantly, even after restarting the app. Upcoming sentences are fetched in the background in groups of four as you progress (can be switched off in Settings to save quota).
 
+<p align="center">
+  <img src="docs/screenshots/light_00IELTS.jpg" alt="SpeakCoach IELTS Speaking screen" width="720">
+</p>
+
 ### IELTS Speaking
 - Modes: **Full test, Part 1, Part 2, Part 3**.
 - **Five complete offline starter tests** are bundled and ready on first launch, so you can start practising before connecting any AI.
@@ -62,6 +70,10 @@ There is **no SpeakCoach server and no subscription**. You connect your own AI p
 - A redesigned **result screen**: overall practice-band gauge, per-criterion bars with comments and a suggested next focus, with clear recovery paths (Re-evaluate, Back to history, Return to menu).
 - **History and trends**, per-criterion feedback, corrections, vocabulary upgrades, and **re-evaluation** with Automatic, API 1 only or API 2 only. A failed re-evaluation shows its reason on the spot and never overwrites a score you already have.
 - Interrupted sessions keep your answers so you can retry evaluation later.
+
+<p align="center">
+  <img src="docs/screenshots/light_00IELTSResult.jpg" alt="SpeakCoach IELTS evaluation result screen" width="720">
+</p>
 
 ### Flexible AI, with fallbacks
 Six independent provider slots, each with its own configuration and **API 1 → API 2 fallback**; an offline tier is available where supported:
