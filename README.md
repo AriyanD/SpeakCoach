@@ -16,8 +16,6 @@
 
 <h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">Download here</a> 👈</h2>
 
-## App preview
-
 <table align="center" width="100%" style="width:100%;table-layout:fixed">
 <tr><th colspan="3" align="center"><h2>Support SpeakCoach</h2></th></tr>
 <tr>
@@ -25,6 +23,8 @@
 <td width="33.333%" align="center" valign="top"><strong>Crypto donation</strong><br><b>BNB / BEP-20 · BNB Smart Chain</b><br><img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&amp;data=0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39" width="140" alt="BNB Smart Chain donation QR"><br><code>0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39</code><br><sub>Select BNB Smart Chain (BEP-20).</sub></td>
 <td width="33.333%" align="center" valign="top"><strong>Rial donation</strong><br><a href="https://www.coffeebede.com/ariyand"><img src="docs/donate-coffee.svg" width="140" alt="CoffeeBede donation QR"></a><br><a href="https://www.coffeebede.com/ariyand"><b>☕ Buy me a coffee</b></a></td>
 </tr></table>
+
+## App preview
 
 <table dir="ltr">
 <tr>
