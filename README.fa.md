@@ -18,19 +18,31 @@
 
 <h2>💛 حمایت از SpeakCoach با رمزارز</h2>
 
-**شبکه: فقط BNB Smart Chain (BEP-20)**
+### تتر — شبکهٔ TRON (TRC-20)
 
-QR کد را اسکن کنید یا آدرس زیر را کپی کنید. پیش از ارسال، مطمئن شوید شبکهٔ انتخاب‌شده در کیف پولتان **BNB Smart Chain** است.
+QR کد را اسکن کنید یا آدرس را کپی کنید. هنگام ارسال، شبکهٔ **TRON (TRC-20)** را انتخاب کنید.
 
 <p align="center">
-  <img src="docs/donate-bnb-smart-chain.svg" alt="کیوآرکد دریافت کمک مالی در شبکه BNB Smart Chain" width="220">
+  <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP" alt="کیوآرکد دریافت تتر روی شبکه TRC-20" width="220">
+</p>
+
+```text
+TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP
+```
+
+### BNB / شبکهٔ BEP-20 — BNB Smart Chain
+
+پیش از ارسال، شبکهٔ **BNB Smart Chain (BEP-20)** را انتخاب کنید. این همان آدرس قبلی سازگار با شبکه‌های EVM است.
+
+<p align="center">
+  <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39" alt="کیوآرکد دریافت روی شبکه BNB Smart Chain" width="220">
 </p>
 
 ```text
 0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39
 ```
 
-> فقط دارایی‌هایی را به این آدرس ارسال کنید که روی شبکهٔ BNB Smart Chain (BEP-20) هستند. از ارسال روی شبکه‌های TRC-20، ERC-20 یا شبکه‌های دیگر خودداری کنید. ممکن است کارمزد شبکه اعمال شود.
+> **مهم:** برای هر آدرس دقیقاً شبکهٔ نوشته‌شده را انتخاب کنید. دارایی TRC-20 را به آدرس BNB Smart Chain و دارایی BEP-20 را به آدرس TRON نفرستید. کارمزد شبکه ممکن است اعمال شود. برای دریافت USDT روی BNB Smart Chain، قرارداد توکن را در کیف پول بررسی کنید.
 
 <h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">دانلود برنامه</a> 👈</h2>
 
