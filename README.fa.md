@@ -16,9 +16,6 @@
 
 <h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">Download here</a> 👈</h2>
 
-| شدوئینگ | اسپیکینگ آیلتس | نتیجهٔ آیلتس |
-|:--:|:--:|:--:|
-| <img src="docs/screenshots/light-0-shadowing.jpg" width="220" alt="صفحهٔ شدوئینگ"> | <img src="docs/screenshots/light-0-IELTS.jpg" width="220" alt="صفحهٔ اسپیکینگ آیلتس"> | <img src="docs/screenshots/light-0-IELTS-Result.jpg" width="220" alt="نتیجهٔ آیلتس"> |
 
 </div>
 
@@ -60,9 +57,6 @@ SpeakCoach یک مربی تمرین برای کسانی است که می‌خو�
 - **ترجمه و کمک گرامری:** ترجمهٔ جمله یا واژه‌های انتخاب‌شده و ترجمهٔ یک‌جای کل مجموعهٔ تولیدشده. زبان ترجمه را انتخاب کنید و مشخص کنید توضیح گرامر به زبان تمرین یا زبان ترجمه نمایش داده شود؛ سپس در گفت‌وگوی آموزشی سؤال تکمیلی بپرسید.
 - **پخش مجدد سریع:** صدای هوش مصنوعی مجموعهٔ فعال روی گوشی ذخیره می‌شود؛ جمله‌هایی که قبلاً شنیده‌اید حتی بعد از بستن و باز کردن برنامه فوراً پخش می‌شوند. جمله‌های بعدی با پیشرفت شما به‌صورت گروه‌های چهارتایی در پس‌زمینه گرفته می‌شوند (برای صرفه‌جویی در سهمیه می‌توانید در تنظیمات خاموشش کنید).
 
-<details>
-<summary>تصاویر بیشتر شدوئینگ (شامل تم تاریک)</summary>
-
 <p align="center">
   <img src="docs/screenshots/white-02-shadowing-exercise-to-translate.png" alt="Translate a sentence before practising" width="320">
   <br><em>Translate a sentence before practising</em>
@@ -77,6 +71,9 @@ SpeakCoach یک مربی تمرین برای کسانی است که می‌خو�
   <img src="docs/screenshots/white-04-shadowing-exercise-result.png" alt="Shadowing exercise feedback and result" width="320">
   <br><em>Shadowing exercise feedback and result</em>
 </p>
+
+<details>
+<summary>نمایش تصاویر با تم تاریک</summary>
 
 <p align="center">
   <img src="docs/screenshots/dark-02-shadowing-exercise-to-translate.png" alt="Translate a sentence before practising" width="320">
@@ -113,9 +110,6 @@ SpeakCoach یک مربی تمرین برای کسانی است که می‌خو�
 - **صفحهٔ نتیجهٔ بازطراحی‌شده:** گیج نمرهٔ کلی تمرینی، نوار و توضیح هر معیار و «تمرکز بعدی» پیشنهادی، با مسیرهای بازیابی روشن (Re-evaluate، Back to history و Return to menu).
 - **تاریخچه و روند پیشرفت**، بازخورد هر معیار، اصلاح جمله‌ها، پیشنهاد واژگان بهتر و **ارزیابی مجدد** به‌صورت خودکار، فقط با API 1 یا فقط با API 2. اگر ارزیابی مجدد شکست بخورد، دلیلش همان‌جا نشان داده می‌شود و نمره‌ای که از قبل دارید هرگز پاک نمی‌شود.
 - اگر جلسه ناقص بماند، پاسخ‌هایتان ذخیره می‌شود و بعداً می‌توانید ارزیابی را دوباره امتحان کنید.
-
-<details>
-<summary>تصاویر بیشتر آیلتس (شامل تم تاریک)</summary>
 
 <p align="center">
   <img src="docs/screenshots/white-05-ielts-question-sets.png" alt="IELTS question sets" width="320">
@@ -166,6 +160,9 @@ SpeakCoach یک مربی تمرین برای کسانی است که می‌خو�
   <img src="docs/screenshots/white-09-ielts-corrections-vocabulary.png" alt="Corrections and vocabulary improvements" width="320">
   <br><em>Corrections and vocabulary improvements</em>
 </p>
+
+<details>
+<summary>نمایش تصاویر با تم تاریک</summary>
 
 <p align="center">
   <img src="docs/screenshots/dark-05-ielts-question-sets.png" alt="IELTS question sets" width="320">
