@@ -16,9 +16,6 @@
 
 <h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">Download here</a> 👈</h2>
 
-| Shadowing | IELTS Speaking | IELTS result |
-|:--:|:--:|:--:|
-| <img src="docs/screenshots/light-0-shadowing.jpg" width="220" alt="SpeakCoach Shadowing"> | <img src="docs/screenshots/light-0-IELTS.jpg" width="220" alt="SpeakCoach IELTS Speaking"> | <img src="docs/screenshots/light-0-IELTS-Result.jpg" width="220" alt="SpeakCoach IELTS result"> |
 
 </div>
 
@@ -58,9 +55,6 @@ There is **no SpeakCoach server and no subscription**. You connect your own AI p
 - **Translation and grammar help:** translate a sentence or selected words, or translate a generated set in one batch. Choose the translation language and whether grammar explanations appear in the practice language or translation language; ask follow-up questions in the built-in tutor chat.
 - **Fast replays:** AI voice audio for the active set is saved on your phone, so sentences you already heard play again instantly, even after restarting the app. Upcoming sentences are fetched in the background in groups of four as you progress (can be switched off in Settings to save quota).
 
-<details>
-<summary>More Shadowing screenshots (including Dark theme)</summary>
-
 <p align="center">
   <img src="docs/screenshots/white-02-shadowing-exercise-to-translate.png" alt="Translate a sentence before practising" width="320">
   <br><em>Translate a sentence before practising</em>
@@ -75,6 +69,9 @@ There is **no SpeakCoach server and no subscription**. You connect your own AI p
   <img src="docs/screenshots/white-04-shadowing-exercise-result.png" alt="Shadowing exercise feedback and result" width="320">
   <br><em>Shadowing exercise feedback and result</em>
 </p>
+
+<details>
+<summary>Show dark theme screenshots</summary>
 
 <p align="center">
   <img src="docs/screenshots/dark-02-shadowing-exercise-to-translate.png" alt="Translate a sentence before practising" width="320">
@@ -111,9 +108,6 @@ There is **no SpeakCoach server and no subscription**. You connect your own AI p
 - A redesigned **result screen**: overall practice-band gauge, per-criterion bars with comments and a suggested next focus, with clear recovery paths (Re-evaluate, Back to history, Return to menu).
 - **History and trends**, per-criterion feedback, corrections, vocabulary upgrades, and **re-evaluation** with Automatic, API 1 only or API 2 only. A failed re-evaluation shows its reason on the spot and never overwrites a score you already have.
 - Interrupted sessions keep your answers so you can retry evaluation later.
-
-<details>
-<summary>More IELTS screenshots (including Dark theme)</summary>
 
 <p align="center">
   <img src="docs/screenshots/white-05-ielts-question-sets.png" alt="IELTS question sets" width="320">
@@ -164,6 +158,9 @@ There is **no SpeakCoach server and no subscription**. You connect your own AI p
   <img src="docs/screenshots/white-09-ielts-corrections-vocabulary.png" alt="Corrections and vocabulary improvements" width="320">
   <br><em>Corrections and vocabulary improvements</em>
 </p>
+
+<details>
+<summary>Show dark theme screenshots</summary>
 
 <p align="center">
   <img src="docs/screenshots/dark-05-ielts-question-sets.png" alt="IELTS question sets" width="320">
