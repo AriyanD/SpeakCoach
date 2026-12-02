@@ -31,13 +31,13 @@
 
 > Screenshots were captured from the real app UI (version 1.3.0) running in a 390 × 844 phone-size browser viewport, with **clearly fictional sample data**: the bundled starter question sets, one sample IELTS result, and placeholder API keys that exist only to show the “Ready” and “Connected” states. The Shadowing score was produced with simulated speech-recognition output and no speech provider connected (Basic offline scoring). No real provider or account is shown, and no provider was contacted.
 
-<div align="center">
-
-<h2><a href="https://www.coffeebede.com/ariyand">☕ Buy me a coffee</a></h2>
-
-<sub>SpeakCoach is free, has no server and no subscription. If it helps your practice, a coffee keeps it going. 💜</sub>
-
-</div>
+<table align="center" width="100%" style="width:100%;table-layout:fixed">
+<tr><th colspan="3" align="center"><h2>Support SpeakCoach</h2></th></tr>
+<tr>
+<td width="33.333%" align="center" valign="top"><strong>Crypto donation</strong><br><b>USDT · TRON (TRC-20)</b><br><img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&amp;data=TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP" width="140" alt="TRON donation QR"><br><code>TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP</code><br><sub>Select TRON (TRC-20).</sub></td>
+<td width="33.333%" align="center" valign="top"><strong>Crypto donation</strong><br><b>BNB / BEP-20 · BNB Smart Chain</b><br><img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&amp;data=0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39" width="140" alt="BNB Smart Chain donation QR"><br><code>0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39</code><br><sub>Select BNB Smart Chain (BEP-20).</sub></td>
+<td width="33.333%" align="center" valign="top"><strong>Rial donation</strong><br><a href="https://www.coffeebede.com/ariyand"><img src="docs/donate-coffee.svg" width="140" alt="CoffeeBede donation QR"></a><br><a href="https://www.coffeebede.com/ariyand"><b>☕ Buy me a coffee</b></a></td>
+</tr></table>
 
 ## What is SpeakCoach?
 
