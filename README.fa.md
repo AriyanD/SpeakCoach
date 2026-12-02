@@ -14,7 +14,9 @@
 ![Capacitor](https://img.shields.io/badge/Capacitor-6-119EFF)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
 
-<h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">Download here</a> 👈</h2>
+<h2><a href="https://www.coffeebede.com/ariyand">☕ من را یک قهوه مهمان کنید</a></h2>
+
+<h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">دانلود برنامه</a> 👈</h2>
 
 ## پیش‌نمایش برنامه
 
@@ -28,14 +30,6 @@
 <div dir="rtl">
 
 > اسکرین‌شات‌ها از رابط واقعی برنامه (نسخهٔ ۱٫۳٫۰) که در یک مرورگر با اندازهٔ صفحهٔ گوشی (۳۹۰ × ۸۴۴) اجرا شده بود و با **داده‌های نمونهٔ کاملاً ساختگی** گرفته شده‌اند: مجموعه سؤال‌های آزمایشی داخل برنامه، یک نتیجهٔ نمونهٔ آیلتس و کلیدهای API جایگزین که فقط برای نمایش وضعیت‌های «Ready» و «Connected» وارد شده‌اند. امتیاز شدوئینگ با خروجی شبیه‌سازی‌شدهٔ تشخیص گفتار و بدون اتصال به هیچ ارائه‌دهندهٔ گفتاری (امتیازدهی Basic offline) ساخته شده است. هیچ سرویس یا حساب واقعی در آن‌ها نیست و با هیچ ارائه‌دهنده‌ای ارتباط گرفته نشده است. رابط برنامه از انگلیسی و فارسی پشتیبانی می‌کند.
-
-<div align="center">
-
-<h2><a href="https://www.coffeebede.com/ariyand">☕ من را یک قهوه مهمان کنید</a></h2>
-
-<sub>SpeakCoach رایگان است و سرور و اشتراک ندارد. اگر به تمرینتان کمک کرد، یک قهوه به ادامهٔ توسعه کمک می‌کند. 💜</sub>
-
-</div>
 
 ## SpeakCoach چیست؟
 
