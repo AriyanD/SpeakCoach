@@ -14,14 +14,18 @@
 ![Capacitor](https://img.shields.io/badge/Capacitor-6-119EFF)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
 
-<h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">Download here</a> 👈</h2>
+<h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">دانلود برنامه</a> 👈</h2>
 
 ## پیش‌نمایش برنامه
 
-| شدوئینگ | شدوئینگ | آیلتس | آیلتس |
-|:--:|:--:|:--:|:--:|
-| **ترجمهٔ جمله پیش از تمرین**<br><img src="docs/screenshots/dark-02-shadowing-exercise-to-translate.png" width="155" alt="ترجمهٔ جمله پیش از تمرین"> | **بازخورد تمرین شدوئینگ**<br><img src="docs/screenshots/dark-04-shadowing-exercise-result.png" width="155" alt="بازخورد تمرین شدوئینگ"> | **مجموعه سؤال‌های آیلتس**<br><img src="docs/screenshots/dark-05-ielts-question-sets.png" width="155" alt="مجموعه سؤال‌های آیلتس"> | **خلاصهٔ نتیجه و معیارهای ارزیابی**<br><img src="docs/screenshots/dark-08a-ielts-result-summary-criteria.png" width="155" alt="خلاصهٔ نتیجه و معیارهای ارزیابی"> |
-
+<table dir="ltr">
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-02-shadowing-exercise-to-translate.png" width="190" alt="ترجمهٔ جمله پیش از تمرین"><br><sub dir="rtl"><b>ترجمهٔ جمله پیش از تمرین</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-04-shadowing-exercise-result.png" width="190" alt="بازخورد تمرین شدوئینگ"><br><sub dir="rtl"><b>بازخورد تمرین شدوئینگ</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-05-ielts-question-sets.png" width="190" alt="مجموعه سؤال‌های آیلتس"><br><sub dir="rtl"><b>مجموعه سؤال‌های آیلتس</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-08a-ielts-result-summary-criteria.png" width="190" alt="خلاصهٔ نتیجه و معیارهای ارزیابی"><br><sub dir="rtl"><b>خلاصهٔ نتیجه و معیارهای ارزیابی</b></sub></td>
+</tr>
+</table>
 
 </div>
 
@@ -63,12 +67,6 @@ SpeakCoach یک مربی تمرین برای کسانی است که می‌خو�
 - **ترجمه و کمک گرامری:** ترجمهٔ جمله یا واژه‌های انتخاب‌شده و ترجمهٔ یک‌جای کل مجموعهٔ تولیدشده. زبان ترجمه را انتخاب کنید و مشخص کنید توضیح گرامر به زبان تمرین یا زبان ترجمه نمایش داده شود؛ سپس در گفت‌وگوی آموزشی سؤال تکمیلی بپرسید.
 - **پخش مجدد سریع:** صدای هوش مصنوعی مجموعهٔ فعال روی گوشی ذخیره می‌شود؛ جمله‌هایی که قبلاً شنیده‌اید حتی بعد از بستن و باز کردن برنامه فوراً پخش می‌شوند. جمله‌های بعدی با پیشرفت شما به‌صورت گروه‌های چهارتایی در پس‌زمینه گرفته می‌شوند (برای صرفه‌جویی در سهمیه می‌توانید در تنظیمات خاموشش کنید).
 
-
-
-
-
-
-
 <p align="center">
   <img src="docs/screenshots/light-0-IELTS.jpg" alt="صفحهٔ اسپیکینگ آیلتس SpeakCoach" width="720">
 </p>
@@ -81,19 +79,6 @@ SpeakCoach یک مربی تمرین برای کسانی است که می‌خو�
 - **صفحهٔ نتیجهٔ بازطراحی‌شده:** گیج نمرهٔ کلی تمرینی، نوار و توضیح هر معیار و «تمرکز بعدی» پیشنهادی، با مسیرهای بازیابی روشن (Re-evaluate، Back to history و Return to menu).
 - **تاریخچه و روند پیشرفت**، بازخورد هر معیار، اصلاح جمله‌ها، پیشنهاد واژگان بهتر و **ارزیابی مجدد** به‌صورت خودکار، فقط با API 1 یا فقط با API 2. اگر ارزیابی مجدد شکست بخورد، دلیلش همان‌جا نشان داده می‌شود و نمره‌ای که از قبل دارید هرگز پاک نمی‌شود.
 - اگر جلسه ناقص بماند، پاسخ‌هایتان ذخیره می‌شود و بعداً می‌توانید ارزیابی را دوباره امتحان کنید.
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 <p align="center">
   <img src="docs/screenshots/light-0-IELTS-Result.jpg" alt="صفحهٔ نتیجهٔ ارزیابی آیلتس SpeakCoach" width="720">
@@ -197,28 +182,119 @@ TypeScript · رابط کاربری DOM خالص · Vite · Capacitor 6 (اند�
 
 تصاویر با تم تاریک به‌صورت پیش‌فرض نمایش داده می‌شوند. برای دیدن نسخه‌های تم روشن، بخش زیر را باز کنید.
 
-| شدوئینگ | شدوئینگ | آیلتس | آیلتس |
-|:--:|:--:|:--:|:--:|
-| **ترجمهٔ جمله پیش از تمرین**<br><img src="docs/screenshots/dark-02-shadowing-exercise-to-translate.png" width="170" alt="ترجمهٔ جمله پیش از تمرین"> | **ترجمه، راهنمای دستور زبان و گفت‌وگو با مربی**<br><img src="docs/screenshots/dark-03-shadowing-translation-grammar-chat.png" width="170" alt="ترجمه، راهنمای دستور زبان و گفت‌وگو با مربی"> | **بازخورد تمرین شدوئینگ**<br><img src="docs/screenshots/dark-04-shadowing-exercise-result.png" width="170" alt="بازخورد تمرین شدوئینگ"> | **مجموعه سؤال‌های آیلتس**<br><img src="docs/screenshots/dark-05-ielts-question-sets.png" width="170" alt="مجموعه سؤال‌های آیلتس"> |
+### شدوئینگ
 
-| **صفحهٔ گفتار ممتحن**<br><img src="docs/screenshots/dark-06-ielts-examiner-speaking.png" width="170" alt="صفحهٔ گفتار ممتحن"> | **صفحهٔ گفتار داوطلب**<br><img src="docs/screenshots/dark-07-ielts-candidate-speaking.png" width="170" alt="صفحهٔ گفتار داوطلب"> | **خلاصهٔ نتیجه و معیارهای ارزیابی**<br><img src="docs/screenshots/dark-08a-ielts-result-summary-criteria.png" width="170" alt="خلاصهٔ نتیجه و معیارهای ارزیابی"> | **تمرکز بعدی و روند پیشرفت**<br><img src="docs/screenshots/dark-08b-ielts-result-focus-progress.png" width="170" alt="تمرکز بعدی و روند پیشرفت"> |
+<div align="center">
 
-| **اصلاح پاسخ‌ها**<br><img src="docs/screenshots/dark-08c-ielts-result-corrections.png" width="170" alt="اصلاح پاسخ‌ها"> | **آمار واژگان**<br><img src="docs/screenshots/dark-08d-ielts-result-vocab-statistics.png" width="170" alt="آمار واژگان"> | **پاسخ‌های نمونه**<br><img src="docs/screenshots/dark-08e-ielts-result-model-answers.png" width="170" alt="پاسخ‌های نمونه"> | **متن پیاده‌سازی‌شدهٔ پاسخ‌ها**<br><img src="docs/screenshots/dark-08f-ielts-result-answer-transcripts.png" width="170" alt="متن پیاده‌سازی‌شدهٔ پاسخ‌ها"> |
+<table dir="ltr">
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-02-shadowing-exercise-to-translate.png" width="200" alt="ترجمهٔ جمله پیش از تمرین"><br><sub dir="rtl"><b>ترجمهٔ جمله پیش از تمرین</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-03-shadowing-translation-grammar-chat.png" width="200" alt="ترجمه، راهنمای دستور زبان و گفت‌وگو با مربی"><br><sub dir="rtl"><b>ترجمه، راهنمای دستور زبان و گفت‌وگو با مربی</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-04-shadowing-exercise-result.png" width="200" alt="بازخورد تمرین شدوئینگ"><br><sub dir="rtl"><b>بازخورد تمرین شدوئینگ</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-10-sentence-set-settings.png" width="200" alt="تنظیمات مجموعهٔ جمله"><br><sub dir="rtl"><b>تنظیمات مجموعهٔ جمله</b></sub></td>
+</tr>
+</table>
 
-| **اصلاحات و بهبود واژگان**<br><img src="docs/screenshots/dark-09-ielts-corrections-vocabulary.png" width="170" alt="اصلاحات و بهبود واژگان"> | **تنظیمات مجموعهٔ جمله**<br><img src="docs/screenshots/dark-10-sentence-set-settings.png" width="170" alt="تنظیمات مجموعهٔ جمله"> |   |   |
+</div>
+
+### جلسهٔ اسپیکینگ آیلتس
+
+<div align="center">
+
+<table dir="ltr">
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-05-ielts-question-sets.png" width="200" alt="مجموعه سؤال‌های آیلتس"><br><sub dir="rtl"><b>مجموعه سؤال‌های آیلتس</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-06-ielts-examiner-speaking.png" width="200" alt="صفحهٔ گفتار ممتحن"><br><sub dir="rtl"><b>صفحهٔ گفتار ممتحن</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-07-ielts-candidate-speaking.png" width="200" alt="صفحهٔ گفتار داوطلب"><br><sub dir="rtl"><b>صفحهٔ گفتار داوطلب</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-09-ielts-corrections-vocabulary.png" width="200" alt="اصلاحات و بهبود واژگان"><br><sub dir="rtl"><b>اصلاحات و بهبود واژگان</b></sub></td>
+</tr>
+</table>
+
+</div>
+
+### نتیجهٔ آیلتس
+
+<div align="center">
+
+<table dir="ltr">
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/dark-08a-ielts-result-summary-criteria.png" width="200" alt="خلاصهٔ نتیجه و معیارهای ارزیابی"><br><sub dir="rtl"><b>خلاصهٔ نتیجه و معیارهای ارزیابی</b></sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/dark-08b-ielts-result-focus-progress.png" width="200" alt="تمرکز بعدی و روند پیشرفت"><br><sub dir="rtl"><b>تمرکز بعدی و روند پیشرفت</b></sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/dark-08c-ielts-result-corrections.png" width="200" alt="اصلاح پاسخ‌ها"><br><sub dir="rtl"><b>اصلاح پاسخ‌ها</b></sub></td>
+</tr>
+</table>
+
+</div>
+
+<div align="center">
+
+<table dir="ltr">
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/dark-08d-ielts-result-vocab-statistics.png" width="200" alt="آمار واژگان"><br><sub dir="rtl"><b>آمار واژگان</b></sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/dark-08e-ielts-result-model-answers.png" width="200" alt="پاسخ‌های نمونه"><br><sub dir="rtl"><b>پاسخ‌های نمونه</b></sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/dark-08f-ielts-result-answer-transcripts.png" width="200" alt="متن پیاده‌سازی‌شدهٔ پاسخ‌ها"><br><sub dir="rtl"><b>متن پیاده‌سازی‌شدهٔ پاسخ‌ها</b></sub></td>
+</tr>
+</table>
+
+</div>
 
 <details>
 <summary>نمایش تصاویر با تم روشن</summary>
 
-| شدوئینگ | شدوئینگ | آیلتس | آیلتس |
-|:--:|:--:|:--:|:--:|
-| **ترجمهٔ جمله پیش از تمرین**<br><img src="docs/screenshots/white-02-shadowing-exercise-to-translate.png" width="170" alt="ترجمهٔ جمله پیش از تمرین"> | **ترجمه، راهنمای دستور زبان و گفت‌وگو با مربی**<br><img src="docs/screenshots/white-03-shadowing-translation-grammar-chat.png" width="170" alt="ترجمه، راهنمای دستور زبان و گفت‌وگو با مربی"> | **بازخورد تمرین شدوئینگ**<br><img src="docs/screenshots/white-04-shadowing-exercise-result.png" width="170" alt="بازخورد تمرین شدوئینگ"> | **مجموعه سؤال‌های آیلتس**<br><img src="docs/screenshots/white-05-ielts-question-sets.png" width="170" alt="مجموعه سؤال‌های آیلتس"> |
+### شدوئینگ
 
-| **صفحهٔ گفتار ممتحن**<br><img src="docs/screenshots/white-06-ielts-examiner-speaking.png" width="170" alt="صفحهٔ گفتار ممتحن"> | **صفحهٔ گفتار داوطلب**<br><img src="docs/screenshots/white-07-ielts-candidate-speaking.png" width="170" alt="صفحهٔ گفتار داوطلب"> | **خلاصهٔ نتیجه و معیارهای ارزیابی**<br><img src="docs/screenshots/white-08a-ielts-result-summary-criteria.png" width="170" alt="خلاصهٔ نتیجه و معیارهای ارزیابی"> | **تمرکز بعدی و روند پیشرفت**<br><img src="docs/screenshots/white-08b-ielts-result-focus-progress.png" width="170" alt="تمرکز بعدی و روند پیشرفت"> |
+<div align="center">
 
-| **اصلاح پاسخ‌ها**<br><img src="docs/screenshots/white-08c-ielts-result-corrections.png" width="170" alt="اصلاح پاسخ‌ها"> | **آمار واژگان**<br><img src="docs/screenshots/white-08d-ielts-result-vocab-statistics.png" width="170" alt="آمار واژگان"> | **پاسخ‌های نمونه**<br><img src="docs/screenshots/white-08e-ielts-result-model-answers.png" width="170" alt="پاسخ‌های نمونه"> | **متن پیاده‌سازی‌شدهٔ پاسخ‌ها**<br><img src="docs/screenshots/white-08f-ielts-result-answer-transcripts.png" width="170" alt="متن پیاده‌سازی‌شدهٔ پاسخ‌ها"> |
+<table dir="ltr">
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/white-02-shadowing-exercise-to-translate.png" width="200" alt="ترجمهٔ جمله پیش از تمرین"><br><sub dir="rtl"><b>ترجمهٔ جمله پیش از تمرین</b></sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/white-03-shadowing-translation-grammar-chat.png" width="200" alt="ترجمه، راهنمای دستور زبان و گفت‌وگو با مربی"><br><sub dir="rtl"><b>ترجمه، راهنمای دستور زبان و گفت‌وگو با مربی</b></sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/white-04-shadowing-exercise-result.png" width="200" alt="بازخورد تمرین شدوئینگ"><br><sub dir="rtl"><b>بازخورد تمرین شدوئینگ</b></sub></td>
+</tr>
+</table>
 
-| **اصلاحات و بهبود واژگان**<br><img src="docs/screenshots/white-09-ielts-corrections-vocabulary.png" width="170" alt="اصلاحات و بهبود واژگان"> |   |   |   |
+</div>
+
+### جلسهٔ اسپیکینگ آیلتس
+
+<div align="center">
+
+<table dir="ltr">
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/white-05-ielts-question-sets.png" width="200" alt="مجموعه سؤال‌های آیلتس"><br><sub dir="rtl"><b>مجموعه سؤال‌های آیلتس</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/white-06-ielts-examiner-speaking.png" width="200" alt="صفحهٔ گفتار ممتحن"><br><sub dir="rtl"><b>صفحهٔ گفتار ممتحن</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/white-07-ielts-candidate-speaking.png" width="200" alt="صفحهٔ گفتار داوطلب"><br><sub dir="rtl"><b>صفحهٔ گفتار داوطلب</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/white-09-ielts-corrections-vocabulary.png" width="200" alt="اصلاحات و بهبود واژگان"><br><sub dir="rtl"><b>اصلاحات و بهبود واژگان</b></sub></td>
+</tr>
+</table>
+
+</div>
+
+### نتیجهٔ آیلتس
+
+<div align="center">
+
+<table dir="ltr">
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/white-08a-ielts-result-summary-criteria.png" width="200" alt="خلاصهٔ نتیجه و معیارهای ارزیابی"><br><sub dir="rtl"><b>خلاصهٔ نتیجه و معیارهای ارزیابی</b></sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/white-08b-ielts-result-focus-progress.png" width="200" alt="تمرکز بعدی و روند پیشرفت"><br><sub dir="rtl"><b>تمرکز بعدی و روند پیشرفت</b></sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/white-08c-ielts-result-corrections.png" width="200" alt="اصلاح پاسخ‌ها"><br><sub dir="rtl"><b>اصلاح پاسخ‌ها</b></sub></td>
+</tr>
+</table>
+
+</div>
+
+<div align="center">
+
+<table dir="ltr">
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/white-08d-ielts-result-vocab-statistics.png" width="200" alt="آمار واژگان"><br><sub dir="rtl"><b>آمار واژگان</b></sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/white-08e-ielts-result-model-answers.png" width="200" alt="پاسخ‌های نمونه"><br><sub dir="rtl"><b>پاسخ‌های نمونه</b></sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/white-08f-ielts-result-answer-transcripts.png" width="200" alt="متن پیاده‌سازی‌شدهٔ پاسخ‌ها"><br><sub dir="rtl"><b>متن پیاده‌سازی‌شدهٔ پاسخ‌ها</b></sub></td>
+</tr>
+</table>
+
+</div>
 
 </details>
 
