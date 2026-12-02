@@ -42,7 +42,7 @@
 
 <b dir="ltr">Rial · CoffeeBede</b><br><sub dir="ltr">Donate in rials</sub><br>&nbsp;<br>
 <a href="https://www.coffeebede.com/ariyand"><img src="docs/QR/coffeebede.png" width="240" height="240" alt="CoffeeBede donation QR"></a><br>&nbsp;<br>
-<a href="https://www.coffeebede.com/ariyand"><b dir="ltr">☕ Buy me a coffee</b></a><br><sub><sub><a href="https://www.coffeebede.com/ariyand">https://www.coffeebede.com/ariyand</a></sub></sub>
+<a href="https://www.coffeebede.com/ariyand"><b dir="ltr">☕ Buy me a coffee</b></a><br><sub><sub><a href="https://www.coffeebede.com/ariyand"></a></sub></sub>
 
 </td>
 </tr>
