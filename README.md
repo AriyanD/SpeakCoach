@@ -18,10 +18,14 @@
 
 ## App preview
 
-| Shadowing | Shadowing | IELTS Speaking | IELTS result |
-|:--:|:--:|:--:|:--:|
-| **Translate before practising**<br><img src="docs/screenshots/dark-02-shadowing-exercise-to-translate.png" width="155" alt="Translate before practising"> | **Shadowing exercise feedback**<br><img src="docs/screenshots/dark-04-shadowing-exercise-result.png" width="155" alt="Shadowing exercise feedback"> | **IELTS question sets**<br><img src="docs/screenshots/dark-05-ielts-question-sets.png" width="155" alt="IELTS question sets"> | **Result summary and assessment criteria**<br><img src="docs/screenshots/dark-08a-ielts-result-summary-criteria.png" width="155" alt="Result summary and assessment criteria"> |
-
+<table dir="ltr">
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-02-shadowing-exercise-to-translate.png" width="190" alt="Translate before practising"><br><sub dir="ltr"><b>Translate before practising</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-04-shadowing-exercise-result.png" width="190" alt="Shadowing exercise feedback"><br><sub dir="ltr"><b>Shadowing exercise feedback</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-05-ielts-question-sets.png" width="190" alt="IELTS question sets"><br><sub dir="ltr"><b>IELTS question sets</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-08a-ielts-result-summary-criteria.png" width="190" alt="Result summary and assessment criteria"><br><sub dir="ltr"><b>Result summary and assessment criteria</b></sub></td>
+</tr>
+</table>
 
 </div>
 
@@ -61,12 +65,6 @@ There is **no SpeakCoach server and no subscription**. You connect your own AI p
 - **Translation and grammar help:** translate a sentence or selected words, or translate a generated set in one batch. Choose the translation language and whether grammar explanations appear in the practice language or translation language; ask follow-up questions in the built-in tutor chat.
 - **Fast replays:** AI voice audio for the active set is saved on your phone, so sentences you already heard play again instantly, even after restarting the app. Upcoming sentences are fetched in the background in groups of four as you progress (can be switched off in Settings to save quota).
 
-
-
-
-
-
-
 <p align="center">
   <img src="docs/screenshots/light-0-IELTS.jpg" alt="SpeakCoach IELTS Speaking screen" width="720">
 </p>
@@ -79,19 +77,6 @@ There is **no SpeakCoach server and no subscription**. You connect your own AI p
 - A redesigned **result screen**: overall practice-band gauge, per-criterion bars with comments and a suggested next focus, with clear recovery paths (Re-evaluate, Back to history, Return to menu).
 - **History and trends**, per-criterion feedback, corrections, vocabulary upgrades, and **re-evaluation** with Automatic, API 1 only or API 2 only. A failed re-evaluation shows its reason on the spot and never overwrites a score you already have.
 - Interrupted sessions keep your answers so you can retry evaluation later.
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 <p align="center">
   <img src="docs/screenshots/light-0-IELTS-Result.jpg" alt="SpeakCoach IELTS evaluation result screen" width="720">
@@ -187,28 +172,119 @@ TypeScript · vanilla DOM UI · Vite · Capacitor 6 (Android) · Vitest · GitHu
 
 Dark-theme screenshots are shown by default. Expand the section below to view the light-theme versions.
 
-| Shadowing | Shadowing | IELTS Speaking | IELTS result |
-|:--:|:--:|:--:|:--:|
-| **Translate before practising**<br><img src="docs/screenshots/dark-02-shadowing-exercise-to-translate.png" width="170" alt="Translate before practising"> | **Translation, grammar help and tutor chat**<br><img src="docs/screenshots/dark-03-shadowing-translation-grammar-chat.png" width="170" alt="Translation, grammar help and tutor chat"> | **Shadowing exercise feedback**<br><img src="docs/screenshots/dark-04-shadowing-exercise-result.png" width="170" alt="Shadowing exercise feedback"> | **IELTS question sets**<br><img src="docs/screenshots/dark-05-ielts-question-sets.png" width="170" alt="IELTS question sets"> |
+### Shadowing
 
-| **Examiner speaking screen**<br><img src="docs/screenshots/dark-06-ielts-examiner-speaking.png" width="170" alt="Examiner speaking screen"> | **Candidate speaking screen**<br><img src="docs/screenshots/dark-07-ielts-candidate-speaking.png" width="170" alt="Candidate speaking screen"> | **Result summary and assessment criteria**<br><img src="docs/screenshots/dark-08a-ielts-result-summary-criteria.png" width="170" alt="Result summary and assessment criteria"> | **Next focus and progress**<br><img src="docs/screenshots/dark-08b-ielts-result-focus-progress.png" width="170" alt="Next focus and progress"> |
+<div align="center">
 
-| **Answer corrections**<br><img src="docs/screenshots/dark-08c-ielts-result-corrections.png" width="170" alt="Answer corrections"> | **Vocabulary statistics**<br><img src="docs/screenshots/dark-08d-ielts-result-vocab-statistics.png" width="170" alt="Vocabulary statistics"> | **Model answers**<br><img src="docs/screenshots/dark-08e-ielts-result-model-answers.png" width="170" alt="Model answers"> | **Answer transcripts**<br><img src="docs/screenshots/dark-08f-ielts-result-answer-transcripts.png" width="170" alt="Answer transcripts"> |
+<table dir="ltr">
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-02-shadowing-exercise-to-translate.png" width="200" alt="Translate before practising"><br><sub dir="ltr"><b>Translate before practising</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-03-shadowing-translation-grammar-chat.png" width="200" alt="Translation, grammar help and tutor chat"><br><sub dir="ltr"><b>Translation, grammar help and tutor chat</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-04-shadowing-exercise-result.png" width="200" alt="Shadowing exercise feedback"><br><sub dir="ltr"><b>Shadowing exercise feedback</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-10-sentence-set-settings.png" width="200" alt="Sentence-set options"><br><sub dir="ltr"><b>Sentence-set options</b></sub></td>
+</tr>
+</table>
 
-| **Corrections and vocabulary improvements**<br><img src="docs/screenshots/dark-09-ielts-corrections-vocabulary.png" width="170" alt="Corrections and vocabulary improvements"> | **Sentence-set options**<br><img src="docs/screenshots/dark-10-sentence-set-settings.png" width="170" alt="Sentence-set options"> |   |   |
+</div>
+
+### IELTS Speaking session
+
+<div align="center">
+
+<table dir="ltr">
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-05-ielts-question-sets.png" width="200" alt="IELTS question sets"><br><sub dir="ltr"><b>IELTS question sets</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-06-ielts-examiner-speaking.png" width="200" alt="Examiner speaking screen"><br><sub dir="ltr"><b>Examiner speaking screen</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-07-ielts-candidate-speaking.png" width="200" alt="Candidate speaking screen"><br><sub dir="ltr"><b>Candidate speaking screen</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/dark-09-ielts-corrections-vocabulary.png" width="200" alt="Corrections and vocabulary improvements"><br><sub dir="ltr"><b>Corrections and vocabulary improvements</b></sub></td>
+</tr>
+</table>
+
+</div>
+
+### IELTS result
+
+<div align="center">
+
+<table dir="ltr">
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/dark-08a-ielts-result-summary-criteria.png" width="200" alt="Result summary and assessment criteria"><br><sub dir="ltr"><b>Result summary and assessment criteria</b></sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/dark-08b-ielts-result-focus-progress.png" width="200" alt="Next focus and progress"><br><sub dir="ltr"><b>Next focus and progress</b></sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/dark-08c-ielts-result-corrections.png" width="200" alt="Answer corrections"><br><sub dir="ltr"><b>Answer corrections</b></sub></td>
+</tr>
+</table>
+
+</div>
+
+<div align="center">
+
+<table dir="ltr">
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/dark-08d-ielts-result-vocab-statistics.png" width="200" alt="Vocabulary statistics"><br><sub dir="ltr"><b>Vocabulary statistics</b></sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/dark-08e-ielts-result-model-answers.png" width="200" alt="Model answers"><br><sub dir="ltr"><b>Model answers</b></sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/dark-08f-ielts-result-answer-transcripts.png" width="200" alt="Answer transcripts"><br><sub dir="ltr"><b>Answer transcripts</b></sub></td>
+</tr>
+</table>
+
+</div>
 
 <details>
 <summary>Show light theme screenshots</summary>
 
-| Shadowing | Shadowing | IELTS Speaking | IELTS result |
-|:--:|:--:|:--:|:--:|
-| **Translate before practising**<br><img src="docs/screenshots/white-02-shadowing-exercise-to-translate.png" width="170" alt="Translate before practising"> | **Translation, grammar help and tutor chat**<br><img src="docs/screenshots/white-03-shadowing-translation-grammar-chat.png" width="170" alt="Translation, grammar help and tutor chat"> | **Shadowing exercise feedback**<br><img src="docs/screenshots/white-04-shadowing-exercise-result.png" width="170" alt="Shadowing exercise feedback"> | **IELTS question sets**<br><img src="docs/screenshots/white-05-ielts-question-sets.png" width="170" alt="IELTS question sets"> |
+### Shadowing
 
-| **Examiner speaking screen**<br><img src="docs/screenshots/white-06-ielts-examiner-speaking.png" width="170" alt="Examiner speaking screen"> | **Candidate speaking screen**<br><img src="docs/screenshots/white-07-ielts-candidate-speaking.png" width="170" alt="Candidate speaking screen"> | **Result summary and assessment criteria**<br><img src="docs/screenshots/white-08a-ielts-result-summary-criteria.png" width="170" alt="Result summary and assessment criteria"> | **Next focus and progress**<br><img src="docs/screenshots/white-08b-ielts-result-focus-progress.png" width="170" alt="Next focus and progress"> |
+<div align="center">
 
-| **Answer corrections**<br><img src="docs/screenshots/white-08c-ielts-result-corrections.png" width="170" alt="Answer corrections"> | **Vocabulary statistics**<br><img src="docs/screenshots/white-08d-ielts-result-vocab-statistics.png" width="170" alt="Vocabulary statistics"> | **Model answers**<br><img src="docs/screenshots/white-08e-ielts-result-model-answers.png" width="170" alt="Model answers"> | **Answer transcripts**<br><img src="docs/screenshots/white-08f-ielts-result-answer-transcripts.png" width="170" alt="Answer transcripts"> |
+<table dir="ltr">
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/white-02-shadowing-exercise-to-translate.png" width="200" alt="Translate before practising"><br><sub dir="ltr"><b>Translate before practising</b></sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/white-03-shadowing-translation-grammar-chat.png" width="200" alt="Translation, grammar help and tutor chat"><br><sub dir="ltr"><b>Translation, grammar help and tutor chat</b></sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/white-04-shadowing-exercise-result.png" width="200" alt="Shadowing exercise feedback"><br><sub dir="ltr"><b>Shadowing exercise feedback</b></sub></td>
+</tr>
+</table>
 
-| **Corrections and vocabulary improvements**<br><img src="docs/screenshots/white-09-ielts-corrections-vocabulary.png" width="170" alt="Corrections and vocabulary improvements"> |   |   |   |
+</div>
+
+### IELTS Speaking session
+
+<div align="center">
+
+<table dir="ltr">
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/white-05-ielts-question-sets.png" width="200" alt="IELTS question sets"><br><sub dir="ltr"><b>IELTS question sets</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/white-06-ielts-examiner-speaking.png" width="200" alt="Examiner speaking screen"><br><sub dir="ltr"><b>Examiner speaking screen</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/white-07-ielts-candidate-speaking.png" width="200" alt="Candidate speaking screen"><br><sub dir="ltr"><b>Candidate speaking screen</b></sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/white-09-ielts-corrections-vocabulary.png" width="200" alt="Corrections and vocabulary improvements"><br><sub dir="ltr"><b>Corrections and vocabulary improvements</b></sub></td>
+</tr>
+</table>
+
+</div>
+
+### IELTS result
+
+<div align="center">
+
+<table dir="ltr">
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/white-08a-ielts-result-summary-criteria.png" width="200" alt="Result summary and assessment criteria"><br><sub dir="ltr"><b>Result summary and assessment criteria</b></sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/white-08b-ielts-result-focus-progress.png" width="200" alt="Next focus and progress"><br><sub dir="ltr"><b>Next focus and progress</b></sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/white-08c-ielts-result-corrections.png" width="200" alt="Answer corrections"><br><sub dir="ltr"><b>Answer corrections</b></sub></td>
+</tr>
+</table>
+
+</div>
+
+<div align="center">
+
+<table dir="ltr">
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/white-08d-ielts-result-vocab-statistics.png" width="200" alt="Vocabulary statistics"><br><sub dir="ltr"><b>Vocabulary statistics</b></sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/white-08e-ielts-result-model-answers.png" width="200" alt="Model answers"><br><sub dir="ltr"><b>Model answers</b></sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/screenshots/white-08f-ielts-result-answer-transcripts.png" width="200" alt="Answer transcripts"><br><sub dir="ltr"><b>Answer transcripts</b></sub></td>
+</tr>
+</table>
+
+</div>
 
 </details>
 
