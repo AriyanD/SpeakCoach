@@ -148,8 +148,8 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     const listHeading = container.querySelector('.ielts-library-heading');
     const setList = container.querySelector('#ielts-set-list');
     expect(modeRow?.parentElement).toBe(listSection);
-    expect(listHeading?.compareDocumentPosition(modeRow!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(modeRow?.compareDocumentPosition(setList!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(listHeading && modeRow && (listHeading.compareDocumentPosition(modeRow) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
+    expect(modeRow && setList && (modeRow.compareDocumentPosition(setList) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
     container.querySelector<HTMLButtonElement>('[data-mode-choice="part2"]')?.click();
     expect(container.querySelector<HTMLSelectElement>('#ielts-set-mode')?.value).toBe('part2');
     expect(container.querySelector('.ielts-set-meta')).toBeNull();
