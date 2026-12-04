@@ -86,7 +86,8 @@ Questions:
 ${questions}
 Rows:
 ${rows}${spare}
-JSON only: {"sentences":[{"q":0,"fn":"A","text":"18-30 words","chunk":"short reusable phrase"}]}. q is an assigned index; fn is A answer, R reason, E example/detail, W concession/reflection. One item per row; no extra keys.`;
+For every sentence, set chunk to a non-empty, natural, reusable phrase copied verbatim from that sentence, 2–8 words only (prefer 3–6); never put the whole sentence in chunk. Example: text "I joined a neighbourhood repair session where volunteers showed me how to mend a bicycle chain." → chunk "neighbourhood repair session".
+JSON only: {"sentences":[{"q":0,"fn":"A","text":"18-30 words","chunk":"neighbourhood repair session"}]}. q is an assigned index; fn is A answer, R reason, E example/detail, W concession/reflection. One item per row; no extra keys.`;
 }
 
 function deriveIeltsShadowingChunk(text: string): string {
