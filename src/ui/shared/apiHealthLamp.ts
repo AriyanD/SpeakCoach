@@ -14,11 +14,11 @@ export function getApiHealthLampState(items: ApiHealthLampItem[]): ApiHealthLamp
   return 'disconnected';
 }
 
-export function renderApiHealthLamp(id: string, items: ApiHealthLampItem[], iconHtml: string): string {
+export function renderApiHealthLamp(id: string, items: ApiHealthLampItem[], iconHtml = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>'): string {
   const state = getApiHealthLampState(items);
   const details = encodeURIComponent(JSON.stringify(items));
   const label = state === 'connected' ? 'Connected' : state === 'partial' ? 'Partially connected' : 'Disconnected';
-  return `<button type="button" class="api-health-lamp api-health-title-icon is-${state}" data-api-health-lamp="${escapeHtml(id)}" data-api-health-details="${details}" aria-label="${escapeHtml(id)}: ${label}" aria-expanded="false" title="${escapeHtml(id)}: ${label}">${iconHtml}</button>`;
+  return `<button type="button" class="api-health-lamp is-${state} api-health-title-icon" data-api-health-lamp="${escapeHtml(id)}" data-api-health-details="${details}" aria-label="${escapeHtml(id)}: ${label}" aria-expanded="false" title="${escapeHtml(id)}: ${label}">${iconHtml}</button>`;
 }
 
 const handlers = new WeakMap<HTMLElement, (event: Event) => void>();
