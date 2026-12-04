@@ -18,7 +18,7 @@ export function renderApiHealthLamp(id: string, items: ApiHealthLampItem[], icon
   const state = getApiHealthLampState(items);
   const details = encodeURIComponent(JSON.stringify(items));
   const label = state === 'connected' ? 'Connected' : state === 'partial' ? 'Partially connected' : 'Disconnected';
-  return `<button type="button" class="api-health-lamp is-${state} api-health-title-icon" data-api-health-lamp="${escapeHtml(id)}" data-api-health-details="${details}" aria-label="${escapeHtml(id)}: ${label}" aria-expanded="false" title="${escapeHtml(id)}: ${label}">${iconHtml}</button>`;
+  return `<button type="button" class="api-health-lamp is-${state} api-health-title-icon${state === 'disconnected' ? ' api-health-attention' : ''}" data-api-health-lamp="${escapeHtml(id)}" data-api-health-details="${details}" aria-label="${escapeHtml(id)}: ${label}" aria-expanded="false" title="${escapeHtml(id)}: ${label}">${iconHtml}</button>`;
 }
 
 const handlers = new WeakMap<HTMLElement, (event: Event) => void>();
