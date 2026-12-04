@@ -50,9 +50,9 @@ describe('IELTS Shadowing answer generation', () => {
     expect(result.rejected).toBe(1);
     expect(result.sentences).toHaveLength(1);
     expect(result.missing).toHaveLength(0);
-    expect(result.sentences[0].question).toBe(slot.question);
-    expect(result.sentences[0].answerFunction).toBe(slot.fn);
-    expect(result.sentences[0].part).toBe(slot.part);
+    expect(result.sentences[0]!.question).toBe(slot.question);
+    expect(result.sentences[0]!.answerFunction).toBe(slot.fn);
+    expect(result.sentences[0]!.part).toBe(slot.part);
   });
 
   it('repairs a missing chunk from the sentence without rejecting a valid answer', () => {
@@ -65,11 +65,11 @@ describe('IELTS Shadowing answer generation', () => {
     expect(result.missing).toHaveLength(0);
     expect(result.rejectionReasons.chunkRepaired).toBe(1);
     expect(result.rejectionReasons.chunk).toBe(0);
-    expect(result.sentences[0].text).toBe(text);
-    expect(result.sentences[0].chunk.split(/\s+/u).length).toBeGreaterThanOrEqual(2);
-    expect(result.sentences[0].chunk.split(/\s+/u).length).toBeLessThanOrEqual(8);
-    expect(text.includes(result.sentences[0].chunk)).toBe(true);
-    expect(result.sentences[0].chunk).not.toBe('Earlier this year');
+    expect(result.sentences[0]!.text).toBe(text);
+    expect(result.sentences[0]!.chunk.split(/\s+/u).length).toBeGreaterThanOrEqual(2);
+    expect(result.sentences[0]!.chunk.split(/\s+/u).length).toBeLessThanOrEqual(8);
+    expect(text.includes(result.sentences[0]!.chunk)).toBe(true);
+    expect(result.sentences[0]!.chunk).not.toBe('Earlier this year');
   });
 
   it('replaces an overlong chunk with a short verbatim phrase', () => {
@@ -80,8 +80,8 @@ describe('IELTS Shadowing answer generation', () => {
     ], [slot], []);
     expect(result.sentences).toHaveLength(1);
     expect(result.rejectionReasons.chunkRepaired).toBe(1);
-    expect(result.sentences[0].chunk.split(/\s+/u).length).toBeLessThanOrEqual(8);
-    expect(text.includes(result.sentences[0].chunk)).toBe(true);
+    expect(result.sentences[0]!.chunk.split(/\s+/u).length).toBeLessThanOrEqual(8);
+    expect(text.includes(result.sentences[0]!.chunk)).toBe(true);
   });
 
   it('does not relax sentence uniqueness checks when repairing chunk metadata', () => {
