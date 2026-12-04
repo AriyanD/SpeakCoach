@@ -55,12 +55,11 @@ describe('IELTS Shadowing answer generation', () => {
     expect(result.sentences[0].part).toBe(slot.part);
   });
 
-  it('repairs a missing or overlong chunk from the sentence without rejecting a valid answer', () => {
+  it('repairs a missing chunk from the sentence without rejecting a valid answer', () => {
     const slot = buildIeltsShadowingSlots()[0];
     const text = 'Earlier this year, I joined a neighbourhood repair session where volunteers showed me how to mend a loose bicycle chain safely.';
     const result = validateIeltsShadowingCandidates([
-      { q: slot.q, fn: slot.fn, text, chunk: '' },
-      { q: slot.q, fn: slot.fn, text: 'A distinct alternative sentence that is long enough to meet all IELTS practice requirements and remains natural.', chunk: 'this supplied phrase is much too long to pass the eight word chunk limit' }
+      { q: slot.q, fn: slot.fn, text, chunk: '' }
     ], [slot], []);
     expect(result.sentences).toHaveLength(1);
     expect(result.missing).toHaveLength(0);
@@ -68,6 +67,18 @@ describe('IELTS Shadowing answer generation', () => {
     expect(result.rejectionReasons.chunk).toBe(0);
     expect(result.sentences[0].text).toBe(text);
     expect(result.sentences[0].chunk).toBe('neighbourhood repair session');
+  });
+
+  it('replaces an overlong chunk with a short verbatim phrase', () => {
+    const slot = buildIeltsShadowingSlots()[0];
+    const text = 'Earlier this year, I joined a neighbourhood repair session where volunteers showed me how to mend a loose bicycle chain safely.';
+    const result = validateIeltsShadowingCandidates([
+      { q: slot.q, fn: slot.fn, text, chunk: 'this supplied phrase is much too long to pass the eight word chunk limit' }
+    ], [slot], []);
+    expect(result.sentences).toHaveLength(1);
+    expect(result.rejectionReasons.chunkRepaired).toBe(1);
+    expect(result.sentences[0].chunk.split(/\s+/u).length).toBeLessThanOrEqual(8);
+    expect(text.includes(result.sentences[0].chunk)).toBe(true);
   });
 
   it('does not relax sentence uniqueness checks when repairing chunk metadata', () => {
