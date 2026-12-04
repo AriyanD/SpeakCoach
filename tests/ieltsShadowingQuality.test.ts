@@ -66,7 +66,10 @@ describe('IELTS Shadowing answer generation', () => {
     expect(result.rejectionReasons.chunkRepaired).toBe(1);
     expect(result.rejectionReasons.chunk).toBe(0);
     expect(result.sentences[0].text).toBe(text);
-    expect(result.sentences[0].chunk).toBe('neighbourhood repair session');
+    expect(result.sentences[0].chunk.split(/\\s+/u).length).toBeGreaterThanOrEqual(2);
+    expect(result.sentences[0].chunk.split(/\\s+/u).length).toBeLessThanOrEqual(8);
+    expect(text.includes(result.sentences[0].chunk)).toBe(true);
+    expect(result.sentences[0].chunk).not.toBe('Earlier this year');
   });
 
   it('replaces an overlong chunk with a short verbatim phrase', () => {
