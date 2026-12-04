@@ -1,0 +1,607 @@
+diff --git a/src/main.ts b/src/main.ts
+index 90d3e0b..3eca31b 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -210,6 +210,27 @@ export async function bootstrapApp(
+   const navIeltsBtn = root.querySelector<HTMLButtonElement>('#nav-ielts');
+   const navSettingsBtn = root.querySelector<HTMLButtonElement>('#nav-settings');
+ 
++  // Focus mode: while an IELTS test is running the bottom tabs disappear, so nothing can be tapped by accident
++  // (the session has its own Quit button and Back still asks for confirmation).
++  const syncSessionFocusMode = (): void => {
++    const status = ieltsSessionEngine.getSnapshot().status;
++    const inSession = currentTab === 'ielts' && status !== 'idle' && status !== 'completed';
++    document.documentElement.classList.toggle('sc-session-focus', inSession);
++  };
++  ieltsSessionEngine.subscribe(syncSessionFocusMode);
++
++  // A notice in Shadowing/IELTS can ask Settings to open one specific provider card.
++  let pendingSettingsSlot: string | null = null;
++  const focusPendingSettingsSlot = (): void => {
++    const slotId = pendingSettingsSlot;
++    pendingSettingsSlot = null;
++    if (!slotId) return;
++    const card = viewContainer?.querySelector<HTMLDetailsElement>(`[data-slot-card="${slotId}"]`);
++    if (!card) return;
++    card.open = true;
++    card.scrollIntoView({ block: 'start' });
++  };
++
+   const navigateTo = (page: ActiveTab): void => {
+     if (page === currentTab) return;
+     const currentSection = getSection(currentTab);
+@@ -223,10 +244,13 @@ export async function bootstrapApp(
+       currentTab = page;
+     }
+     lastRootBackAt = 0;
+-    void refreshUI().then(() => scrollAppToTop(viewContainer));
++    void refreshUI().then(() => { scrollAppToTop(viewContainer); focusPendingSettingsSlot(); });
+   };
+ 
+-  window.addEventListener('speakcoach:open-settings', () => navigateTo('settings'));
++  window.addEventListener('speakcoach:open-settings', (event) => {
++    pendingSettingsSlot = (event as CustomEvent<{ slotId?: string }>).detail?.slotId ?? null;
++    navigateTo('settings');
++  });
+ 
+   const resetSectionToRoot = (section: NavigationSection): void => {
+     resetSectionStack(sectionStacks, section);
+@@ -293,7 +317,7 @@ export async function bootstrapApp(
+         onViewHistory: () => {
+           goBackTo('ielts-history');
+         },
+-        onOpenSettings: () => navigateTo('settings')
++        onOpenSettings: (slotId) => { pendingSettingsSlot = slotId ?? null; navigateTo('settings'); }
+       });
+     } else if (currentTab === 'ielts-result' && activeIeltsResult) {
+       const { renderIeltsResultView } = await import('./ui/IeltsResultView');
+diff --git a/src/styles/main.css b/src/styles/main.css
+index 8c2f7f4..d0673e2 100644
+--- a/src/styles/main.css
++++ b/src/styles/main.css
+@@ -4674,3 +4674,6 @@ body {
+ .shadowing-page .sh-result-actions .sh-report-playback-actions { display:flex; flex-direction:column; gap:8px; }
+ .sh-recognizer-output-notice { margin:7px 0 0; color:var(--text-secondary); font-size:.76rem; line-height:1.4; overflow-wrap:anywhere; }
+ 
++
++/* IELTS focus mode: hide the bottom tabs while a test is running. */
++html.sc-session-focus .bottom-nav { display: none !important; }
+diff --git a/src/styles/stitch-ielts.css b/src/styles/stitch-ielts.css
+index 6564e8d..5c94396 100644
+--- a/src/styles/stitch-ielts.css
++++ b/src/styles/stitch-ielts.css
+@@ -226,3 +226,16 @@
+ .sc-ui.sc-ielts.sc-home .ielts-guidance-content h3 { margin: 0; font-size: 13px; line-height: 18px; font-weight: 700; }
+ .sc-ui.sc-ielts.sc-home .ielts-guidance-content p { margin: 0; color: var(--sc-text-2); font-size: 13px; line-height: 19px; }
+ .sc-ui.sc-ielts.sc-home .ielts-set-preview { margin: 3px 0 0; color: var(--sc-text-2); font-size: 12px; line-height: 17px; }
++
++
++/* Order of the IELTS home: mode -> question sets -> (folded) generator -> history. */
++.sc-ui.sc-ielts.sc-home .ielts-generate-toggle {
++  all: unset; box-sizing: border-box; grid-column: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px;
++  min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--sc-border); background: var(--sc-elevated);
++  color: var(--sc-text); font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent;
++}
++.sc-ui.sc-ielts.sc-home .ielts-generate-toggle:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 2px; }
++.sc-ui.sc-ielts.sc-home .ielts-generate-chevron { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s ease; }
++.sc-ui.sc-ielts.sc-home .ielts-generate-toggle[aria-expanded="true"] .ielts-generate-chevron { transform: rotate(180deg); }
++.sc-ui.sc-ielts.sc-home .ielts-generate-body { grid-column: 1 / -1; display: grid; gap: 8px; min-width: 0; }
++.sc-ui.sc-ielts.sc-home .ielts-generate-body[hidden] { display: none; }
+diff --git a/src/styles/stitch-settings.css b/src/styles/stitch-settings.css
+index 5099a14..21c7696 100644
+--- a/src/styles/stitch-settings.css
++++ b/src/styles/stitch-settings.css
+@@ -252,6 +252,7 @@ html .stitch-scope .backup-security-title { margin:0 0 2px; color:var(--warning)
+ html .stitch-scope .backup-security-warning p { color:var(--warning); font-size:14px; line-height:1.5; }
+ html .stitch-scope .test-all-box { margin-top:4px; padding:0; display:flex; flex-direction:column; gap:8px; border:0; border-radius:0; background:transparent; }
+ html .stitch-scope #backup-status:empty { display:none; }
++html .stitch-scope #test-all-status:empty { display:none; }
+ html .stitch-scope .backup-intro { margin:0; font-size:14px; line-height:1.5; color:var(--text-secondary); }
+ html .stitch-scope .test-all-box .btn { width:100%; font-size:14px; font-weight:600; }
+ html .stitch-scope .test-all-box .card-subtitle { font-size:12px; }
+diff --git a/src/styles/stitch-shadowing.css b/src/styles/stitch-shadowing.css
+index 67e28d6..9e79ea9 100644
+--- a/src/styles/stitch-shadowing.css
++++ b/src/styles/stitch-shadowing.css
+@@ -658,3 +658,40 @@
+ /* Match the Retry-to-Replay gap to the 8px gap between the two replay buttons.
+    The result strip itself uses 12px, so reduce this one gap by 4px. */
+ .sc-ui.sc-shadowing .sh-retry-weak-actions { margin-bottom: -4px; }
++
++
++/* =====================================================================
++   Collapsible tool panels: Sentence set + Translation & Grammar.
++   Practice (sentence, player, record, result) stays the first thing on screen.
++   ===================================================================== */
++.sc-ui.sc-shadowing.shadowing-main-card > .sh-language-picker-field { grid-column: 1 / -1; }
++.sc-ui.sc-shadowing .sh-set-toggle {
++  all: unset; box-sizing: border-box; margin-inline-start: auto; display: inline-flex; align-items: center; gap: 6px;
++  min-height: 40px; padding: 0 12px; border-radius: 12px; cursor: pointer; border: 1px solid var(--sc-border);
++  background: var(--sc-elevated); color: var(--sc-text-2); font-size: 13px; line-height: 18px; font-weight: 600;
++  -webkit-tap-highlight-color: transparent;
++}
++.sc-ui.sc-shadowing .sh-set-toggle:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 2px; }
++.sc-ui.sc-shadowing .sh-set-toggle-chevron { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s ease; }
++.sc-ui.sc-shadowing .sh-set-toggle[aria-expanded="true"] .sh-set-toggle-chevron { transform: rotate(180deg); }
++.sc-ui.sc-shadowing .sh-set-body { display: flex; flex-direction: column; gap: 12px; }
++.sc-ui.sc-shadowing .sh-set-body[hidden] { display: none; }
++.sc-ui.sc-shadowing .sh-sentence-set-details.is-collapsed { padding-bottom: 8px; }
++.sc-ui.sc-shadowing .sh-sentence-set-details.is-collapsed .sh-sentence-set-heading { border-bottom: 0; padding-bottom: 0; }
++/* translation next to the sentence it translates; the one-time tip moves below the Record button */
++.sc-ui.sc-shadowing .sc-exercise-card > .sh-auto-translation-card { order: 3; }
++.sc-ui.sc-shadowing .sc-exercise-card > .sh-autoplay-notice { order: 7; }
++
++#sh-translation-card.sc-ui .sh-tr-panel-toggle {
++  all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px;
++  border-radius: 12px; cursor: pointer; border: 1px solid var(--sc-border); background: var(--sc-elevated);
++  color: var(--sc-text-2); font-size: 13px; line-height: 18px; font-weight: 600; -webkit-tap-highlight-color: transparent;
++}
++#sh-translation-card.sc-ui .sh-tr-panel-toggle:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 2px; }
++#sh-translation-card.sc-ui .sh-set-toggle-chevron { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s ease; }
++#sh-translation-card.sc-ui .sh-tr-panel-toggle[aria-expanded="true"] .sh-set-toggle-chevron { transform: rotate(180deg); }
++#sh-translation-card.sc-ui .sh-translation-body { display: flex; flex-direction: column; gap: 12px; }
++#sh-translation-card.sc-ui .sh-translation-body[hidden] { display: none; }
++#sh-translation-card.sc-ui.is-collapsed .card-subtitle { display: none; }
++#sh-translation-card.sc-ui.is-collapsed .sh-translation-card-header { margin-bottom: 0; }
++#sh-translation-card.sc-ui.is-collapsed .card-header { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+diff --git a/src/ui/IeltsView.ts b/src/ui/IeltsView.ts
+index d57cbec..90d676e 100644
+--- a/src/ui/IeltsView.ts
++++ b/src/ui/IeltsView.ts
+@@ -39,7 +39,7 @@ const IELTS_RANDOM_TOPICS = [
+ export interface IeltsViewCallbacks {
+   onComplete: (record: IeltsTestRecord) => void;
+   onViewHistory: () => void;
+-  onOpenSettings?: () => void;
++  onOpenSettings?: (slotId?: string) => void;
+ }
+ 
+ export function renderIeltsView(
+@@ -56,12 +56,14 @@ export function renderIeltsView(
+   let preTestCheckDone = false;
+   let evaluatorWarningText: string | null = null;
+   let lastRenderedViewKey: string | null = null;
++  let generatePanelOpen = false;
+ 
+   function buildIeltsSetupNotices(): ApiSetupNotice[] {
+     const notices: ApiSetupNotice[] = [];
+     if (!isSlotConnected(summary, 'llm_generator')) {
+       notices.push({
+         id: 'generator',
++        slotId: 'llm_generator',
+         title: 'Question generation',
+         body: ['New question sets need an AI text API. Connect and test one in Settings → Question & Sentence Generator. Your saved and built-in sets stay available.', slotStatusDetail(summary, 'llm_generator')].filter(Boolean).join(' ')
+       });
+@@ -69,6 +71,7 @@ export function renderIeltsView(
+     if (!isSlotConnected(summary, 'voice_tts')) {
+       notices.push({
+         id: 'tts',
++        slotId: 'voice_tts',
+         title: 'Examiner voice (text-to-speech)',
+         body: ['The examiner is read with the basic offline voice. For a more natural examiner, connect and test a text-to-speech API in Settings → Voice.', slotStatusDetail(summary, 'voice_tts')].filter(Boolean).join(' ')
+       });
+@@ -76,6 +79,7 @@ export function renderIeltsView(
+     if (!isSlotConnected(summary, 'ielts_stt')) {
+       notices.push({
+         id: 'stt',
++        slotId: 'ielts_stt',
+         title: 'Answer transcription (speech-to-text)',
+         body: ['Answers are transcribed with your device\'s speech recognizer. Depending on your Android speech service it may use online services, and accuracy can vary with accents and background noise. A tested AI speech-to-text API usually gives more consistent results (Settings → Speech-to-Text for IELTS Answers).', slotStatusDetail(summary, 'ielts_stt')].filter(Boolean).join(' ')
+       });
+@@ -83,11 +87,12 @@ export function renderIeltsView(
+     if (!isSlotConnected(summary, 'llm_evaluator')) {
+       notices.push({
+         id: 'evaluator',
++        slotId: 'llm_evaluator',
+         title: 'AI evaluation',
+         body: ['IELTS scoring and feedback need an AI text API. Connect and test one in Settings → LLM Evaluator. If evaluation cannot be completed, your answers are saved and you can retry from Test History.', slotStatusDetail(summary, 'llm_evaluator')].filter(Boolean).join(' ')
+       });
+     } else if (evaluatorWarningText) {
+-      notices.push({ id: 'evaluator', title: 'AI evaluation', body: evaluatorWarningText });
++      notices.push({ id: 'evaluator', slotId: 'llm_evaluator', title: 'AI evaluation', body: evaluatorWarningText });
+     }
+     return notices;
+   }
+@@ -98,6 +103,9 @@ export function renderIeltsView(
+ 
+   function bindIeltsSetupPanel(): void {
+     container.querySelector<HTMLButtonElement>('#ielts-open-settings-btn')?.addEventListener('click', () => callbacks.onOpenSettings?.());
++    container.querySelectorAll<HTMLButtonElement>('[data-open-settings-slot]').forEach(button => {
++      button.addEventListener('click', () => callbacks.onOpenSettings?.(button.dataset.openSettingsSlot));
++    });
+     container.querySelector<HTMLButtonElement>('#ielts-guidance-move-bottom-btn')?.addEventListener('click', () => {
+       const panel = container.querySelector<HTMLDetailsElement>('#ielts-guidance-panel');
+       const page = container.querySelector<HTMLElement>('.ielts-library-page');
+@@ -275,6 +283,8 @@ export function renderIeltsView(
+       const generationPosition = generations.length ? generationIndex + 1 : 0;
+       const generationTotal = generations.length;
+       const sets = (selectedGeneration?.sets ?? []).filter(set => set.plan.id.includes('llm') || set.id.startsWith('offline-starter-'));
++      // Generating is the secondary task: fold it away unless there is nothing to practise yet.
++      const generateOpen = generatePanelOpen || sets.length === 0 || isRegeneratingQuestions;
+       const setRows = sets.map((set) => {
+         const parts = set.partStatus ?? { part1: set.status === 'completed' ? 'completed' : 'not_started', part2: set.status === 'completed' ? 'completed' : 'not_started', part3: set.status === 'completed' ? 'completed' : 'not_started' };
+         const completedParts = (['part1', 'part2', 'part3'] as const).filter(part => parts[part] === 'completed');
+@@ -313,31 +323,6 @@ export function renderIeltsView(
+             </div>
+           </div>
+ 
+-          <section class="sc-sets-card" aria-labelledby="ielts-sets-title">
+-          <div class="ielts-library-heading">
+-            <div>
+-              <h2 class="card-title" id="ielts-sets-title">${stitchIcon('sparkle')}<span>Your question sets</span></h2>
+-              <p class="card-subtitle">Set ${generationPosition} of ${generationTotal} · ${sets.length}/5 question sets · ${allSets.filter((set) => set.status === 'completed').length} fully completed</p>
+-            </div>
+-            ${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }])}
+-          </div>
+-          <div class="form-field ielts-topic-field">
+-            <label for="ielts-topic-input" class="form-label">Optional topic for Parts 2 &amp; 3</label>
+-            <div class="btn-row ielts-topic-input-row">
+-              <input type="text" class="form-input ielts-topic-input" id="ielts-topic-input" maxlength="100" placeholder="Leave blank for fully random topics." value="${escapeHtml(requestedTopicInput)}" />
+-              <button type="button" class="btn btn-secondary" id="ielts-random-topic-btn">Random topic</button>
+-            </div>
+-            <div class="ielts-topic-generate-action">
+-              <button type="button" class="btn btn-primary ielts-refresh-btn ${generationNavigationNotice ? 'settings-test-attention' : ''}" id="ielts-refresh-sets-btn" ${isRegeneratingQuestions ? 'disabled aria-busy="true"' : 'aria-busy="false"'}>${isRegeneratingQuestions ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>0 of 5 ready</span></span>' : 'Get new question sets'}</button>
+-            </div>
+-            <div class="ielts-library-actions ielts-generation-nav">
+-              <button type="button" class="btn btn-secondary" id="ielts-generation-prev-btn" aria-label="Previous set" ${generationIndex <= 0 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronLeft')}</button>
+-              <span class="ielts-generation-position"><span class="sc-sr">Set </span>${generationPosition}/${generationTotal}</span>
+-              <button type="button" class="btn btn-secondary" id="ielts-generation-next-btn" aria-label="Next set" ${generations.length === 0 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronRight')}</button>
+-            </div>
+-            <div id="ielts-set-notice" class="ielts-library-notice" role="status" aria-live="polite" ${generationNavigationNotice ? '' : 'hidden'}>${escapeHtml(generationNavigationNotice || '')}</div>
+-          </div>
+-          </section>
+           <div class="ielts-set-mode-row">
+             <span class="form-label" id="ielts-mode-label">Test mode</span>
+             <div class="ielts-mode-control">
+@@ -355,14 +340,48 @@ export function renderIeltsView(
+               </select>
+             </div>
+           </div>
++          <section class="ielts-list-section" aria-labelledby="ielts-sets-title">
++          <div class="ielts-library-heading">
++            <div>
++              <h2 class="card-title" id="ielts-sets-title">${stitchIcon('sparkle')}<span>Your question sets</span></h2>
++              <p class="card-subtitle">Set ${generationPosition} of ${generationTotal} · ${sets.length}/5 question sets · ${allSets.filter((set) => set.status === 'completed').length} fully completed</p>
++            </div>
++            ${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }])}
++          </div>
+           <div id="ielts-set-list" class="ielts-set-list">
+             ${setRows || '<div class="ielts-library-empty" id="ielts-library-empty" aria-live="polite"><strong>No saved question sets yet</strong><p>Connect and successfully test an AI Question &amp; Sentence Generator in Settings, then tap “Get new question sets” to create your first IELTS practice sets.</p><button type="button" class="btn btn-secondary ielts-empty-settings-btn" id="ielts-empty-settings-btn">Open AI settings</button></div>'}
+           </div>
++          </section>
++          <section class="sc-sets-card ielts-generate-card" aria-label="Create new question sets">
++          <div class="form-field ielts-topic-field">
++            <button type="button" class="ielts-generate-toggle" id="ielts-generate-toggle" aria-expanded="${generateOpen}" aria-controls="ielts-generate-body"><span>New sets</span><svg class="ielts-generate-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
++            <div class="ielts-library-actions ielts-generation-nav">
++              <button type="button" class="btn btn-secondary" id="ielts-generation-prev-btn" aria-label="Previous set" ${generationIndex <= 0 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronLeft')}</button>
++              <span class="ielts-generation-position"><span class="sc-sr">Set </span>${generationPosition}/${generationTotal}</span>
++              <button type="button" class="btn btn-secondary" id="ielts-generation-next-btn" aria-label="Next set" ${generations.length === 0 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronRight')}</button>
++            </div>
++            <div class="ielts-generate-body" id="ielts-generate-body" ${generateOpen ? '' : 'hidden'}>
++            <label for="ielts-topic-input" class="form-label">Optional topic for Parts 2 &amp; 3</label>
++            <div class="btn-row ielts-topic-input-row">
++              <input type="text" class="form-input ielts-topic-input" id="ielts-topic-input" maxlength="100" placeholder="Leave blank for fully random topics." value="${escapeHtml(requestedTopicInput)}" />
++              <button type="button" class="btn btn-secondary" id="ielts-random-topic-btn">Random topic</button>
++            </div>
++            <div class="ielts-topic-generate-action">
++              <button type="button" class="btn btn-primary ielts-refresh-btn ${generationNavigationNotice ? 'settings-test-attention' : ''}" id="ielts-refresh-sets-btn" ${isRegeneratingQuestions ? 'disabled aria-busy="true"' : 'aria-busy="false"'}>${isRegeneratingQuestions ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>0 of 5 ready</span></span>' : 'Get new question sets'}</button>
++            </div>
++            </div>
++            <div id="ielts-set-notice" class="ielts-library-notice" role="status" aria-live="polite" ${generationNavigationNotice ? '' : 'hidden'}>${escapeHtml(generationNavigationNotice || '')}</div>
++          </div>
++          </section>
+           <button type="button" class="btn btn-secondary ielts-history-link" id="ielts-history-btn">${stitchIcon('trendingUp')}<span>View past results &amp; trends</span></button>
+         </div>
+       `;
+ 
+       bindApiHealthLamps(container);
++      container.querySelector<HTMLButtonElement>('#ielts-generate-toggle')?.addEventListener('click', () => {
++        generatePanelOpen = !generateOpen;
++        render(ieltsSessionEngine.getState());
++      });
+       if (!preTestCheckDone && summary.slots.llm_evaluator.label === 'Online AI') {
+         preTestCheckDone = true;
+         loadAllSlotsConfig().then(async (allConfigs) => {
+@@ -464,6 +483,7 @@ export function renderIeltsView(
+         }
+         if (direction === 1 && currentGenerations.length > 0 && index >= currentGenerations.length - 1) {
+           generationNavigationNotice = "You've reached the end of your saved question sets. Generate a new set to continue.";
++          generatePanelOpen = true;
+           render(ieltsSessionEngine.getState());
+           const generate = container.querySelector<HTMLButtonElement>('#ielts-refresh-sets-btn');
+           generate?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+@@ -520,6 +540,7 @@ export function renderIeltsView(
+             }
+           });
+           if (notice) notice.textContent = `${added.length} set(s) generated. The current generation now contains ${getSelectedIeltsQuestionGeneration()?.sets.length ?? 0} of 5 sets.`;
++          generatePanelOpen = false;
+         } catch (err: any) {
+           if (notice) { notice.textContent = err?.message || 'Question generation failed.'; notice.classList.add('error'); }
+         } finally {
+diff --git a/src/ui/SettingsView.ts b/src/ui/SettingsView.ts
+index 63de576..900cc07 100644
+--- a/src/ui/SettingsView.ts
++++ b/src/ui/SettingsView.ts
+@@ -800,7 +800,7 @@ export async function renderSettingsView(
+           ${SLOT_ORDER.map((slotId) => `<li data-progress-slot="${slotId}" data-state="queued"><span>${escapeHtml(slotDisplayCopy[slotId].title)}</span><span class="test-all-progress-state">Queued</span></li>`).join('')}
+         </ul>
+       </div>
+-      <div id="backup-status" class="status-box info" role="status" aria-live="polite"></div>
++      <div id="test-all-status" class="status-box info" role="status" aria-live="polite"></div>
+     </section>
+     <section class="card backup-card">
+       <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.backup}</span><h2 class="card-title">Backup &amp; Restore</h2></div>
+@@ -814,6 +814,7 @@ export async function renderSettingsView(
+           <button type="button" class="btn btn-secondary" id="import-ai-backup">Import AI settings</button>
+           <input type="file" id="import-ai-file" accept="application/json,.json" hidden />
+         </div>
++        <div id="backup-status" class="status-box info" role="status" aria-live="polite"></div>
+       </div>
+       <div class="backup-section">
+         <h3 class="section-heading">Test data &amp; practice history</h3>
+@@ -1659,6 +1660,7 @@ export async function renderSettingsView(
+   });
+ 
+   const backupStatus = container.querySelector<HTMLElement>('#backup-status');
++  const testAllStatus = container.querySelector<HTMLElement>('#test-all-status');
+   const testDataBackupStatus = container.querySelector<HTMLElement>('#test-data-backup-status');
+   let testAllApisButton: HTMLButtonElement | null = null;
+   const persistSlotDrafts: Partial<Record<SlotId, () => Promise<void>>> = {};
+@@ -1822,10 +1824,10 @@ export async function renderSettingsView(
+     if (!testAllButton) return;
+     if (testAllApisRunning) { cancelTestAllApis = true; testAllButton.textContent = 'Cancelling…'; return; }
+     if (settingsProviderTestRunning) return;
+-    if (!backupStatus) return;
++    if (!testAllStatus) return;
+     if (!networkMonitor.isOnline()) {
+-      backupStatus.className = 'status-box fail';
+-      backupStatus.textContent = 'No connection — nothing tested. No verification state was changed.';
++      testAllStatus.className = 'status-box fail';
++      testAllStatus.textContent = 'No connection — nothing tested. No verification state was changed.';
+       return;
+     }
+     const confirmed = await confirmInApp({
+@@ -1883,8 +1885,8 @@ export async function renderSettingsView(
+     }
+ 
+     try {
+-      backupStatus.className = 'status-box info';
+-      backupStatus.textContent = 'Preparing sequential connection tests…';
++      testAllStatus.className = 'status-box info';
++      testAllStatus.textContent = 'Preparing sequential connection tests…';
+       for (const slotId of SLOT_ORDER) {
+         if (cancelTestAllApis) break;
+         if (completedAccounts > 0) await new Promise(resolve => window.setTimeout(resolve, 350));
+@@ -1927,7 +1929,7 @@ export async function renderSettingsView(
+             shouldCancel: () => cancelTestAllApis,
+             onProgress: (_current, _total, item) => {
+               completedAccounts += 1;
+-              backupStatus.textContent = `Testing ${completedAccounts} of ${Math.max(plannedAccounts, completedAccounts)}: ${slotTitle} — ${item.account === 'primary' ? 'API 1' : 'API 2'} (${getPreset(slotId, item.config.providerId).name})…`;
++              testAllStatus.textContent = `Testing ${completedAccounts} of ${Math.max(plannedAccounts, completedAccounts)}: ${slotTitle} — ${item.account === 'primary' ? 'API 1' : 'API 2'} (${getPreset(slotId, item.config.providerId).name})…`;
+             }
+           }
+         );
+@@ -2036,11 +2038,11 @@ export async function renderSettingsView(
+           }
+         }
+       }
+-      backupStatus.className = cancelTestAllApis ? 'status-box info' : notSavedSlots ? 'status-box info' : 'status-box pass';
+-      backupStatus.innerHTML = `<strong>${savedSlots} slots saved, ${notSavedSlots} not saved, ${skippedSlots} skipped${cancelTestAllApis ? ' — run cancelled; untested slots unchanged' : ''}.</strong><ul class="test-all-api-report">${reports.join('')}</ul>`;
++      testAllStatus.className = cancelTestAllApis ? 'status-box info' : notSavedSlots ? 'status-box info' : 'status-box pass';
++      testAllStatus.innerHTML = `<strong>${savedSlots} slots saved, ${notSavedSlots} not saved, ${skippedSlots} skipped${cancelTestAllApis ? ' — run cancelled; untested slots unchanged' : ''}.</strong><ul class="test-all-api-report">${reports.join('')}</ul>`;
+     } catch (error) {
+-      backupStatus.className = 'status-box fail';
+-      backupStatus.textContent = `Test all APIs stopped: ${redactKeys(error instanceof Error ? error.message : String(error))}`;
++      testAllStatus.className = 'status-box fail';
++      testAllStatus.textContent = `Test all APIs stopped: ${redactKeys(error instanceof Error ? error.message : String(error))}`;
+     } finally {
+       progressList?.querySelectorAll<HTMLElement>('[data-state="queued"], [data-state="testing"]').forEach((row) => {
+         row.dataset.state = 'cancelled';
+diff --git a/src/ui/ShadowingView.ts b/src/ui/ShadowingView.ts
+index a8b1792..b73b21d 100644
+--- a/src/ui/ShadowingView.ts
++++ b/src/ui/ShadowingView.ts
+@@ -82,6 +82,8 @@ interface ShadowingState {
+   isTranslating: boolean;
+   forceSpeechApiNotice: boolean;
+   reportDetailsOpen: boolean;
++  setPanelOpen: boolean;
++  translationPanelOpen: boolean;
+ }
+ 
+ const state: ShadowingState = {
+@@ -128,7 +130,9 @@ const state: ShadowingState = {
+   translationStatusType: 'info',
+   isTranslating: false,
+   forceSpeechApiNotice: false,
+-  reportDetailsOpen: false
++  reportDetailsOpen: false,
++  setPanelOpen: false,
++  translationPanelOpen: false
+ };
+ 
+ let sentenceSetHistory: ShadowingSetHistory | null = null;
+@@ -547,6 +551,9 @@ export function renderShadowingView(
+   const isWordPlayback = state.audioActivity === 'playingWord';
+   const scoringTier = summary.slots.pronunciation_scoring;
+   const hasLanguageSentenceSet = activeHistory.sets.length > 0;
++  // Set controls are needed about once per 20 sentences, so they stay collapsed while a set exists.
++  const isSetPanelOpen = state.setPanelOpen || !hasLanguageSentenceSet;
++  const setPosition = activeSet ? activeHistory.sets.findIndex(set => set.id === activeSet.id) + 1 : 0;
+ 
+   const drillMode = Boolean(state.customDrillText);
+   const drillWords = state.lastReport?.words.filter(word => word.referenceWord) ?? [];
+@@ -580,6 +587,7 @@ export function renderShadowingView(
+   if (!isSlotConnected(summary, 'llm_generator')) {
+     shadowingSetupNotices.push({
+       id: 'generator',
++      slotId: 'llm_generator',
+       title: 'Sentence generation',
+       body: [
+         'New sentence sets need an AI text API. Connect and test one in Settings → Question & Sentence Generator.',
+@@ -590,6 +598,7 @@ export function renderShadowingView(
+   if (!isSlotConnected(summary, 'voice_tts')) {
+     shadowingSetupNotices.push({
+       id: 'tts',
++      slotId: 'voice_tts',
+       title: 'Model voice (text-to-speech)',
+       body: [
+         'Playback uses the basic offline voice. For natural model audio, connect and test a text-to-speech API in Settings → Voice. Custom OpenAI-compatible gateways must provide an /audio/speech endpoint.',
+@@ -600,6 +609,7 @@ export function renderShadowingView(
+   if (!isSlotConnected(summary, 'pronunciation_scoring')) {
+     shadowingSetupNotices.push({
+       id: 'stt',
++      slotId: 'pronunciation_scoring',
+       title: 'Speech recognition (speech-to-text)',
+       body: [
+         'Your repetition is checked with the offline recognizer, which is approximate. For more dependable transcription and word timing, connect and test a speech-to-text API in Settings → Shadowing speech analysis (for example Groq Whisper, if your account offers it). Text-to-speech and speech-to-text are separate services: an API that provides one does not automatically provide the other, and custom gateways must provide an /audio/transcriptions endpoint.',
+@@ -610,6 +620,7 @@ export function renderShadowingView(
+   if (!isSlotConnected(summary, 'llm_translation')) {
+     shadowingSetupNotices.push({
+       id: 'translation',
++      slotId: 'llm_translation',
+       title: 'Translation & grammar',
+       body: [
+         'Translation and grammar explanations need an AI text API. Connect and test one in Settings → Translation & Grammar.',
+@@ -642,13 +653,12 @@ export function renderShadowingView(
+           ${SHADOWING_LANGUAGES.map(language => `<option value="${language.code}" ${language.code === state.languageCode ? 'selected' : ''}>${escapeHtml(language.nativeName)} — ${escapeHtml(language.label)}</option>`).join('')}
+         </select>
+       </div>
+-      <div class="sh-language-picker-field">
+-        <label class="sh-language-picker-label" for="sh-translation-language-global"><svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h9M7.5 3.5V6"/><path d="M5.2 6c.5 2.9 2.2 5 5 6.3"/><path d="M10 6c-.6 3-2.4 5.3-5.6 6.7"/><path d="m12.2 20.5 3.8-9 3.8 9"/><path d="M13.6 17.5h4.8"/></svg><span>Translation language</span></label>
+-        <select class="form-select sh-language-select" id="sh-translation-language-global" aria-label="Translation language" ${isCaptureBusy || state.isGeneratingAi ? 'disabled' : ''}>${renderTranslationLanguageOptions(state.translationTargetLanguage)}</select>
+-      </div>
+       ${renderApiSetupPanel({ panelId: 'sh-guidance-panel', panelClass: 'sh-guidance-panel', hintClass: 'sh-guidance-hint', contentClass: 'sh-guidance-content', actionsClass: 'sh-guidance-actions', openSettingsId: 'sh-api-open-settings-btn', moveBottomId: 'sh-guidance-move-bottom-btn', notices: shadowingSetupNotices, open: state.forceSpeechApiNotice })}
+-      <section class="sh-sentence-set-details" aria-labelledby="sh-sentence-set-title">
+-        <div class="sh-sentence-set-heading section-heading"><h2 id="sh-sentence-set-title">Sentence set</h2>${renderApiHealthLamp('Question & Sentence Generator', [{ name: 'Question & Sentence Generator', connected: summary.slots.llm_generator.label === 'Online AI' }])}<span class="sh-sentence-set-summary">${state.difficulty[0].toUpperCase()+state.difficulty.slice(1)} · Set ${activeSet ? activeHistory.sets.findIndex(set => set.id === activeSet.id)+1 : 0} of ${activeHistory.sets.length} · Change${state.isGeneratingAi ? " · Generating…" : state.aiGenerationError ? " · Error" : ""}</span></div>
++      <section class="sh-sentence-set-details ${isSetPanelOpen ? 'is-open' : 'is-collapsed'}" aria-labelledby="sh-sentence-set-title">
++        <div class="sh-sentence-set-heading section-heading"><h2 id="sh-sentence-set-title">Sentence set</h2>${renderApiHealthLamp('Question & Sentence Generator', [{ name: 'Question & Sentence Generator', connected: summary.slots.llm_generator.label === 'Online AI' }])}<span class="sh-sentence-set-summary">${state.difficulty[0].toUpperCase()+state.difficulty.slice(1)} · Set ${activeSet ? activeHistory.sets.findIndex(set => set.id === activeSet.id)+1 : 0} of ${activeHistory.sets.length} · Change${state.isGeneratingAi ? " · Generating…" : state.aiGenerationError ? " · Error" : ""}</span>
++          ${hasLanguageSentenceSet ? `<button type="button" class="sh-set-toggle" id="sh-set-toggle" aria-expanded="${isSetPanelOpen}" aria-controls="sh-set-body"><span class="sh-set-toggle-text">${state.difficulty[0].toUpperCase()+state.difficulty.slice(1)} · ${setPosition}/${activeHistory.sets.length}${state.isGeneratingAi ? ' · Generating…' : state.aiGenerationError ? ' · Error' : ''}</span><svg class="sh-set-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>` : ''}
++        </div>
++        <div class="sh-set-body" id="sh-set-body" ${isSetPanelOpen ? '' : 'hidden'}>
+       <div class="pill-tabs shadowing-difficulty-tabs" aria-label="Sentence difficulty">
+         <button type="button" class="pill-btn ${state.difficulty === 'easy' ? 'active' : ''}" data-diff="easy" aria-pressed="${state.difficulty === 'easy'}" ${isRec || isStopping ? 'disabled' : ''}>Easy</button>
+         <button type="button" class="pill-btn ${state.difficulty === 'medium' ? 'active' : ''}" data-diff="medium" aria-pressed="${state.difficulty === 'medium'}" ${isRec || isStopping ? 'disabled' : ''}>Medium</button>
+@@ -682,6 +692,7 @@ export function renderShadowingView(
+         
+         ${state.aiGenerationError ? `<div class="status-box fail ai-generation-error" id="sh-ai-generation-error" role="alert"><p>Could not generate a new sentence set. Check your connection and Question &amp; Sentence Generator API settings, then try again.</p><details><summary>Click for technical details</summary><p>${escapeHtml(state.aiGenerationError)}</p></details></div>` : ''}
+       </div>
++      </div>
+       </section>
+ 
+       
+@@ -747,13 +758,19 @@ export function renderShadowingView(
+     </section>
+     </div>
+ 
+-    <section class="card sh-translation-card sc-ui sc-shadowing" id="sh-translation-card">
++    <section class="card sh-translation-card sc-ui sc-shadowing ${state.translationPanelOpen ? 'is-open' : 'is-collapsed'}" id="sh-translation-card">
+       <div class="card-header sh-translation-card-header">
+         <div>
+           <h2 class="card-title">${stitchIcon('translate')}<span>Translation &amp; Grammar</span></h2>
+           <p class="card-subtitle">Edit the sentence or enter a single word, then translate or explore its grammar.</p>
+         </div>
+         ${renderApiHealthLamp('Translation & Grammar', [{ name: 'Translation & Grammar API', connected: summary.slots.llm_translation.label === 'Online AI' }])}
++        <button type="button" class="sh-tr-panel-toggle" id="sh-tr-panel-toggle" aria-expanded="${state.translationPanelOpen}" aria-controls="sh-translation-body"><span>${state.translationPanelOpen ? 'Hide' : 'Open'}</span><svg class="sh-set-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
++      </div>
++      <div class="sh-translation-body" id="sh-translation-body" ${state.translationPanelOpen ? '' : 'hidden'}>
++      <div class="sh-language-picker-field">
++        <label class="sh-language-picker-label" for="sh-translation-language-global"><svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h9M7.5 3.5V6"/><path d="M5.2 6c.5 2.9 2.2 5 5 6.3"/><path d="M10 6c-.6 3-2.4 5.3-5.6 6.7"/><path d="m12.2 20.5 3.8-9 3.8 9"/><path d="M13.6 17.5h4.8"/></svg><span>Translation language</span></label>
++        <select class="form-select sh-language-select" id="sh-translation-language-global" aria-label="Translation language" ${isCaptureBusy || state.isGeneratingAi ? 'disabled' : ''}>${renderTranslationLanguageOptions(state.translationTargetLanguage)}</select>
+       </div>
+       <div class="form-field">
+         <label class="form-label" for="sh-translation-input">Text to translate</label>
+@@ -772,6 +789,7 @@ export function renderShadowingView(
+       ${state.grammarResult ? `<div class="sh-translation-result sh-grammar-result" id="sh-grammar-result"><div class="form-label">Grammar explanation</div><div class="sh-scroll-field sh-grammar-scroll-shell"><div class="sh-grammar-scroll-body sh-scroll-body" id="sh-grammar-scroll-body" dir="auto">${escapeHtml(state.grammarResult).replace(/\n/g, "<br>")}</div><div class="sh-scroll-rail"><button type="button" class="sh-scroll-arrow is-up" id="sh-grammar-scroll-up" aria-label="Scroll grammar explanation up" title="Scroll up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button><div class="sh-scroll-track" id="sh-grammar-scroll-track" role="scrollbar" aria-label="Grammar explanation scroll position" aria-controls="sh-grammar-scroll-body" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div class="sh-scroll-thumb" id="sh-grammar-scroll-thumb"></div></div><button type="button" class="sh-scroll-arrow is-down" id="sh-grammar-scroll-down" aria-label="Scroll grammar explanation down" title="Scroll down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg></button></div></div></div>
+       <div class="sh-grammar-chat" id="sh-grammar-chat"><div class="sh-grammar-chat-heading"><strong>Ask a follow-up</strong><span>Continue the conversation about this explanation</span></div><div class="sh-scroll-field sh-grammar-chat-scroll-field"><div class="sh-grammar-chat-messages sh-scroll-body" id="sh-grammar-chat-messages" role="log" aria-live="polite" aria-relevant="additions">${state.grammarChatMessages.map(message => `<div class="sh-grammar-chat-message ${message.role}" dir="auto">${escapeHtml(message.content)}</div>`).join('')}${state.grammarChatBusy ? '<div class="sh-grammar-chat-thinking" role="status" aria-label="AI is responding"><span></span><span></span><span></span></div>' : ''}${state.grammarChatError ? `<div class="status-box fail" role="alert">${escapeHtml(state.grammarChatError)}</div>` : ''}</div><div class="sh-scroll-rail"><button type="button" class="sh-scroll-arrow is-up" id="sh-grammar-chat-scroll-up" aria-label="Scroll follow-up messages up" title="Scroll up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button><div class="sh-scroll-track" id="sh-grammar-chat-scroll-track" role="scrollbar" aria-label="Follow-up messages scroll position" aria-controls="sh-grammar-chat-messages" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div class="sh-scroll-thumb"></div></div><button type="button" class="sh-scroll-arrow is-down" id="sh-grammar-chat-scroll-down" aria-label="Scroll follow-up messages down" title="Scroll down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg></button></div></div><div class="sh-grammar-chat-compose"><textarea class="form-input" id="sh-grammar-chat-input" aria-label="Ask a follow-up question" rows="1" maxlength="500" placeholder="Ask a follow-up question…" ${state.grammarChatBusy ? 'disabled' : ''}>${escapeHtml(state.grammarChatDraft)}</textarea><button type="button" class="sh-grammar-chat-send" id="sh-grammar-chat-send" aria-label="Send message" title="Send message" ${state.grammarChatBusy || !state.grammarChatDraft.trim() ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button></div></div>` : ''}
+       ${state.translationStatus ? `<div class="status-box ${state.translationStatusType}" id="sh-translation-status" role="status" aria-live="polite">${escapeHtml(state.translationStatus)}</div>` : ''}
++      </div>
+     </section>
+ 
+   `;
+@@ -843,9 +861,23 @@ export function renderShadowingView(
+   container.querySelector<HTMLButtonElement>('#sh-empty-generate-btn')?.addEventListener('click', () => {
+     container.querySelector<HTMLButtonElement>('#sh-generate-ai-btn')?.click();
+   });
++  container.querySelector<HTMLButtonElement>('#sh-set-toggle')?.addEventListener('click', () => {
++    state.setPanelOpen = !isSetPanelOpen;
++    if (!state.setPanelOpen) state.navigationNotice = null;
++    renderShadowingView(container, summary);
++  });
++  container.querySelector<HTMLButtonElement>('#sh-tr-panel-toggle')?.addEventListener('click', () => {
++    state.translationPanelOpen = !state.translationPanelOpen;
++    renderShadowingView(container, summary);
++  });
+   container.querySelector<HTMLButtonElement>('#sh-api-open-settings-btn')?.addEventListener('click', () => {
+     window.dispatchEvent(new Event('speakcoach:open-settings'));
+   });
++  container.querySelectorAll<HTMLButtonElement>('[data-open-settings-slot]').forEach(button => {
++    button.addEventListener('click', () => {
++      window.dispatchEvent(new CustomEvent('speakcoach:open-settings', { detail: { slotId: button.dataset.openSettingsSlot } }));
++    });
++  });
+   container.querySelector<HTMLButtonElement>('#sh-guidance-move-bottom-btn')?.addEventListener('click', () => {
+     const panel = container.querySelector<HTMLDetailsElement>('#sh-guidance-panel');
+     const page = container.querySelector<HTMLElement>('.shadowing-main-card');
+@@ -1154,6 +1186,7 @@ export function renderShadowingView(
+       state.customDrillText = null;
+       clearAttemptState();
+       state.statusMessage = `Added a new set of 20 sentences by ${generated[0]?.providerName ?? 'AI'} to your history.`;
++      state.setPanelOpen = false; // land on the new sentence, not on the setup controls
+       state.aiGenerationError = null;
+     } catch (error) {
+       state.aiGenerationError = `AI sentence set generation failed: ${error instanceof Error ? error.message : String(error)}`;
+@@ -1183,6 +1216,7 @@ export function renderShadowingView(
+     const currentSetIndex = entry.sets.findIndex(set => set.id === entry.activeSetId);
+     if (currentSetIndex >= entry.sets.length - 1) {
+       state.navigationNotice = "You've reached the end of your generated sets. Generate a new set to continue.";
++      state.setPanelOpen = true;
+       renderShadowingView(container, summary);
+       const generate = container.querySelector<HTMLButtonElement>('#sh-generate-ai-btn');
+       generate?.classList.add('sh-attention');
+@@ -1238,6 +1272,7 @@ export function renderShadowingView(
+         return;
+       }
+       state.navigationNotice = "You've reached the end of your generated sets. Generate a new set to continue.";
++      state.setPanelOpen = true;
+       renderShadowingView(container, summary);
+       const generate = container.querySelector<HTMLButtonElement>('#sh-generate-ai-btn');
+       generate?.classList.add('sh-attention');
+diff --git a/src/ui/shared/apiSetupNotices.ts b/src/ui/shared/apiSetupNotices.ts
+index c86e7da..2bcea0c 100644
+--- a/src/ui/shared/apiSetupNotices.ts
++++ b/src/ui/shared/apiSetupNotices.ts
+@@ -5,6 +5,8 @@ export interface ApiSetupNotice {
+   id: string;
+   title: string;
+   body: string;
++  /** The Settings card that fixes this notice; enables a one-tap deep link. */
++  slotId?: SlotId;
+ }
+ 
+ export function escapeNoticeHtml(value: string): string {
+@@ -34,7 +36,7 @@ export function slotStatusDetail(summary: GlobalTierSummary, slotId: SlotId): st
+ 
+ export function renderApiSetupNoticeSections(notices: ApiSetupNotice[]): string {
+   return notices
+-    .map((notice) => `<section data-notice="${escapeNoticeHtml(notice.id)}"><h3>${escapeNoticeHtml(notice.title)}</h3><p>${escapeNoticeHtml(notice.body)}</p></section>`)
++    .map((notice) => `<section data-notice="${escapeNoticeHtml(notice.id)}"><h3>${escapeNoticeHtml(notice.title)}</h3><p>${escapeNoticeHtml(notice.body)}</p>${notice.slotId ? `<button type="button" class="btn btn-secondary" data-open-settings-slot="${escapeNoticeHtml(notice.slotId)}">Fix in Settings</button>` : ''}</section>`)
+     .join('');
+ }
+ 
+diff --git a/tests/shadowingView.test.ts b/tests/shadowingView.test.ts
+index 9163320..4ffb84c 100644
+--- a/tests/shadowingView.test.ts
++++ b/tests/shadowingView.test.ts
+@@ -43,8 +43,9 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
+     expect(guidance?.open).toBe(false);
+     expect(guidance?.querySelector('#sh-guidance-move-bottom-btn')).not.toBeNull();
+     expect(language && sentenceSet && language.compareDocumentPosition(sentenceSet) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+-    expect(language?.parentElement?.nextElementSibling).toBe(translationLanguage?.parentElement);
+-    expect(translationLanguage?.parentElement?.nextElementSibling).toBe(guidance);
++    // The translation-language picker now lives inside the collapsible Translation & Grammar card.
++    expect(language?.parentElement?.nextElementSibling).toBe(guidance);
++    expect(translation?.contains(translationLanguage ?? null)).toBe(true);
+     expect(guidance?.nextElementSibling).toBe(sentenceSet);
+     expect(sentenceSet && target && sentenceSet.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+     expect(trainer?.contains(sentenceSet)).toBe(true);
