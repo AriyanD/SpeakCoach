@@ -752,11 +752,12 @@ export async function speakSentenceWithTierFallback(
   }
 ): Promise<SpeakResult> {
   const playbackGeneration = activePlaybackGeneration;
-  const rate = options?.rate ?? 1.0;
+  const playbackRate = options?.rate ?? 1.0;
+  const synthesisRate = 1.0;
   const locale = normalizeSpeechLocale(options?.locale);
   const languageCode = locale.split('-')[0].toLowerCase();
   const wordCount = Math.max(1, countShadowingLanguageUnits(text, languageCode));
-  const durationEstimateMs = Math.round(((wordCount * 380) / Math.max(0.5, rate)));
+  const durationEstimateMs = Math.round(((wordCount * 380) / Math.max(0.5, playbackRate)));
 
   const configs = await loadAllSlotsConfig();
   const voiceSlot = configs.voice_tts;
@@ -764,7 +765,7 @@ export async function speakSentenceWithTierFallback(
   // Durable active-set audio is checked before tier resolution so it remains
   // playable offline and in Tier 3 without contacting a provider.
   if (options?.shadowingSetAudio) {
-    const cachedSetAudio = await findCachedActiveSetAudio(text, rate, locale, options.shadowingSetAudio, voiceSlot);
+    const cachedSetAudio = await findCachedActiveSetAudio(text, synthesisRate, locale, options.shadowingSetAudio, voiceSlot);
     if (cachedSetAudio) {
       const activeSet = await getActiveShadowingAudioSet();
       if (activeSet.setId !== options.shadowingSetAudio.setId || activeSet.generation !== options.shadowingSetAudio.generation) {
@@ -783,7 +784,7 @@ export async function speakSentenceWithTierFallback(
       };
       markActiveSetAudioPlaying(options.shadowingSetAudio.setId, cachedSetAudio.hash);
       try {
-        await playAudioDataUrl(cachedSetAudio.dataUrl, 1.0, 30000, options.onPlaybackStart);
+        await playAudioDataUrl(cachedSetAudio.dataUrl, playbackRate, 30000, options.onPlaybackStart);
       } finally {
         await releaseActiveSetAudioPlaying(options.shadowingSetAudio.setId, cachedSetAudio.hash);
       }
@@ -808,7 +809,7 @@ export async function speakSentenceWithTierFallback(
         userInitiatedSynthesisInFlight++;
         try {
           options?.onSynthesisStart?.();
-          return await synthesizeOnlineNeuralAudio(text, apiConfig, apiKey, rate, options?.transport, locale, false, temporaryCacheGeneration, false, 15000, options?.shadowingSetAudio);
+          return await synthesizeOnlineNeuralAudio(text, apiConfig, apiKey, synthesisRate, options?.transport, locale, false, temporaryCacheGeneration, false, 15000, options?.shadowingSetAudio);
         } finally {
           userInitiatedSynthesisInFlight = Math.max(0, userInitiatedSynthesisInFlight - 1);
         }
@@ -827,11 +828,10 @@ export async function speakSentenceWithTierFallback(
       }
       usedCache = fromCache;
       if (options?.shadowingSetAudio) markActiveSetAudioPlaying(options.shadowingSetAudio.setId, cacheHash);
-      // The requested rate has already been applied during online synthesis
-      // (provider speed setting or Gemini slow-speaking prompt). Playing the
-      // generated file at the same reduced rate would slow it twice.
+      // Online providers always generate/cache normal audio. Slow mode is a
+      // local playback transform, so the same cached file serves both modes.
       try {
-        await playAudioDataUrl(dataUrl, 1.0, 30000, options?.onPlaybackStart);
+        await playAudioDataUrl(dataUrl, playbackRate, 30000, options?.onPlaybackStart);
       } finally {
         if (options?.shadowingSetAudio && activeSetAudioHash) {
           await releaseActiveSetAudioPlaying(options.shadowingSetAudio.setId, activeSetAudioHash);
@@ -849,7 +849,7 @@ export async function speakSentenceWithTierFallback(
         return true;
       }
       usedCache = false;
-      await speakOfflineNativeTts(text, locale, rate, 30000, options?.onPlaybackStart);
+      await speakOfflineNativeTts(text, locale, playbackRate, 30000, options?.onPlaybackStart);
       return true;
     }
   );

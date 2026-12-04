@@ -14,11 +14,11 @@ export function getApiHealthLampState(items: ApiHealthLampItem[]): ApiHealthLamp
   return 'disconnected';
 }
 
-export function renderApiHealthLamp(id: string, items: ApiHealthLampItem[]): string {
+export function renderApiHealthLamp(id: string, items: ApiHealthLampItem[], iconHtml: string): string {
   const state = getApiHealthLampState(items);
   const details = encodeURIComponent(JSON.stringify(items));
   const label = state === 'connected' ? 'Connected' : state === 'partial' ? 'Partially connected' : 'Disconnected';
-  return `<button type="button" class="api-health-lamp is-${state}" data-api-health-lamp="${escapeHtml(id)}" data-api-health-details="${details}" aria-label="${escapeHtml(id)}: ${label}" aria-expanded="false"><span aria-hidden="true"></span></button>`;
+  return `<button type="button" class="api-health-lamp api-health-title-icon is-${state}" data-api-health-lamp="${escapeHtml(id)}" data-api-health-details="${details}" aria-label="${escapeHtml(id)}: ${label}" aria-expanded="false" title="${escapeHtml(id)}: ${label}">${iconHtml}</button>`;
 }
 
 const handlers = new WeakMap<HTMLElement, (event: Event) => void>();
@@ -35,7 +35,8 @@ export function bindApiHealthLamps(root: HTMLElement): void {
       root.querySelectorAll<HTMLButtonElement>('[data-api-health-lamp]').forEach(node => node.setAttribute('aria-expanded', 'false'));
       return;
     }
-    const existing = button.parentElement?.querySelector<HTMLElement>('.api-health-lamp-popover');
+    const host = button.closest<HTMLElement>('.sh-sentence-set-heading, .sh-exercise-heading, .sh-translation-card-header') ?? button.parentElement;
+    const existing = host?.querySelector<HTMLElement>('.api-health-lamp-popover');
     root.querySelectorAll<HTMLElement>('.api-health-lamp-popover').forEach(node => node.remove());
     root.querySelectorAll<HTMLButtonElement>('[data-api-health-lamp]').forEach(node => node.setAttribute('aria-expanded', 'false'));
     if (existing) return;
@@ -58,7 +59,7 @@ export function bindApiHealthLamps(root: HTMLElement): void {
       row.append(name, status);
       popover.appendChild(row);
     });
-    button.insertAdjacentElement('afterend', popover);
+    (host ?? button.parentElement)?.appendChild(popover);
     button.setAttribute('aria-expanded', 'true');
   };
   root.addEventListener('click', handler);

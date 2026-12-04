@@ -98,6 +98,33 @@ export async function saveShadowingLanguageHistories(
   });
 }
 
+export interface ShadowingHistoryBackupSnapshot {
+  histories: ShadowingLanguageHistories;
+  selectedLanguage: ShadowingLanguageCode;
+}
+
+export async function exportShadowingHistorySnapshot(): Promise<ShadowingHistoryBackupSnapshot> {
+  return {
+    histories: await loadShadowingLanguageHistories(),
+    selectedLanguage: await loadSelectedShadowingLanguage()
+  };
+}
+
+export async function importShadowingHistorySnapshot(snapshot: unknown): Promise<void> {
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
+    throw new Error('The backup Shadowing history section is invalid.');
+  }
+  const raw = snapshot as Partial<ShadowingHistoryBackupSnapshot>;
+  if (!isLanguageHistories(raw.histories)) {
+    throw new Error('The backup contains invalid Shadowing sentence sets. The current sentence history was not changed.');
+  }
+  const selectedLanguage = SHADOWING_LANGUAGES.some(language => language.code === raw.selectedLanguage)
+    ? raw.selectedLanguage as ShadowingLanguageCode
+    : DEFAULT_SHADOWING_LANGUAGE;
+  await saveShadowingLanguageHistories(raw.histories);
+  await saveSelectedShadowingLanguage(selectedLanguage);
+}
+
 export function getShadowingHistoryForLanguage(
   histories: ShadowingLanguageHistories,
   languageCode: ShadowingLanguageCode

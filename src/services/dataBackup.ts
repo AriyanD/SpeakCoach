@@ -18,6 +18,7 @@ import { exportIeltsQuestionSetSnapshot, importIeltsQuestionSetSnapshot } from '
 import { clearActiveShadowingAudioStore } from './shadowingAudioStore';
 import { exportGenerationVarietySnapshot, importGenerationVarietySnapshot } from './generationVariety';
 import { getIeltsQualityMemorySnapshot, restoreIeltsQualityMemorySnapshot } from './ieltsGenerationQuality';
+import { exportShadowingHistorySnapshot, importShadowingHistorySnapshot } from './shadowingLanguageHistory';
 
 export type BackupKind = 'ai-settings' | 'test-data';
 const BACKUP_VERSION = 2;
@@ -67,6 +68,7 @@ export async function createBackup(
     seenLlmTitles: getRecentLlmTitles(),
     seenLlmPart1Topics: getRecentLlmPart1Topics(),
     lastShadowingAttempt: await getLastShadowingAttempt(),
+    shadowingHistory: await exportShadowingHistorySnapshot(),
     shadowingGenerationVariety: await exportGenerationVarietySnapshot(),
     ieltsGenerationQuality: getIeltsQualityMemorySnapshot()
   };
@@ -83,7 +85,7 @@ export function normalizeBackupPayload(payload: unknown, kind: BackupKind): Reco
   const raw = payload as Record<string, any>;
   const inferredType = raw.type ?? (
     raw.configs || Array.isArray(raw.apiKeys) ? 'ai-settings' :
-    raw.ielts || raw.ieltsQuestionSets || raw.seenQuestions || raw.seenLlmQuestions || raw.seenLlmTitles || raw.seenLlmPart1Topics || raw.ieltsGenerationQuality !== undefined || raw.lastShadowingAttempt !== undefined || raw.shadowingGenerationVariety !== undefined ? 'test-data' : undefined
+    raw.ielts || raw.ieltsQuestionSets || raw.seenQuestions || raw.seenLlmQuestions || raw.seenLlmTitles || raw.seenLlmPart1Topics || raw.ieltsGenerationQuality !== undefined || raw.lastShadowingAttempt !== undefined || raw.shadowingHistory !== undefined || raw.shadowingGenerationVariety !== undefined ? 'test-data' : undefined
   );
   const acceptedAppIds = new Set(['SpeakCoach']);
   if (raw.app !== undefined && !acceptedAppIds.has(String(raw.app))) {
@@ -205,7 +207,7 @@ function validateAiSettingsBackup(payload: Record<string, any>): {
     for (const key of booleanKeys) if (raw[key] !== undefined) { if (typeof raw[key] !== 'boolean') throw new Error(`The backup contains an invalid ${String(key)} preference. No settings were imported.`); (validatedSettings as Record<string, unknown>)[key] = raw[key]; }
     if (raw.language !== undefined) { if (raw.language !== null && raw.language !== 'en' && raw.language !== 'fa') throw new Error('The backup contains an invalid app language. No settings were imported.'); validatedSettings.language = raw.language; }
     if (raw.shadowingDifficulty !== undefined) { if (!['easy','medium','hard','ielts'].includes(raw.shadowingDifficulty)) throw new Error('The backup contains an invalid Shadowing difficulty. No settings were imported.'); validatedSettings.shadowingDifficulty = raw.shadowingDifficulty; }
-    if (raw.translationTargetLanguage !== undefined) { if (typeof raw.translationTargetLanguage !== 'string' || !['fa','ar','de','es','fr','it','nl','pt','ru','sv','tr','zh','ja','ko'].includes(raw.translationTargetLanguage)) throw new Error('The backup contains an invalid translation language. No settings were imported.'); validatedSettings.translationTargetLanguage = raw.translationTargetLanguage; }
+    if (raw.translationTargetLanguage !== undefined) { if (typeof raw.translationTargetLanguage !== 'string' || !['en','fa','ar','de','es','fr','it','nl','pt','ru','sv','tr','zh','ja','ko'].includes(raw.translationTargetLanguage)) throw new Error('The backup contains an invalid translation language. No settings were imported.'); validatedSettings.translationTargetLanguage = raw.translationTargetLanguage; }
     appSettings = validatedSettings;
   }
 
@@ -342,6 +344,7 @@ export async function restoreBackup(kind: BackupKind, payload: any): Promise<voi
     ? localStorage.getItem(RECENT_LLM_PART1_TOPICS_KEY)
     : null;
   const previousShadowingAttempt = await getLastShadowingAttempt();
+  const previousShadowingHistory = await exportShadowingHistorySnapshot();
   const previousGenerationVariety = await exportGenerationVarietySnapshot();
   const previousIeltsGenerationQuality = getIeltsQualityMemorySnapshot();
 
@@ -365,6 +368,9 @@ export async function restoreBackup(kind: BackupKind, payload: any): Promise<voi
     }
     if (payload.lastShadowingAttempt !== undefined) {
       await restoreLastShadowingAttempt(payload.lastShadowingAttempt ?? null);
+    }
+    if (payload.shadowingHistory !== undefined) {
+      await importShadowingHistorySnapshot(payload.shadowingHistory);
     }
     if (payload.shadowingGenerationVariety !== undefined) {
       await importGenerationVarietySnapshot(payload.shadowingGenerationVariety);
@@ -394,6 +400,7 @@ export async function restoreBackup(kind: BackupKind, payload: any): Promise<voi
       }
     } catch (e) { rollbackErrors.push(`seen-topic tracking: ${String(e)}`); }
     try { await restoreLastShadowingAttempt(previousShadowingAttempt); } catch (e) { rollbackErrors.push(`Shadowing attempt: ${String(e)}`); }
+    try { await importShadowingHistorySnapshot(previousShadowingHistory); } catch (e) { rollbackErrors.push(`Shadowing sentence history: ${String(e)}`); }
     try { await importGenerationVarietySnapshot(previousGenerationVariety); } catch (e) { rollbackErrors.push(`Shadowing generation memory: ${String(e)}`); }
     try { restoreIeltsQualityMemorySnapshot(previousIeltsGenerationQuality); } catch (e) { rollbackErrors.push(`IELTS generation memory: ${String(e)}`); }
     throw new Error(`Test-data import failed: ${originalMessage}${rollbackErrors.length ? `. Rollback was incomplete: ${rollbackErrors.join('; ')}` : '. Your previous test data was restored.'}`);

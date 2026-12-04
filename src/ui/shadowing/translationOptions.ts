@@ -1,6 +1,7 @@
 import { escapeHtml } from '../shared/html';
 
 const TRANSLATION_LANGUAGES = [
+  { code: 'en', label: 'English' },
   { code: 'fa', label: 'Persian (فارسی)' },
   { code: 'ar', label: 'Arabic (العربية)' },
   { code: 'de', label: 'German (Deutsch)' },
