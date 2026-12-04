@@ -632,4 +632,19 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     cleanup();
   });
 
+
+  it('places the API health lamp on the existing IELTS heading icon, not a separate clock', () => {
+    const cleanup = renderIeltsView(container, mockGlobalTierSummary, {
+      onComplete: vi.fn(),
+      onViewHistory: vi.fn()
+    });
+    const heading = container.querySelector<HTMLHeadingElement>('#ielts-sets-title');
+    const lamp = heading?.querySelector<HTMLButtonElement>('[data-api-health-lamp="IELTS test"]');
+    expect(lamp).not.toBeNull();
+    expect(lamp?.querySelector('svg.sc-icon')).not.toBeNull();
+    expect(container.querySelector('.ielts-library-heading > [data-api-health-lamp="IELTS test"]')).toBeNull();
+    expect(lamp?.querySelector('circle')).toBeNull();
+    cleanup();
+  });
+
 });
