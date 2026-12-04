@@ -210,6 +210,27 @@ export async function bootstrapApp(
   const navIeltsBtn = root.querySelector<HTMLButtonElement>('#nav-ielts');
   const navSettingsBtn = root.querySelector<HTMLButtonElement>('#nav-settings');
 
+  // Focus mode: while an IELTS test is running the bottom tabs disappear, so nothing can be tapped by accident
+  // (the session has its own Quit button and Back still asks for confirmation).
+  const syncSessionFocusMode = (): void => {
+    const status = ieltsSessionEngine.getSnapshot().status;
+    const inSession = currentTab === 'ielts' && status !== 'idle' && status !== 'completed';
+    document.documentElement.classList.toggle('sc-session-focus', inSession);
+  };
+  ieltsSessionEngine.subscribe(syncSessionFocusMode);
+
+  // A notice in Shadowing/IELTS can ask Settings to open one specific provider card.
+  let pendingSettingsSlot: string | null = null;
+  const focusPendingSettingsSlot = (): void => {
+    const slotId = pendingSettingsSlot;
+    pendingSettingsSlot = null;
+    if (!slotId) return;
+    const card = viewContainer?.querySelector<HTMLDetailsElement>(`[data-slot-card="${slotId}"]`);
+    if (!card) return;
+    card.open = true;
+    card.scrollIntoView({ block: 'start' });
+  };
+
   const navigateTo = (page: ActiveTab): void => {
     if (page === currentTab) return;
     const currentSection = getSection(currentTab);
@@ -223,10 +244,13 @@ export async function bootstrapApp(
       currentTab = page;
     }
     lastRootBackAt = 0;
-    void refreshUI().then(() => scrollAppToTop(viewContainer));
+    void refreshUI().then(() => { scrollAppToTop(viewContainer); focusPendingSettingsSlot(); });
   };
 
-  window.addEventListener('speakcoach:open-settings', () => navigateTo('settings'));
+  window.addEventListener('speakcoach:open-settings', (event) => {
+    pendingSettingsSlot = (event as CustomEvent<{ slotId?: string }>).detail?.slotId ?? null;
+    navigateTo('settings');
+  });
 
   const resetSectionToRoot = (section: NavigationSection): void => {
     resetSectionStack(sectionStacks, section);
@@ -293,7 +317,7 @@ export async function bootstrapApp(
         onViewHistory: () => {
           goBackTo('ielts-history');
         },
-        onOpenSettings: () => navigateTo('settings')
+        onOpenSettings: (slotId) => { pendingSettingsSlot = slotId ?? null; navigateTo('settings'); }
       });
     } else if (currentTab === 'ielts-result' && activeIeltsResult) {
       const { renderIeltsResultView } = await import('./ui/IeltsResultView');

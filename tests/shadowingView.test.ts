@@ -43,8 +43,9 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(guidance?.open).toBe(false);
     expect(guidance?.querySelector('#sh-guidance-move-bottom-btn')).not.toBeNull();
     expect(language && sentenceSet && language.compareDocumentPosition(sentenceSet) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(language?.parentElement?.nextElementSibling).toBe(translationLanguage?.parentElement);
-    expect(translationLanguage?.parentElement?.nextElementSibling).toBe(guidance);
+    // The translation-language picker now lives inside the collapsible Translation & Grammar card.
+    expect(language?.parentElement?.nextElementSibling).toBe(guidance);
+    expect(translation?.contains(translationLanguage ?? null)).toBe(true);
     expect(guidance?.nextElementSibling).toBe(sentenceSet);
     expect(sentenceSet && target && sentenceSet.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(trainer?.contains(sentenceSet)).toBe(true);

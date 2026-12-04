@@ -800,7 +800,7 @@ export async function renderSettingsView(
           ${SLOT_ORDER.map((slotId) => `<li data-progress-slot="${slotId}" data-state="queued"><span>${escapeHtml(slotDisplayCopy[slotId].title)}</span><span class="test-all-progress-state">Queued</span></li>`).join('')}
         </ul>
       </div>
-      <div id="backup-status" class="status-box info" role="status" aria-live="polite"></div>
+      <div id="test-all-status" class="status-box info" role="status" aria-live="polite"></div>
     </section>
     <section class="card backup-card">
       <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.backup}</span><h2 class="card-title">Backup &amp; Restore</h2></div>
@@ -814,6 +814,7 @@ export async function renderSettingsView(
           <button type="button" class="btn btn-secondary" id="import-ai-backup">Import AI settings</button>
           <input type="file" id="import-ai-file" accept="application/json,.json" hidden />
         </div>
+        <div id="backup-status" class="status-box info" role="status" aria-live="polite"></div>
       </div>
       <div class="backup-section">
         <h3 class="section-heading">Test data &amp; practice history</h3>
@@ -1659,6 +1660,7 @@ export async function renderSettingsView(
   });
 
   const backupStatus = container.querySelector<HTMLElement>('#backup-status');
+  const testAllStatus = container.querySelector<HTMLElement>('#test-all-status');
   const testDataBackupStatus = container.querySelector<HTMLElement>('#test-data-backup-status');
   let testAllApisButton: HTMLButtonElement | null = null;
   const persistSlotDrafts: Partial<Record<SlotId, () => Promise<void>>> = {};
@@ -1822,10 +1824,10 @@ export async function renderSettingsView(
     if (!testAllButton) return;
     if (testAllApisRunning) { cancelTestAllApis = true; testAllButton.textContent = 'Cancelling…'; return; }
     if (settingsProviderTestRunning) return;
-    if (!backupStatus) return;
+    if (!testAllStatus) return;
     if (!networkMonitor.isOnline()) {
-      backupStatus.className = 'status-box fail';
-      backupStatus.textContent = 'No connection — nothing tested. No verification state was changed.';
+      testAllStatus.className = 'status-box fail';
+      testAllStatus.textContent = 'No connection — nothing tested. No verification state was changed.';
       return;
     }
     const confirmed = await confirmInApp({
@@ -1883,8 +1885,8 @@ export async function renderSettingsView(
     }
 
     try {
-      backupStatus.className = 'status-box info';
-      backupStatus.textContent = 'Preparing sequential connection tests…';
+      testAllStatus.className = 'status-box info';
+      testAllStatus.textContent = 'Preparing sequential connection tests…';
       for (const slotId of SLOT_ORDER) {
         if (cancelTestAllApis) break;
         if (completedAccounts > 0) await new Promise(resolve => window.setTimeout(resolve, 350));
@@ -1927,7 +1929,7 @@ export async function renderSettingsView(
             shouldCancel: () => cancelTestAllApis,
             onProgress: (_current, _total, item) => {
               completedAccounts += 1;
-              backupStatus.textContent = `Testing ${completedAccounts} of ${Math.max(plannedAccounts, completedAccounts)}: ${slotTitle} — ${item.account === 'primary' ? 'API 1' : 'API 2'} (${getPreset(slotId, item.config.providerId).name})…`;
+              testAllStatus.textContent = `Testing ${completedAccounts} of ${Math.max(plannedAccounts, completedAccounts)}: ${slotTitle} — ${item.account === 'primary' ? 'API 1' : 'API 2'} (${getPreset(slotId, item.config.providerId).name})…`;
             }
           }
         );
@@ -2036,11 +2038,11 @@ export async function renderSettingsView(
           }
         }
       }
-      backupStatus.className = cancelTestAllApis ? 'status-box info' : notSavedSlots ? 'status-box info' : 'status-box pass';
-      backupStatus.innerHTML = `<strong>${savedSlots} slots saved, ${notSavedSlots} not saved, ${skippedSlots} skipped${cancelTestAllApis ? ' — run cancelled; untested slots unchanged' : ''}.</strong><ul class="test-all-api-report">${reports.join('')}</ul>`;
+      testAllStatus.className = cancelTestAllApis ? 'status-box info' : notSavedSlots ? 'status-box info' : 'status-box pass';
+      testAllStatus.innerHTML = `<strong>${savedSlots} slots saved, ${notSavedSlots} not saved, ${skippedSlots} skipped${cancelTestAllApis ? ' — run cancelled; untested slots unchanged' : ''}.</strong><ul class="test-all-api-report">${reports.join('')}</ul>`;
     } catch (error) {
-      backupStatus.className = 'status-box fail';
-      backupStatus.textContent = `Test all APIs stopped: ${redactKeys(error instanceof Error ? error.message : String(error))}`;
+      testAllStatus.className = 'status-box fail';
+      testAllStatus.textContent = `Test all APIs stopped: ${redactKeys(error instanceof Error ? error.message : String(error))}`;
     } finally {
       progressList?.querySelectorAll<HTMLElement>('[data-state="queued"], [data-state="testing"]').forEach((row) => {
         row.dataset.state = 'cancelled';

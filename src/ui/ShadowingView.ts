@@ -82,6 +82,8 @@ interface ShadowingState {
   isTranslating: boolean;
   forceSpeechApiNotice: boolean;
   reportDetailsOpen: boolean;
+  setPanelOpen: boolean;
+  translationPanelOpen: boolean;
 }
 
 const state: ShadowingState = {
@@ -128,7 +130,9 @@ const state: ShadowingState = {
   translationStatusType: 'info',
   isTranslating: false,
   forceSpeechApiNotice: false,
-  reportDetailsOpen: false
+  reportDetailsOpen: false,
+  setPanelOpen: false,
+  translationPanelOpen: false
 };
 
 let sentenceSetHistory: ShadowingSetHistory | null = null;
@@ -547,6 +551,9 @@ export function renderShadowingView(
   const isWordPlayback = state.audioActivity === 'playingWord';
   const scoringTier = summary.slots.pronunciation_scoring;
   const hasLanguageSentenceSet = activeHistory.sets.length > 0;
+  // Set controls are needed about once per 20 sentences, so they stay collapsed while a set exists.
+  const isSetPanelOpen = state.setPanelOpen || !hasLanguageSentenceSet;
+  const setPosition = activeSet ? activeHistory.sets.findIndex(set => set.id === activeSet.id) + 1 : 0;
 
   const drillMode = Boolean(state.customDrillText);
   const drillWords = state.lastReport?.words.filter(word => word.referenceWord) ?? [];
@@ -580,6 +587,7 @@ export function renderShadowingView(
   if (!isSlotConnected(summary, 'llm_generator')) {
     shadowingSetupNotices.push({
       id: 'generator',
+      slotId: 'llm_generator',
       title: 'Sentence generation',
       body: [
         'New sentence sets need an AI text API. Connect and test one in Settings → Question & Sentence Generator.',
@@ -590,6 +598,7 @@ export function renderShadowingView(
   if (!isSlotConnected(summary, 'voice_tts')) {
     shadowingSetupNotices.push({
       id: 'tts',
+      slotId: 'voice_tts',
       title: 'Model voice (text-to-speech)',
       body: [
         'Playback uses the basic offline voice. For natural model audio, connect and test a text-to-speech API in Settings → Voice. Custom OpenAI-compatible gateways must provide an /audio/speech endpoint.',
@@ -600,6 +609,7 @@ export function renderShadowingView(
   if (!isSlotConnected(summary, 'pronunciation_scoring')) {
     shadowingSetupNotices.push({
       id: 'stt',
+      slotId: 'pronunciation_scoring',
       title: 'Speech recognition (speech-to-text)',
       body: [
         'Your repetition is checked with the offline recognizer, which is approximate. For more dependable transcription and word timing, connect and test a speech-to-text API in Settings → Shadowing speech analysis (for example Groq Whisper, if your account offers it). Text-to-speech and speech-to-text are separate services: an API that provides one does not automatically provide the other, and custom gateways must provide an /audio/transcriptions endpoint.',
@@ -610,6 +620,7 @@ export function renderShadowingView(
   if (!isSlotConnected(summary, 'llm_translation')) {
     shadowingSetupNotices.push({
       id: 'translation',
+      slotId: 'llm_translation',
       title: 'Translation & grammar',
       body: [
         'Translation and grammar explanations need an AI text API. Connect and test one in Settings → Translation & Grammar.',
@@ -642,13 +653,12 @@ export function renderShadowingView(
           ${SHADOWING_LANGUAGES.map(language => `<option value="${language.code}" ${language.code === state.languageCode ? 'selected' : ''}>${escapeHtml(language.nativeName)} — ${escapeHtml(language.label)}</option>`).join('')}
         </select>
       </div>
-      <div class="sh-language-picker-field">
-        <label class="sh-language-picker-label" for="sh-translation-language-global"><svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h9M7.5 3.5V6"/><path d="M5.2 6c.5 2.9 2.2 5 5 6.3"/><path d="M10 6c-.6 3-2.4 5.3-5.6 6.7"/><path d="m12.2 20.5 3.8-9 3.8 9"/><path d="M13.6 17.5h4.8"/></svg><span>Translation language</span></label>
-        <select class="form-select sh-language-select" id="sh-translation-language-global" aria-label="Translation language" ${isCaptureBusy || state.isGeneratingAi ? 'disabled' : ''}>${renderTranslationLanguageOptions(state.translationTargetLanguage)}</select>
-      </div>
       ${renderApiSetupPanel({ panelId: 'sh-guidance-panel', panelClass: 'sh-guidance-panel', hintClass: 'sh-guidance-hint', contentClass: 'sh-guidance-content', actionsClass: 'sh-guidance-actions', openSettingsId: 'sh-api-open-settings-btn', moveBottomId: 'sh-guidance-move-bottom-btn', notices: shadowingSetupNotices, open: state.forceSpeechApiNotice })}
-      <section class="sh-sentence-set-details" aria-labelledby="sh-sentence-set-title">
-        <div class="sh-sentence-set-heading section-heading"><h2 id="sh-sentence-set-title">Sentence set</h2>${renderApiHealthLamp('Question & Sentence Generator', [{ name: 'Question & Sentence Generator', connected: summary.slots.llm_generator.label === 'Online AI' }])}<span class="sh-sentence-set-summary">${state.difficulty[0].toUpperCase()+state.difficulty.slice(1)} · Set ${activeSet ? activeHistory.sets.findIndex(set => set.id === activeSet.id)+1 : 0} of ${activeHistory.sets.length} · Change${state.isGeneratingAi ? " · Generating…" : state.aiGenerationError ? " · Error" : ""}</span></div>
+      <section class="sh-sentence-set-details ${isSetPanelOpen ? 'is-open' : 'is-collapsed'}" aria-labelledby="sh-sentence-set-title">
+        <div class="sh-sentence-set-heading section-heading"><h2 id="sh-sentence-set-title">Sentence set</h2>${renderApiHealthLamp('Question & Sentence Generator', [{ name: 'Question & Sentence Generator', connected: summary.slots.llm_generator.label === 'Online AI' }])}<span class="sh-sentence-set-summary">${state.difficulty[0].toUpperCase()+state.difficulty.slice(1)} · Set ${activeSet ? activeHistory.sets.findIndex(set => set.id === activeSet.id)+1 : 0} of ${activeHistory.sets.length} · Change${state.isGeneratingAi ? " · Generating…" : state.aiGenerationError ? " · Error" : ""}</span>
+          ${hasLanguageSentenceSet ? `<button type="button" class="sh-set-toggle" id="sh-set-toggle" aria-expanded="${isSetPanelOpen}" aria-controls="sh-set-body"><span class="sh-set-toggle-text">${state.difficulty[0].toUpperCase()+state.difficulty.slice(1)} · ${setPosition}/${activeHistory.sets.length}${state.isGeneratingAi ? ' · Generating…' : state.aiGenerationError ? ' · Error' : ''}</span><svg class="sh-set-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>` : ''}
+        </div>
+        <div class="sh-set-body" id="sh-set-body" ${isSetPanelOpen ? '' : 'hidden'}>
       <div class="pill-tabs shadowing-difficulty-tabs" aria-label="Sentence difficulty">
         <button type="button" class="pill-btn ${state.difficulty === 'easy' ? 'active' : ''}" data-diff="easy" aria-pressed="${state.difficulty === 'easy'}" ${isRec || isStopping ? 'disabled' : ''}>Easy</button>
         <button type="button" class="pill-btn ${state.difficulty === 'medium' ? 'active' : ''}" data-diff="medium" aria-pressed="${state.difficulty === 'medium'}" ${isRec || isStopping ? 'disabled' : ''}>Medium</button>
@@ -681,6 +691,7 @@ export function renderShadowingView(
         </div>
         
         ${state.aiGenerationError ? `<div class="status-box fail ai-generation-error" id="sh-ai-generation-error" role="alert"><p>Could not generate a new sentence set. Check your connection and Question &amp; Sentence Generator API settings, then try again.</p><details><summary>Click for technical details</summary><p>${escapeHtml(state.aiGenerationError)}</p></details></div>` : ''}
+      </div>
       </div>
       </section>
 
@@ -747,13 +758,19 @@ export function renderShadowingView(
     </section>
     </div>
 
-    <section class="card sh-translation-card sc-ui sc-shadowing" id="sh-translation-card">
+    <section class="card sh-translation-card sc-ui sc-shadowing ${state.translationPanelOpen ? 'is-open' : 'is-collapsed'}" id="sh-translation-card">
       <div class="card-header sh-translation-card-header">
         <div>
           <h2 class="card-title">${stitchIcon('translate')}<span>Translation &amp; Grammar</span></h2>
           <p class="card-subtitle">Edit the sentence or enter a single word, then translate or explore its grammar.</p>
         </div>
         ${renderApiHealthLamp('Translation & Grammar', [{ name: 'Translation & Grammar API', connected: summary.slots.llm_translation.label === 'Online AI' }])}
+        <button type="button" class="sh-tr-panel-toggle" id="sh-tr-panel-toggle" aria-expanded="${state.translationPanelOpen}" aria-controls="sh-translation-body"><span>${state.translationPanelOpen ? 'Hide' : 'Open'}</span><svg class="sh-set-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      </div>
+      <div class="sh-translation-body" id="sh-translation-body" ${state.translationPanelOpen ? '' : 'hidden'}>
+      <div class="sh-language-picker-field">
+        <label class="sh-language-picker-label" for="sh-translation-language-global"><svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h9M7.5 3.5V6"/><path d="M5.2 6c.5 2.9 2.2 5 5 6.3"/><path d="M10 6c-.6 3-2.4 5.3-5.6 6.7"/><path d="m12.2 20.5 3.8-9 3.8 9"/><path d="M13.6 17.5h4.8"/></svg><span>Translation language</span></label>
+        <select class="form-select sh-language-select" id="sh-translation-language-global" aria-label="Translation language" ${isCaptureBusy || state.isGeneratingAi ? 'disabled' : ''}>${renderTranslationLanguageOptions(state.translationTargetLanguage)}</select>
       </div>
       <div class="form-field">
         <label class="form-label" for="sh-translation-input">Text to translate</label>
@@ -772,6 +789,7 @@ export function renderShadowingView(
       ${state.grammarResult ? `<div class="sh-translation-result sh-grammar-result" id="sh-grammar-result"><div class="form-label">Grammar explanation</div><div class="sh-scroll-field sh-grammar-scroll-shell"><div class="sh-grammar-scroll-body sh-scroll-body" id="sh-grammar-scroll-body" dir="auto">${escapeHtml(state.grammarResult).replace(/\n/g, "<br>")}</div><div class="sh-scroll-rail"><button type="button" class="sh-scroll-arrow is-up" id="sh-grammar-scroll-up" aria-label="Scroll grammar explanation up" title="Scroll up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button><div class="sh-scroll-track" id="sh-grammar-scroll-track" role="scrollbar" aria-label="Grammar explanation scroll position" aria-controls="sh-grammar-scroll-body" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div class="sh-scroll-thumb" id="sh-grammar-scroll-thumb"></div></div><button type="button" class="sh-scroll-arrow is-down" id="sh-grammar-scroll-down" aria-label="Scroll grammar explanation down" title="Scroll down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg></button></div></div></div>
       <div class="sh-grammar-chat" id="sh-grammar-chat"><div class="sh-grammar-chat-heading"><strong>Ask a follow-up</strong><span>Continue the conversation about this explanation</span></div><div class="sh-scroll-field sh-grammar-chat-scroll-field"><div class="sh-grammar-chat-messages sh-scroll-body" id="sh-grammar-chat-messages" role="log" aria-live="polite" aria-relevant="additions">${state.grammarChatMessages.map(message => `<div class="sh-grammar-chat-message ${message.role}" dir="auto">${escapeHtml(message.content)}</div>`).join('')}${state.grammarChatBusy ? '<div class="sh-grammar-chat-thinking" role="status" aria-label="AI is responding"><span></span><span></span><span></span></div>' : ''}${state.grammarChatError ? `<div class="status-box fail" role="alert">${escapeHtml(state.grammarChatError)}</div>` : ''}</div><div class="sh-scroll-rail"><button type="button" class="sh-scroll-arrow is-up" id="sh-grammar-chat-scroll-up" aria-label="Scroll follow-up messages up" title="Scroll up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button><div class="sh-scroll-track" id="sh-grammar-chat-scroll-track" role="scrollbar" aria-label="Follow-up messages scroll position" aria-controls="sh-grammar-chat-messages" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div class="sh-scroll-thumb"></div></div><button type="button" class="sh-scroll-arrow is-down" id="sh-grammar-chat-scroll-down" aria-label="Scroll follow-up messages down" title="Scroll down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg></button></div></div><div class="sh-grammar-chat-compose"><textarea class="form-input" id="sh-grammar-chat-input" aria-label="Ask a follow-up question" rows="1" maxlength="500" placeholder="Ask a follow-up question…" ${state.grammarChatBusy ? 'disabled' : ''}>${escapeHtml(state.grammarChatDraft)}</textarea><button type="button" class="sh-grammar-chat-send" id="sh-grammar-chat-send" aria-label="Send message" title="Send message" ${state.grammarChatBusy || !state.grammarChatDraft.trim() ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button></div></div>` : ''}
       ${state.translationStatus ? `<div class="status-box ${state.translationStatusType}" id="sh-translation-status" role="status" aria-live="polite">${escapeHtml(state.translationStatus)}</div>` : ''}
+      </div>
     </section>
 
   `;
@@ -843,8 +861,22 @@ export function renderShadowingView(
   container.querySelector<HTMLButtonElement>('#sh-empty-generate-btn')?.addEventListener('click', () => {
     container.querySelector<HTMLButtonElement>('#sh-generate-ai-btn')?.click();
   });
+  container.querySelector<HTMLButtonElement>('#sh-set-toggle')?.addEventListener('click', () => {
+    state.setPanelOpen = !isSetPanelOpen;
+    if (!state.setPanelOpen) state.navigationNotice = null;
+    renderShadowingView(container, summary);
+  });
+  container.querySelector<HTMLButtonElement>('#sh-tr-panel-toggle')?.addEventListener('click', () => {
+    state.translationPanelOpen = !state.translationPanelOpen;
+    renderShadowingView(container, summary);
+  });
   container.querySelector<HTMLButtonElement>('#sh-api-open-settings-btn')?.addEventListener('click', () => {
     window.dispatchEvent(new Event('speakcoach:open-settings'));
+  });
+  container.querySelectorAll<HTMLButtonElement>('[data-open-settings-slot]').forEach(button => {
+    button.addEventListener('click', () => {
+      window.dispatchEvent(new CustomEvent('speakcoach:open-settings', { detail: { slotId: button.dataset.openSettingsSlot } }));
+    });
   });
   container.querySelector<HTMLButtonElement>('#sh-guidance-move-bottom-btn')?.addEventListener('click', () => {
     const panel = container.querySelector<HTMLDetailsElement>('#sh-guidance-panel');
@@ -1154,6 +1186,7 @@ export function renderShadowingView(
       state.customDrillText = null;
       clearAttemptState();
       state.statusMessage = `Added a new set of 20 sentences by ${generated[0]?.providerName ?? 'AI'} to your history.`;
+      state.setPanelOpen = false; // land on the new sentence, not on the setup controls
       state.aiGenerationError = null;
     } catch (error) {
       state.aiGenerationError = `AI sentence set generation failed: ${error instanceof Error ? error.message : String(error)}`;
@@ -1183,6 +1216,7 @@ export function renderShadowingView(
     const currentSetIndex = entry.sets.findIndex(set => set.id === entry.activeSetId);
     if (currentSetIndex >= entry.sets.length - 1) {
       state.navigationNotice = "You've reached the end of your generated sets. Generate a new set to continue.";
+      state.setPanelOpen = true;
       renderShadowingView(container, summary);
       const generate = container.querySelector<HTMLButtonElement>('#sh-generate-ai-btn');
       generate?.classList.add('sh-attention');
@@ -1238,6 +1272,7 @@ export function renderShadowingView(
         return;
       }
       state.navigationNotice = "You've reached the end of your generated sets. Generate a new set to continue.";
+      state.setPanelOpen = true;
       renderShadowingView(container, summary);
       const generate = container.querySelector<HTMLButtonElement>('#sh-generate-ai-btn');
       generate?.classList.add('sh-attention');

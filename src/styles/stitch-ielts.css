@@ -226,3 +226,16 @@
 .sc-ui.sc-ielts.sc-home .ielts-guidance-content h3 { margin: 0; font-size: 13px; line-height: 18px; font-weight: 700; }
 .sc-ui.sc-ielts.sc-home .ielts-guidance-content p { margin: 0; color: var(--sc-text-2); font-size: 13px; line-height: 19px; }
 .sc-ui.sc-ielts.sc-home .ielts-set-preview { margin: 3px 0 0; color: var(--sc-text-2); font-size: 12px; line-height: 17px; }
+
+
+/* Order of the IELTS home: mode -> question sets -> (folded) generator -> history. */
+.sc-ui.sc-ielts.sc-home .ielts-generate-toggle {
+  all: unset; box-sizing: border-box; grid-column: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--sc-border); background: var(--sc-elevated);
+  color: var(--sc-text); font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.sc-ui.sc-ielts.sc-home .ielts-generate-toggle:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 2px; }
+.sc-ui.sc-ielts.sc-home .ielts-generate-chevron { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s ease; }
+.sc-ui.sc-ielts.sc-home .ielts-generate-toggle[aria-expanded="true"] .ielts-generate-chevron { transform: rotate(180deg); }
+.sc-ui.sc-ielts.sc-home .ielts-generate-body { grid-column: 1 / -1; display: grid; gap: 8px; min-width: 0; }
+.sc-ui.sc-ielts.sc-home .ielts-generate-body[hidden] { display: none; }

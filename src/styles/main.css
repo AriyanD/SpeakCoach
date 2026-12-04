@@ -4674,3 +4674,6 @@ body {
 .shadowing-page .sh-result-actions .sh-report-playback-actions { display:flex; flex-direction:column; gap:8px; }
 .sh-recognizer-output-notice { margin:7px 0 0; color:var(--text-secondary); font-size:.76rem; line-height:1.4; overflow-wrap:anywhere; }
 
+
+/* IELTS focus mode: hide the bottom tabs while a test is running. */
+html.sc-session-focus .bottom-nav { display: none !important; }
