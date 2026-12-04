@@ -51,7 +51,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(translation?.contains(translationLanguage ?? null)).toBe(true);
     const translationControls = translation?.querySelector('.sh-translation-controls');
     expect(translationLanguage?.closest('.sh-language-picker-field')?.previousElementSibling).toBe(translationControls);
-    expect(Array.from(translationLanguage?.querySelectorAll('option') ?? []).some(option => option.value === 'en')).toBe(true);
+    expect(translationLanguage?.querySelector('option[value="en"]')).not.toBeNull();
     expect(guidance?.nextElementSibling).toBe(sentenceSet);
     expect(sentenceSet && target && sentenceSet.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(trainer?.contains(sentenceSet)).toBe(true);
