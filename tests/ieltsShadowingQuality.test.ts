@@ -23,6 +23,8 @@ describe('IELTS Shadowing answer generation', () => {
     expect(prompt.length).toBeLessThan(3000);
     expect(prompt).toContain('not official questions or answers');
     expect(prompt).toContain('chunk');
+    expect(prompt).toContain('2–8 words only');
+    expect(prompt).toContain('copied verbatim from that sentence');
   });
 
   it('requests exactly 20 candidates without spare rows in lightweight mode', () => {
@@ -51,6 +53,31 @@ describe('IELTS Shadowing answer generation', () => {
     expect(result.sentences[0].question).toBe(slot.question);
     expect(result.sentences[0].answerFunction).toBe(slot.fn);
     expect(result.sentences[0].part).toBe(slot.part);
+  });
+
+  it('repairs a missing or overlong chunk from the sentence without rejecting a valid answer', () => {
+    const slot = buildIeltsShadowingSlots()[0];
+    const text = 'Earlier this year, I joined a neighbourhood repair session where volunteers showed me how to mend a loose bicycle chain safely.';
+    const result = validateIeltsShadowingCandidates([
+      { q: slot.q, fn: slot.fn, text, chunk: '' },
+      { q: slot.q, fn: slot.fn, text: 'A distinct alternative sentence that is long enough to meet all IELTS practice requirements and remains natural.', chunk: 'this supplied phrase is much too long to pass the eight word chunk limit' }
+    ], [slot], []);
+    expect(result.sentences).toHaveLength(1);
+    expect(result.missing).toHaveLength(0);
+    expect(result.rejectionReasons.chunkRepaired).toBe(1);
+    expect(result.rejectionReasons.chunk).toBe(0);
+    expect(result.sentences[0].text).toBe(text);
+    expect(result.sentences[0].chunk).toBe('neighbourhood repair session');
+  });
+
+  it('does not relax sentence uniqueness checks when repairing chunk metadata', () => {
+    const slot = buildIeltsShadowingSlots()[0];
+    const text = 'Earlier this year, I joined a neighbourhood repair session where volunteers showed me how to mend a loose bicycle chain safely.';
+    const candidate: IeltsShadowingCandidate = { q: slot.q, fn: slot.fn, text, chunk: '' };
+    const result = validateIeltsShadowingCandidates([candidate], [slot], [makeMemoryEntry(text, 'en')]);
+    expect(result.sentences).toHaveLength(0);
+    expect(result.missing).toHaveLength(1);
+    expect(result.rejectionReasons.similarity).toBe(1);
   });
 
   it('rejects near-identical sentences from the previous two sets', () => {
