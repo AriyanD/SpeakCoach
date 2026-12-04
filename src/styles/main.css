@@ -4687,11 +4687,12 @@ html.sc-session-focus .bottom-nav { display: none !important; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 16px;
-  width: 16px;
-  min-width: 16px;
-  height: 16px;
-  margin: 0;
+  flex: 0 0 16px !important;
+  width: 16px !important;
+  min-width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
+  margin-inline-start: 0 !important;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -4738,8 +4739,8 @@ html.sc-session-focus .bottom-nav { display: none !important; }
   overflow: visible;
 }
 .ielts-library-heading { position: relative; overflow: visible; }
-.ielts-library-heading .api-health-title-icon { flex: 0 0 18px; width: 18px; height: 18px; }
-.ielts-library-heading .api-health-title-icon > svg { width: 18px; height: 18px; }
+.ielts-library-heading .api-health-title-icon { flex: 0 0 18px !important; width: 18px !important; min-width: 18px !important; height: 18px !important; }
+.ielts-library-heading .api-health-title-icon > svg { width: 18px !important; height: 18px !important; }
 @media (prefers-reduced-motion: reduce) {
   .api-health-title-icon.is-disconnected.api-health-attention > svg { animation: none; }
 }
