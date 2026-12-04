@@ -79,7 +79,7 @@ Questions:
 ${questions}
 Rows:
 ${rows}${spare}
-JSON only: {"sentences":[{"q":0,"fn":"A","text":"18-30 words","chunk":"short reusable phrase"}]}. One item per row; no extra keys.`;
+For every sentence, set chunk to a non-empty, natural, reusable phrase copied verbatim from that sentence, 2–8 words only (prefer 3–6); never put the whole sentence in chunk. Example: text "I joined a neighbourhood repair session where volunteers showed me how to mend a bicycle chain." → chunk "neighbourhood repair session". JSON only: {"sentences":[{"q":0,"fn":"A","text":"18-30 words","chunk":"neighbourhood repair session"}]}. One item per row; no extra keys.`;
   }
   return `Write ${repair ? 'only the missing' : '20 assigned plus two spare'} English IELTS Speaking practice sentences, natural Band 7-8 style, for commonly recurring themes (not official questions or answers). One consistent fictional first-person speaker per q group; coherent facts within that answer. Each sentence stands alone, 18-30 words, spoken not essay-like. Apply each row's grammar, function, Band feature and pronunciation focus; vary openings; avoid clichés.
 Questions:
@@ -87,6 +87,28 @@ ${questions}
 Rows:
 ${rows}${spare}
 JSON only: {"sentences":[{"q":0,"fn":"A","text":"18-30 words","chunk":"short reusable phrase"}]}. q is an assigned index; fn is A answer, R reason, E example/detail, W concession/reflection. One item per row; no extra keys.`;
+}
+
+function deriveIeltsShadowingChunk(text: string): string {
+  const clean = (value: string) => value
+    .replace(/^\s*(?:(?:to be honest|honestly|frankly|well|actually|personally|I think|I believe)\s*[,—–:-]?\s*)/iu, '')
+    .replace(/^[,;:—–-]+\s*/u, '')
+    .replace(/[.!?]+$/u, '')
+    .replace(/\s+/gu, ' ')
+    .trim();
+  const fragments = text.split(/[,;:—–]+/u).map(clean).filter(Boolean);
+  const candidates = fragments.filter(fragment => {
+    const count = fragment.split(/\s+/u).filter(Boolean).length;
+    return count >= 2 && count <= 8;
+  });
+  if (candidates.length) {
+    candidates.sort((a, b) => b.split(/\s+/u).length - a.split(/\s+/u).length);
+    return candidates[0];
+  }
+  const words = text.replace(/\s+/gu, ' ').trim().split(' ');
+  // The sentence has already passed the 18–30-word check; this deterministic
+  // fallback keeps a short verbatim phrase without changing the sentence.
+  return words.slice(0, 6).join(' ').replace(/[.!?,;:]+$/u, '');
 }
 
 export function validateIeltsShadowingCandidates(
@@ -108,7 +130,7 @@ export function validateIeltsShadowingCandidates(
   const acceptedTexts: string[] = [];
   const openings = new Map<string, number>();
   let rejected = 0;
-  const rejectionReasons = { wordCount: 0, chunk: 0, cliche: 0, opening: 0, similarity: 0 };
+  const rejectionReasons = { wordCount: 0, chunk: 0, chunkRepaired: 0, cliche: 0, opening: 0, similarity: 0 };
   const missing: IeltsShadowingSlot[] = [];
   for (const slot of slots) {
     const key = `${slot.q}:${slot.fn}`;
@@ -117,7 +139,12 @@ export function validateIeltsShadowingCandidates(
     while (bucket.length && !chosen) {
       const candidate = bucket.shift()!;
       const text = String(candidate.text ?? '').replace(/\s+/gu, ' ').trim();
-      const chunk = String(candidate.chunk ?? '').replace(/\s+/gu, ' ').trim();
+      const suppliedChunk = String(candidate.chunk ?? '').replace(/\s+/gu, ' ').trim();
+      const suppliedChunkWords = suppliedChunk ? suppliedChunk.split(/\s+/u).length : 0;
+      const chunk = suppliedChunkWords >= 2 && suppliedChunkWords <= 8
+        ? suppliedChunk
+        : deriveIeltsShadowingChunk(text);
+      if (chunk !== suppliedChunk) rejectionReasons.chunkRepaired++;
       const words = countShadowingLanguageUnits(text, 'en');
       const lower = text.toLocaleLowerCase();
       const cliché = IELTS_BANNED_CLICHES.some(phrase => lower.includes(phrase));
@@ -127,7 +154,7 @@ export function validateIeltsShadowingCandidates(
         olderHistory.some(previous => sentenceSimilarity(text, previous, 'en') >= 0.7) ||
         acceptedTexts.some(previous => sentenceSimilarity(text, previous, 'en') >= 0.6);
       if (words < 18 || words > 30) { rejectionReasons.wordCount++; rejected++; continue; }
-      if (!chunk || chunk.split(/\s+/u).length > 8) { rejectionReasons.chunk++; rejected++; continue; }
+      if (!chunk || chunk.split(/\s+/u).length < 2 || chunk.split(/\s+/u).length > 8) { rejectionReasons.chunk++; rejected++; continue; }
       if (cliché) { rejectionReasons.cliche++; rejected++; continue; }
       if (tooManyOpenings) { rejectionReasons.opening++; rejected++; continue; }
       if (tooSimilar) { rejectionReasons.similarity++; rejected++; continue; }
