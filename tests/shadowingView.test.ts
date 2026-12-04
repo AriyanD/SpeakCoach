@@ -17,7 +17,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
   });
 
 
-  it('keeps Sentence set directly below Practice language on the unframed Shadowing page', async () => {
+  it('keeps Practice language inside Sentence set above difficulty controls on the unframed Shadowing page', async () => {
     const root = document.createElement('div');
     document.body.appendChild(root);
     await bootstrapApp(root, 'shadowing');
@@ -42,10 +42,16 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(guidance).not.toBeNull();
     expect(guidance?.open).toBe(false);
     expect(guidance?.querySelector('#sh-guidance-move-bottom-btn')).not.toBeNull();
-    expect(language && sentenceSet && language.compareDocumentPosition(sentenceSet) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The translation-language picker now lives inside the collapsible Translation & Grammar card.
-    expect(language?.parentElement?.nextElementSibling).toBe(guidance);
+    expect(sentenceSet?.contains(language ?? null)).toBe(true);
+    const setBody = sentenceSet?.querySelector('#sh-set-body');
+    const languageField = language?.closest('.sh-language-picker-field');
+    expect(languageField?.parentElement).toBe(setBody);
+    expect(languageField?.nextElementSibling?.classList.contains('shadowing-difficulty-tabs')).toBe(true);
+    // The translation-language picker sits below Translate and Explain Grammar.
     expect(translation?.contains(translationLanguage ?? null)).toBe(true);
+    const translationControls = translation?.querySelector('.sh-translation-controls');
+    expect(translationLanguage?.closest('.sh-language-picker-field')?.previousElementSibling).toBe(translationControls);
+    expect(Array.from(translationLanguage?.querySelectorAll('option') ?? []).some(option => option.value === 'en')).toBe(true);
     expect(guidance?.nextElementSibling).toBe(sentenceSet);
     expect(sentenceSet && target && sentenceSet.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(trainer?.contains(sentenceSet)).toBe(true);
