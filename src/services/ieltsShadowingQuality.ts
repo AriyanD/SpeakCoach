@@ -90,25 +90,51 @@ JSON only: {"sentences":[{"q":0,"fn":"A","text":"18-30 words","chunk":"short reu
 }
 
 function deriveIeltsShadowingChunk(text: string): string {
-  const clean = (value: string) => value
-    .replace(/^\s*(?:(?:to be honest|honestly|frankly|well|actually|personally|I think|I believe)\s*[,—–:-]?\s*)/iu, '')
-    .replace(/^[,;:—–-]+\s*/u, '')
-    .replace(/[.!?]+$/u, '')
-    .replace(/\s+/gu, ' ')
-    .trim();
-  const fragments = text.split(/[,;:—–]+/u).map(clean).filter(Boolean);
-  const candidates = fragments.filter(fragment => {
-    const count = fragment.split(/\s+/u).filter(Boolean).length;
-    return count >= 2 && count <= 8;
-  });
-  if (candidates.length) {
-    candidates.sort((a, b) => b.split(/\s+/u).length - a.split(/\s+/u).length);
-    return candidates[0];
+  const stopWords = new Set([
+    'a', 'an', 'and', 'as', 'at', 'because', 'before', 'but', 'by', 'for', 'from',
+    'he', 'her', 'him', 'i', 'if', 'in', 'into', 'is', 'it', 'its', 'me', 'my',
+    'of', 'on', 'or', 'our', 'she', 'so', 'that', 'the', 'their', 'them', 'there',
+    'they', 'this', 'to', 'us', 'was', 'we', 'were', 'which', 'while', 'who',
+    'with', 'you', 'your', 'earlier', 'recently'
+  ]);
+  const fragments = text
+    .split(/[,;:—–.!?]+/u)
+    .map(fragment => fragment.replace(/^\s*(?:(?:to be honest|honestly|frankly|well|actually|personally|I think|I believe)\s*/iu, '').trim())
+    .filter(Boolean);
+  const candidates: string[] = [];
+  for (const fragment of fragments) {
+    const words = fragment.split(/\s+/u).filter(Boolean);
+    if (words.length >= 2 && words.length <= 8) candidates.push(fragment);
+    for (let size = 3; size <= Math.min(6, words.length); size++) {
+      for (let start = 0; start + size <= words.length; start++) {
+        const window = words.slice(start, start + size);
+        const first = window[0].toLocaleLowerCase('en').replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '');
+        const last = window[window.length - 1].toLocaleLowerCase('en').replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '');
+        if (stopWords.has(first) || stopWords.has(last)) continue;
+        const contentWords = window.filter(word => {
+          const normalized = word.toLocaleLowerCase('en').replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '');
+          return normalized.length > 2 && !stopWords.has(normalized);
+        }).length;
+        if (contentWords >= 2) candidates.push(window.join(' '));
+      }
+    }
   }
-  const words = text.replace(/\s+/gu, ' ').trim().split(' ');
-  // The sentence has already passed the 18–30-word check; this deterministic
-  // fallback keeps a short verbatim phrase without changing the sentence.
-  return words.slice(0, 6).join(' ').replace(/[.!?,;:]+$/u, '');
+  const unique = Array.from(new Set(candidates));
+  unique.sort((left, right) => {
+    const score = (value: string) => {
+      const words = value.split(/\s+/u);
+      const content = words.filter(word => {
+        const normalized = word.toLocaleLowerCase('en').replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '');
+        return normalized.length > 2 && !stopWords.has(normalized);
+      }).length;
+      return content * 10 + (words.length === 3 ? 3 : words.length === 4 ? 2 : 0);
+    };
+    return score(right) - score(left);
+  });
+  if (unique.length) return unique[0].replace(/[.!?,;:]+$/u, '');
+  // The sentence has already passed the 18–30-word check; keep a short
+  // verbatim phrase without changing the sentence itself.
+  return text.replace(/\s+/gu, ' ').trim().split(' ').slice(0, 6).join(' ').replace(/[.!?,;:]+$/u, '');
 }
 
 export function validateIeltsShadowingCandidates(
