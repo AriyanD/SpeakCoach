@@ -4707,6 +4707,7 @@ html.sc-session-focus .bottom-nav { display: none !important; }
 .api-health-title-icon.is-disconnected { color: var(--danger) !important; }
 .api-health-title-icon > svg {
   display: block;
+  color: inherit !important;
   width: 16px;
   height: 16px;
   overflow: visible;
