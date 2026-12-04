@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - NEW
       - refine/settings-ielts-dark-palette
       - tts
       - chore/architecture-performance-maintenance
