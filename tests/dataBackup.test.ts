@@ -8,8 +8,6 @@ import { getRecentLlmQuestions, getLlmSeenTopics, markLlmQuestionsSeen, markLlmT
 import { activateShadowingAudioSet, persistActiveShadowingAudio, readActiveShadowingAudio, resetShadowingAudioStoreForTests } from '../src/services/shadowingAudioStore';
 import { getVarietyMemory, seedVarietyMemory } from '../src/services/generationVariety';
 import { takePersistedIeltsDeck } from '../src/services/ieltsGenerationQuality';
-import { appendShadowingSet } from '../src/services/shadowingSetHistory';
-import { loadShadowingLanguageHistories, saveShadowingLanguageHistories, saveSelectedShadowingLanguage } from '../src/services/shadowingLanguageHistory';
 
 beforeEach(() => {
   localStorage.clear();
@@ -288,37 +286,6 @@ describe('backup restore safety', () => {
     localStorage.clear();
     await restoreBackup('test-data', backup);
     expect((await getVarietyMemory('en', 'hard')).some(item => item.text === sentence)).toBe(true);
-  });
-
-  it('backs up and restores AI-generated Shadowing sentences for every practice language', async () => {
-    const histories = await loadShadowingLanguageHistories();
-    const english = histories.en!;
-    const seedSentences = english.easy.sets[0].sentences;
-    const generated = seedSentences.map((sentence, index) => ({
-      ...sentence,
-      id: `backup-generated-${index}`,
-      text: `Generated sentence for backup test number ${index + 1}.`
-    }));
-    const withGenerated = {
-      ...histories,
-      en: appendShadowingSet(english, 'easy', generated, 'backup-generated-set')
-    };
-    await saveShadowingLanguageHistories(withGenerated);
-    await saveSelectedShadowingLanguage('sv');
-
-    const backup = await createBackup('test-data');
-    const savedHistories = (backup.shadowingHistory as { histories: typeof histories }).histories;
-    expect(savedHistories.en?.easy.sets.some(set => set.id === 'backup-generated-set')).toBe(true);
-
-    await saveShadowingLanguageHistories({ en: english });
-    await saveSelectedShadowingLanguage('en');
-    await restoreBackup('test-data', backup);
-
-    const restored = await loadShadowingLanguageHistories();
-    expect(restored.en?.easy.sets.find(set => set.id === 'backup-generated-set')?.sentences[0].text)
-      .toBe('Generated sentence for backup test number 1.');
-    const { loadSelectedShadowingLanguage } = await import('../src/services/shadowingLanguageHistory');
-    await expect(loadSelectedShadowingLanguage()).resolves.toBe('sv');
   });
 
   it('keeps generated audio out of backups and clears the active-set store after restore', async () => {

@@ -323,6 +323,14 @@ export function renderIeltsView(
             </div>
           </div>
 
+          <section class="ielts-list-section" aria-labelledby="ielts-sets-title">
+          <div class="ielts-library-heading">
+            <div>
+              <h2 class="card-title" id="ielts-sets-title">${stitchIcon('sparkle')}<span>Your question sets</span></h2>
+              <p class="card-subtitle">Set ${generationPosition} of ${generationTotal} · ${sets.length}/5 question sets · ${allSets.filter((set) => set.status === 'completed').length} fully completed</p>
+            </div>
+            ${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }])}
+          </div>
           <div class="ielts-set-mode-row">
             <span class="form-label" id="ielts-mode-label">Test mode</span>
             <div class="ielts-mode-control">
@@ -339,14 +347,6 @@ export function renderIeltsView(
                 <option value="part3">Part 3 only</option>
               </select>
             </div>
-          </div>
-          <section class="ielts-list-section" aria-labelledby="ielts-sets-title">
-          <div class="ielts-library-heading">
-            <div>
-              <h2 class="card-title" id="ielts-sets-title">${stitchIcon('sparkle')}<span>Your question sets</span></h2>
-              <p class="card-subtitle">Set ${generationPosition} of ${generationTotal} · ${sets.length}/5 question sets · ${allSets.filter((set) => set.status === 'completed').length} fully completed</p>
-            </div>
-            ${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }])}
           </div>
           <div id="ielts-set-list" class="ielts-set-list">
             ${setRows || '<div class="ielts-library-empty" id="ielts-library-empty" aria-live="polite"><strong>No saved question sets yet</strong><p>Connect and successfully test an AI Question &amp; Sentence Generator in Settings, then tap “Get new question sets” to create your first IELTS practice sets.</p><button type="button" class="btn btn-secondary ielts-empty-settings-btn" id="ielts-empty-settings-btn">Open AI settings</button></div>'}

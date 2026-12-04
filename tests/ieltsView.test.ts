@@ -143,6 +143,13 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     expect(container.querySelector('#ielts-refresh-sets-btn')?.textContent).toContain('Get new question sets');
     expect(container.querySelector('#ielts-random-topic-btn')?.parentElement?.classList.contains('ielts-topic-input-row')).toBe(true);
     expect(container.querySelector('#ielts-set-mode')).not.toBeNull();
+    const modeRow = container.querySelector('.ielts-set-mode-row');
+    const listSection = container.querySelector('.ielts-list-section');
+    const listHeading = container.querySelector('.ielts-library-heading');
+    const setList = container.querySelector('#ielts-set-list');
+    expect(modeRow?.parentElement).toBe(listSection);
+    expect(listHeading?.compareDocumentPosition(modeRow!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(modeRow?.compareDocumentPosition(setList!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     container.querySelector<HTMLButtonElement>('[data-mode-choice="part2"]')?.click();
     expect(container.querySelector<HTMLSelectElement>('#ielts-set-mode')?.value).toBe('part2');
     expect(container.querySelector('.ielts-set-meta')).toBeNull();

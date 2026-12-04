@@ -700,14 +700,14 @@
 /* Language selectors: one compact, fully clickable native-select surface. */
 .sc-ui.sc-shadowing .sh-language-combo-field { width: 100%; }
 .sc-ui.sc-shadowing .sh-language-combo {
-  position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 7px;
+  position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 0;
   width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid var(--sc-border);
   border-radius: 12px; background: var(--sc-elevated); color: var(--sc-text);
   font-size: 13px; line-height: 18px; cursor: pointer; overflow: hidden;
 }
-.sc-ui.sc-shadowing .sh-language-combo-icon { width: 17px; height: 17px; flex: none; color: var(--sc-accent); }
+.sc-ui.sc-shadowing .sh-language-combo-icon { width: 17px; height: 17px; flex: none; margin-inline-end: 7px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--sc-accent); }
 .sc-ui.sc-shadowing .sh-language-combo-title { flex: none; color: var(--sc-text-2); font-weight: 500; }
-.sc-ui.sc-shadowing .sh-language-combo-colon { flex: none; color: var(--sc-muted); }
+.sc-ui.sc-shadowing .sh-language-combo-colon { flex: none; margin-inline-end: 7px; color: var(--sc-muted); }
 .sc-ui.sc-shadowing .sh-language-combo-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sc-text); font-weight: 600; }
 .sc-ui.sc-shadowing .sh-language-combo-chevron { width: 17px; height: 17px; flex: none; margin-inline-start: auto; fill: none; stroke: var(--sc-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .sc-ui.sc-shadowing .sh-language-combo .sh-language-select {
@@ -718,13 +718,13 @@
 /* The status behavior now belongs to the existing heading glyph, not a separate lamp. */
 .sc-ui.sc-shadowing .api-health-title-icon {
   position: relative; display: inline-flex; align-items: center; justify-content: center;
-  flex: none; width: 20px; height: 22px; margin: 0; padding: 0; border: 0;
-  border-radius: 5px; background: transparent; color: var(--sc-muted); cursor: pointer;
+  flex: none; width: 16px; height: 16px; margin: 0; padding: 0; border: 0;
+  border-radius: 0; background: transparent !important; color: var(--sc-muted) !important; cursor: pointer;
 }
-.sc-ui.sc-shadowing .api-health-title-icon.is-connected { color: var(--sc-success); }
-.sc-ui.sc-shadowing .api-health-title-icon.is-partial { color: var(--sc-warning); }
-.sc-ui.sc-shadowing .api-health-title-icon.is-disconnected { color: var(--sc-danger); }
-.sc-ui.sc-shadowing .api-health-title-icon > svg { display: block; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sc-ui.sc-shadowing .api-health-title-icon.is-connected { color: var(--sc-success) !important; }
+.sc-ui.sc-shadowing .api-health-title-icon.is-partial { color: var(--sc-warning) !important; }
+.sc-ui.sc-shadowing .api-health-title-icon.is-disconnected { color: var(--sc-danger) !important; }
+.sc-ui.sc-shadowing .api-health-title-icon > svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor !important; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .sc-ui.sc-shadowing .sh-sentence-set-heading h2::before,
 .sc-ui.sc-shadowing .sh-exercise-heading h2::before { display: none; content: none; }
 .sc-ui.sc-shadowing .sh-sentence-set-heading,

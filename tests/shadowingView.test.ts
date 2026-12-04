@@ -38,6 +38,16 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(sentenceSet?.querySelector('.sh-history-arrows')).not.toBeNull();
     expect(sentenceSet?.querySelector('.sh-history-caption')?.nextElementSibling?.id).toBe('sh-history-position');
     expect(root.querySelector('.sh-sentence-set-heading')).not.toBeNull();
+    const setTitle = sentenceSet?.querySelector('.sh-sentence-set-heading h2');
+    const exerciseTitle = root.querySelector('.sh-exercise-heading h2');
+    const translationTitle = translation?.querySelector('.sh-translation-card-header h2');
+    expect(setTitle?.textContent).toBe('Sentence set');
+    expect(exerciseTitle?.textContent).toBe('Exercise');
+    expect(setTitle?.firstElementChild?.matches('.api-health-title-icon')).toBe(true);
+    expect(exerciseTitle?.firstElementChild?.matches('.api-health-title-icon')).toBe(true);
+    expect(translationTitle?.firstElementChild?.matches('.api-health-title-icon')).toBe(true);
+    expect(sentenceSet?.querySelector('.sh-sentence-set-heading > .api-health-lamp')).toBeNull();
+    expect(root.querySelector('.sh-exercise-heading > .api-health-lamp')).toBeNull();
     const guidance = root.querySelector<HTMLDetailsElement>('#sh-guidance-panel');
     expect(guidance).not.toBeNull();
     expect(guidance?.open).toBe(false);
@@ -47,11 +57,16 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     const languageField = language?.closest('.sh-language-picker-field');
     expect(languageField?.parentElement).toBe(setBody);
     expect(languageField?.nextElementSibling?.classList.contains('shadowing-difficulty-tabs')).toBe(true);
+    const practiceCombo = language?.closest('.sh-language-combo');
+    expect(practiceCombo?.querySelector('.sh-language-combo-title')?.nextElementSibling?.classList.contains('sh-language-combo-colon')).toBe(true);
+    expect(practiceCombo?.querySelector('.sh-language-combo-icon')?.getAttribute('fill')).toBe('none');
     // The translation-language picker sits below Translate and Explain Grammar.
     expect(translation?.contains(translationLanguage ?? null)).toBe(true);
     const translationControls = translation?.querySelector('.sh-translation-controls');
     expect(translationLanguage?.closest('.sh-language-picker-field')?.previousElementSibling).toBe(translationControls);
     expect(translationLanguage?.querySelector('option[value="en"]')).not.toBeNull();
+    const translationCombo = translationLanguage?.closest('.sh-language-combo');
+    expect(translationCombo?.querySelector('.sh-language-combo-title')?.nextElementSibling?.classList.contains('sh-language-combo-colon')).toBe(true);
     expect(guidance?.nextElementSibling).toBe(sentenceSet);
     expect(sentenceSet && target && sentenceSet.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(trainer?.contains(sentenceSet)).toBe(true);
