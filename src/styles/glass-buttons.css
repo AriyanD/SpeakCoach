@@ -102,7 +102,7 @@ html[data-theme="dark"] {
   :is(.btn-primary, .btn-danger, .btn-record, #sh-generate-ai-btn, #sh-play-normal-btn, #ielts-skip-question-btn,
       .sh-play-main-btn, #sh-record-btn, .sh-translate-btn, .sh-grammar-btn,
       .settings-save-button, .ielts-set-start, .ielts-refresh-btn,
-      .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle,
+      .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle, .api-health-lamp,
       [data-variant="primary"], [data-tone="danger"])
 ):is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"], [aria-expanded="true"], [aria-checked="true"], .is-on, .active, .is-playing) {
   background: linear-gradient(to bottom right,
