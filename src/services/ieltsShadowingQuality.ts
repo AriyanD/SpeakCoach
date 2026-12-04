@@ -100,7 +100,7 @@ function deriveIeltsShadowingChunk(text: string): string {
   ]);
   const fragments = text
     .split(/[,;:—–.!?]+/u)
-    .map(fragment => fragment.replace(/^\s*(?:(?:to be honest|honestly|frankly|well|actually|personally|I think|I believe)\s*/iu, '').trim())
+    .map(fragment => fragment.replace(/^\s*(?:to be honest|honestly|frankly|well|actually|personally|I think|I believe)\s*/iu, '').trim())
     .filter(Boolean);
   const candidates: string[] = [];
   for (const fragment of fragments) {
