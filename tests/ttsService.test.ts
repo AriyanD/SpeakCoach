@@ -497,6 +497,43 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
     }
   });
 
+  it('falls back to the configured API when offline sentence prefetch fails', async () => {
+    const statusSpy = vi.spyOn(offlineTtsService, 'getOfflineTtsStatus').mockResolvedValue({
+      supported: true, androidApi: 34, phononInstalled: true, kokoroInstalled: false,
+      pocketInstalled: false, phononBytes: 84 * 1024 * 1024, kokoroBytes: 0, pocketBytes: 0
+    });
+    const synthSpy = vi.spyOn(offlineTtsService, 'synthesizeOfflineNeuralTtsAudio').mockRejectedValue(new Error('PocketTTS inference failed'));
+    await saveSlotConfig({
+      slotId: 'voice_tts',
+      providerId: 'openai_tts',
+      baseUrl: 'https://api.openai.com/v1',
+      modelOrVoice: 'tts-1:alloy'
+    });
+    await saveApiKey('voice_tts', 'openai_tts', 'offline-prefetch-fallback-key');
+    await saveSlotConnectionTestResult('voice_tts', {
+      ok: true, slotId: 'voice_tts', providerId: 'openai_tts', tier: 1,
+      label: 'Online AI', latencyMs: 1, message: 'PASS — test fixture'
+    });
+    try {
+      const { saveAppSettings } = await import('../src/storage/appSettings');
+      await saveAppSettings({ ttsPriority: 'offline-first', offlineTtsModel: 'pocket', offlineTtsVoice: 'alba' });
+      let apiCalls = 0;
+      const ok = await preloadSentenceAudio('A sentence whose offline synthesis fails should use the configured API.', {
+        locale: 'en-US',
+        transport: async opts => {
+          apiCalls++;
+          return { url: opts.url, status: 200, headers: {}, data: 'SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA' };
+        }
+      });
+      expect(ok).toBe(true);
+      expect(synthSpy).toHaveBeenCalled();
+      expect(apiCalls).toBe(1);
+    } finally {
+      statusSpy.mockRestore();
+      synthSpy.mockRestore();
+    }
+  });
+
   it('makes no prefetch request when the TTS slot resolves to Tier 3', async () => {
     let calls = 0;
     const ok = await preloadSentenceAudio('No online provider is configured.', {
