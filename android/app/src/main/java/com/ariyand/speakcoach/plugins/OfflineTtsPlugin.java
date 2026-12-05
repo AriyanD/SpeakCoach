@@ -66,7 +66,6 @@ public class OfflineTtsPlugin extends Plugin {
     private volatile TextToSpeech engine;
     private volatile AudioTrack track;
     private volatile int playbackGeneration = 0;
-    private volatile float activePlaybackRate = 1.0f;
     private String engineKey = "";
     private volatile String pocketVerifiedFingerprint = "";
     private volatile boolean pocketVerifiedValid = false;
@@ -176,7 +175,6 @@ public class OfflineTtsPlugin extends Plugin {
         if (Build.VERSION.SDK_INT < 28 || !hasSupportedAbi()) { call.reject("Offline neural TTS requires Android 9.0+ (API 28) and a supported 64-bit Android processor."); return; }
         if (!isKnownModel(model)) { call.reject("Unknown offline TTS model."); return; }
         if ("pocket".equals(model) && !isPocketVoice(voice)) { call.reject("The selected voice is not included in PocketTTS English."); return; }
-        activePlaybackRate = rate;
         final int requestGeneration = ++playbackGeneration;
         TextToSpeech previousEngine = engine;
         // A queued set-audio synthesis shares this engine and must not be cancelled
@@ -199,7 +197,7 @@ public class OfflineTtsPlugin extends Plugin {
                 if (requestGeneration != playbackGeneration) { call.resolve(new JSObject().put("cancelled", true)); return; }
                 TtsStream stream = tts.openStream(text, null, true);
                 try {
-                    playStream(stream, requestGeneration);
+                    playStream(stream, requestGeneration, rate);
                 } finally {
                     stream.close();
                 }
@@ -470,7 +468,7 @@ public class OfflineTtsPlugin extends Plugin {
         return false;
     }
 
-    private void playStream(TtsStream stream, int requestGeneration) throws Exception {
+    private void playStream(TtsStream stream, int requestGeneration, float playbackRate) throws Exception {
         final BlockingQueue<StreamPacket> queue = new ArrayBlockingQueue<>(8);
         Thread producer = new Thread(() -> {
             try {
@@ -524,7 +522,7 @@ public class OfflineTtsPlugin extends Plugin {
                             .build();
                     if (output.getState() != AudioTrack.STATE_INITIALIZED) throw new IllegalStateException("Could not initialize Android audio playback.");
                     try {
-                        float speed = Math.max(0.65f, Math.min(1.5f, activePlaybackRate));
+                        float speed = Math.max(0.65f, Math.min(1.5f, playbackRate));
                         if (Math.abs(speed - 1.0f) > 0.01f) output.setPlaybackParams(new PlaybackParams().setSpeed(speed).setPitch(1.0f));
                     } catch (Exception ignored) { }
                     track = output;
@@ -558,7 +556,7 @@ public class OfflineTtsPlugin extends Plugin {
             // write() only queues samples. Wait until AudioTrack has played the tail
             // before resolving speak(), otherwise IELTS can start recording too early.
             if (output != null && requestGeneration == playbackGeneration) {
-                drainTrack(output, framesWritten, sampleRate, requestGeneration);
+                drainTrack(output, framesWritten, sampleRate, playbackRate, requestGeneration);
                 if (requestGeneration == playbackGeneration) output.stop();
             }
         } finally {
@@ -579,9 +577,9 @@ public class OfflineTtsPlugin extends Plugin {
         return offset;
     }
 
-    private void drainTrack(AudioTrack output, long totalFrames, int sampleRate, int requestGeneration) throws InterruptedException {
+    private void drainTrack(AudioTrack output, long totalFrames, int sampleRate, float playbackRate, int requestGeneration) throws InterruptedException {
         if (sampleRate <= 0 || totalFrames <= 0) return;
-        long deadline = SystemClock.elapsedRealtime() + (totalFrames * 1000L / sampleRate) + 5000L;
+        long deadline = SystemClock.elapsedRealtime() + (long)(totalFrames * 1000.0 / sampleRate / Math.max(0.5f, playbackRate)) + 5000L;
         while (requestGeneration == playbackGeneration && SystemClock.elapsedRealtime() < deadline) {
             if ((output.getPlaybackHeadPosition() & 0xffffffffL) >= totalFrames) return;
             Thread.sleep(20L);
