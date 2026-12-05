@@ -128,7 +128,8 @@ describe('Settings visual refresh (Stitch)', () => {
     expect(container.querySelector('#install-speakcoach-update')).not.toBeNull();
     expect(container.querySelector('#speakcoach-release-link')).not.toBeNull();
     expect(container.querySelector('#settings-open-diagnostics-btn')).not.toBeNull();
-    expect(container.querySelector('#settings-buy-me-coffee')?.textContent).toBe('Buy Me a Coffee');
+    expect(container.querySelector('#settings-buy-me-coffee')?.textContent).toBe('Buy Me a Coffe (for Iran)');
+    expect(container.querySelectorAll('[data-copy-address]')).toHaveLength(2);
     expect(container.textContent).toContain('not an official IELTS score');
   });
 });
