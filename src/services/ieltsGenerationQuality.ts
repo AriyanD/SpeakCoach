@@ -168,7 +168,14 @@ export function takeWeightedQuestionSeeds(part: 1 | 2 | 3, count: number, reques
   const candidates = requestedTopic.trim() && best > 0
     ? ranked.filter(entry => entry.score >= best * 0.75).map(entry => entry.item)
     : pool;
-  let deck = Array.isArray(state.deck) && state.deck.every(id => candidates.some(item => item.id === id)) ? state.deck : [];
+  const storedDeck = Array.isArray(state.deck) ? state.deck : [];
+  const storedDeckIds = new Set(storedDeck);
+  // Treat partial or duplicate persisted decks as stale. Older/corrupt local state
+  // must never reintroduce a question before the current cycle is exhausted.
+  const deckIsValid = storedDeck.length === candidates.length &&
+    storedDeckIds.size === storedDeck.length &&
+    storedDeck.every(id => candidates.some(item => item.id === id));
+  let deck = deckIsValid ? storedDeck : [];
   let cursor = Number.isInteger(state.cursor) && state.cursor >= 0 && state.cursor <= deck.length ? state.cursor : 0;
   let cycle = Number.isInteger(state.cycle) ? state.cycle : 0;
   let clock = Number.isInteger(state.clock) ? state.clock! : 0;
