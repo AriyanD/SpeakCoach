@@ -429,7 +429,7 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
 
 function renderGrammarExplanationHtml(text: string, languageCode: string): string {
   return parseGrammarExplanation(text, languageCode).map(section =>
-    '<section class="sh-grammar-section sh-grammar-section-' + section.id + '"><h3>' + escapeHtml(section.title) + '</h3><div class="sh-grammar-section-content" dir="auto">' + escapeHtml(section.content).replace(/\\n/g, '<br>') + '</div></section>'
+    '<section class="sh-grammar-section sh-grammar-section-' + section.id + '"><h3>' + escapeHtml(section.title) + '</h3><div class="sh-grammar-section-content" dir="auto">' + escapeHtml(section.content).replace(/\n/g, '<br>') + '</div></section>'
   ).join('');
 }
 
