@@ -73,6 +73,7 @@ describe('IELTS question generation quality', () => {
   });
 
   it('persists weighted question decks and avoids repeats before the cycle is exhausted', () => {
+    const key = 'speakcoach_ielts_quality_v1.questions-p2';
     const first = takeWeightedQuestionSeeds(2, 1);
     expect(JSON.parse(localStorage.getItem(key) ?? '{}').cursor).toBe(1);
     const second = takeWeightedQuestionSeeds(2, 1);
