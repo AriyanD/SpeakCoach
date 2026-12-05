@@ -21,6 +21,7 @@ import { generateIeltsSessionPlan } from './fixtures/legacyIeltsQuestionBank';
 import { audioRecorder } from '../src/services/audioRecorder';
 import { saveApiKey } from '../src/storage/keyStore';
 import { saveSlotConfig, saveSlotConnectionTestResult } from '../src/storage/localStore';
+import * as offlineTtsService from '../src/services/offlineTtsService';
 
 class ImmediateAudioMock {
   onended: ((event?: Event) => void) | null = null;
@@ -350,12 +351,16 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
     try {
       // 1. Direct playAudioDataUrl waits for onended, NOT play() resolution
       let resolved = false;
-      const playPromise = playAudioDataUrl('data:audio/mp3;base64,AAAA', 1.0).then(() => {
+      let playbackStarted = false;
+      const playPromise = playAudioDataUrl('data:audio/mp3;base64,AAAA', 1.0, 30000, () => {
+        playbackStarted = true;
+      }).then(() => {
         resolved = true;
       });
 
       await new Promise((r) => setTimeout(r, 20));
       expect(playCalled).toBe(true);
+      expect(playbackStarted).toBe(true);
       expect(resolved).toBe(false);
 
       triggerEnded!();
@@ -471,6 +476,27 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
       });
     }
   }, 15000);
+  it('pre-synthesizes upcoming Shadowing audio with the installed offline engine when offline-first is selected', async () => {
+    const statusSpy = vi.spyOn(offlineTtsService, 'getOfflineTtsStatus').mockResolvedValue({
+      supported: true, androidApi: 34, phononInstalled: true, kokoroInstalled: false,
+      pocketInstalled: false, phononBytes: 84 * 1024 * 1024, kokoroBytes: 0, pocketBytes: 0
+    });
+    const synthSpy = vi.spyOn(offlineTtsService, 'synthesizeOfflineNeuralTtsAudio').mockResolvedValue('data:audio/wav;base64,UklGRg==');
+    try {
+      const { saveAppSettings } = await import('../src/storage/appSettings');
+      await saveAppSettings({ ttsPriority: 'offline-first', offlineTtsModel: 'phonon', offlineTtsVoice: 'freya' });
+      const ok = await preloadSentenceAudio('A future Shadowing sentence is prepared before the learner reaches it.', { locale: 'en-US' });
+      expect(ok).toBe(true);
+      expect(statusSpy).toHaveBeenCalled();
+      expect(synthSpy).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({
+        modelId: 'phonon', voiceId: 'freya', locale: 'en-US'
+      }));
+    } finally {
+      statusSpy.mockRestore();
+      synthSpy.mockRestore();
+    }
+  });
+
   it('makes no prefetch request when the TTS slot resolves to Tier 3', async () => {
     let calls = 0;
     const ok = await preloadSentenceAudio('No online provider is configured.', {
