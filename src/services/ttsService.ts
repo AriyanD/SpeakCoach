@@ -831,8 +831,13 @@ export async function speakSentenceWithTierFallback(
 
   const usedOfflineTier: { current: ResolvedSlotTier | null } = { current: null };
   let offlinePlaybackCancelled = false;
+  let offlineFailureReason: string | undefined;
+  const offlineVoiceId = resolveOfflineVoice(ttsPreferences.offlineTtsModel, locale, ttsPreferences.offlineTtsVoice);
   const tryOfflineNeural = async (): Promise<ResolvedSlotTier | null> => {
-    if (!isOfflineTtsLocaleSupported(ttsPreferences.offlineTtsModel, locale, ttsPreferences.offlineTtsVoice)) return null;
+    if (!isOfflineTtsLocaleSupported(ttsPreferences.offlineTtsModel, locale, offlineVoiceId)) {
+      offlineFailureReason = `Offline model "${ttsPreferences.offlineTtsModel}" does not support ${locale}.`;
+      return null;
+    }
     try {
       // IELTS preloading writes offline neural audio into the shared cache. Reuse
       // it here so the examiner prompt does not synthesize the same text twice.
@@ -847,7 +852,7 @@ export async function speakSentenceWithTierFallback(
         if (offlineStatus.supported && offlineModelInstalled) {
         const offlineHash = computeAudioCacheHash({
           providerId: `offline_${ttsPreferences.offlineTtsModel}_tts`,
-          voiceOrModel: `${ttsPreferences.offlineTtsVoice}|${locale}`,
+          voiceOrModel: `${offlineVoiceId}|${locale}`,
           rate: synthesisRate,
           text
         });
@@ -872,13 +877,16 @@ export async function speakSentenceWithTierFallback(
       }
       const result = await speakOfflineNeuralTts(text, {
         modelId: ttsPreferences.offlineTtsModel,
-        voiceId: ttsPreferences.offlineTtsVoice,
+        voiceId: offlineVoiceId,
         rate: playbackRate,
         delegate: ttsPreferences.offlineTtsDelegate,
         locale,
         onPlaybackStart: options?.onPlaybackStart
       });
-      if (!result) return null;
+      if (!result) {
+        offlineFailureReason = 'The selected offline model is not installed or not supported on this device.';
+        return null;
+      }
       const modelName = result.modelId === 'kokoro' ? 'Kokoro 82M' : result.modelId === 'pocket' ? 'PocketTTS 100M' : 'Phonon 31M';
       const tier: ResolvedSlotTier = {
         slotId: 'voice_tts', providerId: `offline_${result.modelId}_tts`,
@@ -893,6 +901,7 @@ export async function speakSentenceWithTierFallback(
         offlinePlaybackCancelled = true;
         return null;
       }
+      offlineFailureReason = error instanceof Error ? error.message : String(error);
       console.warn('[ttsService] Offline neural TTS failed; trying the next configured source.', error);
       return null;
     }
@@ -906,7 +915,7 @@ export async function speakSentenceWithTierFallback(
     }
     if (ttsPreferences.ttsPriority === 'offline-only') {
       await speakOfflineNativeTts(text, locale, playbackRate, 30000, options?.onPlaybackStart, false);
-      return { activeTier: { ...androidTier, reason: 'No compatible installed neural model was available.' }, fromCache: false, durationEstimateMs };
+      return { activeTier: { ...androidTier, reason: offlineFailureReason ?? 'No compatible installed neural model was available.' }, fromCache: false, durationEstimateMs };
     }
   }
 
@@ -976,7 +985,7 @@ export async function speakSentenceWithTierFallback(
     return { activeTier: { ...androidTier, reason: 'Offline playback was cancelled.' }, fromCache: false, durationEstimateMs, cancelled: true };
   }
 
-  const activeTier = usedProviderConfig.current && outcome.activeTier.tier !== 3
+  const resolvedTier = usedProviderConfig.current && outcome.activeTier.tier !== 3
     ? {
         ...outcome.activeTier,
         providerId: usedProviderConfig.current.config.providerId,
@@ -985,6 +994,9 @@ export async function speakSentenceWithTierFallback(
         isFallback: usedProviderConfig.current.account === 'secondary'
       }
     : usedOfflineTier.current ?? outcome.activeTier;
+  const activeTier = !usedOfflineTier.current && offlineFailureReason && resolvedTier.tier >= 3
+    ? { ...resolvedTier, reason: [resolvedTier.reason, `Offline neural voice failed: ${offlineFailureReason}`].filter(Boolean).join(' ') }
+    : resolvedTier;
   return { activeTier, fromCache: usedCache, durationEstimateMs, storageWarning };
 }
     detailLabel: `Online AI (${usedProviderConfig.current.account === 'secondary' ? 'API 2 · ' : 'API 1 · '}Tier ${getPreset('voice_tts', usedProviderConfig.current.config.providerId).tier} · ${getPreset('voice_tts', usedProviderConfig.current.config.providerId).name})`,
