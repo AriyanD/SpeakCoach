@@ -1062,13 +1062,21 @@ export async function preloadSentenceAudio(text: string, options?: {
       // or on unsupported Android versions, retain the existing API prefetch behavior.
       if (appPreferences.ttsPriority === 'android-only') return false;
       if (appPreferences.ttsPriority === 'offline-first' || appPreferences.ttsPriority === 'offline-only' || options?.preferOfflineModel) {
-        const localStatus = await getOfflineTtsStatus();
-        const modelReady = appPreferences.offlineTtsModel === 'kokoro'
-          ? localStatus.kokoroInstalled
-          : appPreferences.offlineTtsModel === 'pocket' ? localStatus.pocketInstalled : localStatus.phononInstalled;
+        let localStatus: Awaited<ReturnType<typeof getOfflineTtsStatus>> | null = null;
+        try {
+          localStatus = await getOfflineTtsStatus();
+        } catch (error) {
+          console.warn('[ttsService] Offline model status is unavailable; checking the configured online fallback.', error);
+          if (appPreferences.ttsPriority === 'offline-only') throw error;
+        }
+        const modelReady = localStatus
+          ? appPreferences.offlineTtsModel === 'kokoro'
+            ? localStatus.kokoroInstalled
+            : appPreferences.offlineTtsModel === 'pocket' ? localStatus.pocketInstalled : localStatus.phononInstalled
+          : false;
         const offlineVoiceId = resolveOfflineVoice(appPreferences.offlineTtsModel, locale, appPreferences.offlineTtsVoice);
         const localeReady = isOfflineTtsLocaleSupported(appPreferences.offlineTtsModel, locale, offlineVoiceId);
-        if (localStatus.supported && modelReady && localeReady) {
+        if (localStatus?.supported && modelReady && localeReady) {
           const offlineHash = computeAudioCacheHash({
             providerId: `offline_${appPreferences.offlineTtsModel}_tts`,
             voiceOrModel: `${offlineVoiceId}|${locale}`,
