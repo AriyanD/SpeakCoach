@@ -1,4 +1,4 @@
-import { Capacitor, type HttpOptions, type HttpResponse } from '@capacitor/core';
+import type { HttpOptions, HttpResponse } from '@capacitor/core';
 import type {
   IeltsPart2CueCard,
   IeltsTestSessionPlan
