@@ -220,6 +220,7 @@ interface ShadowingAudioGenerationProgress {
 let shadowingAudioGenerationProgress: ShadowingAudioGenerationProgress | null = null;
 let shadowingAudioGenerationToken = 0;
 const shadowingAudioSetStatus = new Map<string, 'running' | 'done' | 'failed' | 'interrupted'>();
+const shadowingAudioSetRunToken = new Map<string, number>();
 
 function updateShadowingAudioGenerationProgress(container: HTMLElement, progress: ShadowingAudioGenerationProgress): void {
   if (!container.isConnected) return;
@@ -257,6 +258,7 @@ function startShadowingAudioSetGeneration(
     setId, completed: 0, total: set.sentences.length, failed: 0, errorMessage: '', active: true
   };
   shadowingAudioSetStatus.set(setId, 'running');
+  shadowingAudioSetRunToken.set(setId, token);
   let interrupted = false;
   shadowingAudioGenerationProgress = progress;
   updateShadowingAudioGenerationProgress(container, progress);
@@ -303,7 +305,9 @@ function startShadowingAudioSetGeneration(
       progress.errorMessage = error instanceof Error ? error.message : String(error);
       console.warn('[Shadowing] Automatic sentence-audio preparation failed.', error);
     } finally {
-      shadowingAudioSetStatus.set(setId, interrupted ? 'interrupted' : progress.failed > 0 ? 'failed' : 'done');
+      if (shadowingAudioSetRunToken.get(setId) === token) {
+        shadowingAudioSetStatus.set(setId, interrupted ? 'interrupted' : progress.failed > 0 ? 'failed' : 'done');
+      }
       if (token === shadowingAudioGenerationToken) {
         progress.active = false;
         updateShadowingAudioGenerationProgress(container, progress);
@@ -606,6 +610,9 @@ export function renderShadowingView(
   // Stable identity is the persisted sentence-set ID, not view lifecycle or the first sentence.
   const prefetchWindowKey = `${activeAudioSetId ?? 'none'}:${state.customDrillText ?? ''}`;
   if (activeAudioSetId !== shadowingActiveAudioSetId) {
+    if (shadowingActiveAudioSetId && shadowingAudioSetStatus.get(shadowingActiveAudioSetId) === 'running') {
+      shadowingAudioSetStatus.set(shadowingActiveAudioSetId, 'interrupted');
+    }
     shadowingAudioGenerationToken++;
     shadowingActiveAudioSetId = activeAudioSetId;
     clearPreloadedSentenceAudio(); // Clear RAM-only entries only on a real active-set change.
