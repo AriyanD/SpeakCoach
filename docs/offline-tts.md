@@ -24,9 +24,9 @@ The default is Offline neural first. If Kokoro is selected but not installed, th
 
 ## Android compatibility and performance
 
-MediaPipe neural TTS is enabled on Android API 26 and newer. SpeakCoach retains its existing minimum Android API level; older devices continue to use API TTS or Android system TTS. Phonon runs on CPU and has an approximately 120 MB peak runtime memory footprint in the upstream model card. Kokoro tries GPU when Auto is selected and falls back to CPU if GPU initialization fails. Current playback uses full-utterance synthesis; streaming playback can be added later to reduce first-audio latency for long passages. CPU performance and peak memory vary substantially by device; users can select CPU-only mode for Kokoro.
+MediaPipe neural TTS is enabled on Android API 28 and newer (Android 9.0) on supported 64-bit ABIs. SpeakCoach retains its existing minimum Android API level; older or unsupported devices continue to use API TTS or Android system TTS. Phonon runs on CPU and has an approximately 120 MB peak runtime memory footprint in the upstream model card. Kokoro tries GPU when Auto is selected and falls back to CPU if GPU initialization fails. Playback uses MediaPipe's pull-based streaming API: audio chunks are sent to Android AudioTrack as they are generated, rather than buffering the full utterance before playback. First-audio latency still depends on device speed and model warm-up. CPU performance and peak memory vary substantially by device; users can select CPU-only mode for Kokoro.
 
-The model is copied from APK assets into app-private storage on first use. Kokoro is stored in app-private storage and does not require shared-storage permissions.
+The bundled Phonon model is staged from APK assets into the app-private cache on first use; Android may clear this cache and SpeakCoach can recreate it from the APK without a network request. Kokoro is stored persistently in app-private files and does not require shared-storage permissions.
 
 ## Build and verification
 

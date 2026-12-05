@@ -10,7 +10,8 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import com.google.mediapipe.tasks.audio.texttospeech.AudioResult;
+import com.google.mediapipe.tasks.audio.texttospeech.AudioChunk;
+import com.google.mediapipe.tasks.audio.texttospeech.TtsStream;
 import com.google.mediapipe.tasks.audio.texttospeech.TextToSpeech;
 import com.google.mediapipe.tasks.audio.texttospeech.TextToSpeechOptions;
 import com.google.mediapipe.tasks.core.BaseOptions;
@@ -41,7 +42,7 @@ public class OfflineTtsPlugin extends Plugin {
 
     @PluginMethod public void getStatus(PluginCall call) {
         JSObject out = new JSObject();
-        boolean supported = Build.VERSION.SDK_INT >= 26 && hasSupportedAbi();
+        boolean supported = Build.VERSION.SDK_INT >= 28 && hasSupportedAbi();
         File kokoro = kokoroFile();
         out.put("supported", supported);
         out.put("androidApi", Build.VERSION.SDK_INT);
@@ -54,7 +55,7 @@ public class OfflineTtsPlugin extends Plugin {
 
     @PluginMethod public void downloadModel(PluginCall call) {
         if (!"kokoro".equals(call.getString("modelId", ""))) { call.reject("Only Kokoro is an optional download."); return; }
-        if (Build.VERSION.SDK_INT < 26 || !hasSupportedAbi()) { call.reject("Offline neural TTS requires Android 8.0+ and a supported 64-bit Android processor."); return; }
+        if (Build.VERSION.SDK_INT < 28 || !hasSupportedAbi()) { call.reject("Offline neural TTS requires Android 9.0+ (API 28) and a supported 64-bit Android processor."); return; }
         downloadWorker.execute(() -> {
             File dest = kokoroFile();
             File tmp = new File(dest.getParentFile(), dest.getName() + ".download");
@@ -135,12 +136,12 @@ public class OfflineTtsPlugin extends Plugin {
                 File modelFile = resolveModel(model);
                 if (modelFile == null || !modelFile.isFile() || modelFile.length() == 0) throw new IllegalStateException("Selected offline voice model is not installed.");
                 TextToSpeech tts = getEngine(model, modelFile, voice, rate, delegate);
-                AudioResult result = tts.synthesize(text, null);
-                if (requestGeneration != playbackGeneration) {
-                    call.resolve(new JSObject().put("cancelled", true));
-                    return;
+                TtsStream stream = tts.openStream(text, null, true);
+                try {
+                    playStream(stream, requestGeneration);
+                } finally {
+                    stream.close();
                 }
-                play(result.getSamples(), result.getSampleRateHz(), requestGeneration);
                 call.resolve(new JSObject().put("cancelled", requestGeneration != playbackGeneration)
                         .put("modelId", model).put("voiceId", voice));
             } catch (Exception e) {
@@ -176,7 +177,9 @@ public class OfflineTtsPlugin extends Plugin {
 
     private File resolveModel(String model) throws Exception {
         if ("kokoro".equals(model)) { File f = kokoroFile(); return f.isFile() && f.length() > 0 ? f : null; }
-        File dest = new File(modelDir(), PHONON);
+        File phononCache = new File(getContext().getCacheDir(), "tts_models");
+        phononCache.mkdirs();
+        File dest = new File(phononCache, PHONON);
         long expected = -1;
         try (android.content.res.AssetFileDescriptor fd = getContext().getAssets().openFd(PHONON)) { expected = fd.getLength(); }
         if (dest.isFile() && dest.length() > 0 && (expected <= 0 || dest.length() == expected)) return dest;
@@ -217,28 +220,48 @@ public class OfflineTtsPlugin extends Plugin {
         engine = null; engineKey = "";
     }
 
-    private void play(float[] samples, int sampleRate, int requestGeneration) throws Exception {
-        if (samples == null || samples.length == 0 || sampleRate <= 0) throw new IllegalStateException("Offline TTS returned empty audio.");
-        int min = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT);
-        if (min <= 0) throw new IllegalStateException("Android audio output is unavailable.");
-        AudioTrack output = new AudioTrack.Builder()
-                .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(sampleRate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-                .setBufferSizeInBytes(Math.max(min, sampleRate * 4)).setTransferMode(AudioTrack.MODE_STREAM).build();
-        if (output.getState() != AudioTrack.STATE_INITIALIZED) { output.release(); throw new IllegalStateException("Could not initialize Android audio playback."); }
-        track = output;
+    private void playStream(TtsStream stream, int requestGeneration) throws Exception {
+        AudioTrack output = null;
+        int sampleRate = 0;
+        boolean receivedAudio = false;
         try {
-            output.play(); notifyListeners("playbackStarted", new JSObject());
-            int offset = 0;
-            while (offset < samples.length && requestGeneration == playbackGeneration) {
-                int written = output.write(samples, offset, Math.min(4096, samples.length - offset), AudioTrack.WRITE_BLOCKING);
-                if (written < 0) throw new IllegalStateException("Android audio playback failed (" + written + ").");
-                if (written > 0) offset += written;
+            while (requestGeneration == playbackGeneration) {
+                AudioChunk chunk = stream.readNext();
+                if (chunk == null) break;
+                float[] samples = chunk.getSamples();
+                if (samples == null || samples.length == 0) continue;
+                if (output == null) {
+                    sampleRate = chunk.getSampleRateHz();
+                    int min = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT);
+                    if (min <= 0) throw new IllegalStateException("Android audio output is unavailable.");
+                    output = new AudioTrack.Builder()
+                            .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                            .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(sampleRate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                            .setBufferSizeInBytes(Math.max(min, sampleRate * 4))
+                            .setTransferMode(AudioTrack.MODE_STREAM)
+                            .build();
+                    if (output.getState() != AudioTrack.STATE_INITIALIZED) throw new IllegalStateException("Could not initialize Android audio playback.");
+                    track = output;
+                    output.play();
+                    notifyListeners("playbackStarted", new JSObject());
+                } else if (sampleRate != chunk.getSampleRateHz()) {
+                    throw new IllegalStateException("Offline TTS changed its sample rate during playback.");
+                }
+                receivedAudio = true;
+                int offset = 0;
+                while (offset < samples.length && requestGeneration == playbackGeneration) {
+                    int written = output.write(samples, offset, Math.min(4096, samples.length - offset), AudioTrack.WRITE_BLOCKING);
+                    if (written < 0) throw new IllegalStateException("Android audio playback failed (" + written + ").");
+                    if (written > 0) offset += written;
+                }
             }
-            if (requestGeneration == playbackGeneration) output.stop();
-        } finally { track = null; try { output.release(); } catch (Exception ignored) {} }
+            if (!receivedAudio && requestGeneration == playbackGeneration) throw new IllegalStateException("Offline TTS returned empty audio.");
+            if (output != null && requestGeneration == playbackGeneration) output.stop();
+        } finally {
+            track = null;
+            if (output != null) try { output.release(); } catch (Exception ignored) {}
+        }
     }
-
 
     private void replaceFile(File source, File destination) throws Exception {
         if (destination.exists() && !destination.delete()) throw new IllegalStateException("Could not replace the previous model file.");

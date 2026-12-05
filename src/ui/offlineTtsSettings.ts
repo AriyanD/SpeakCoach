@@ -47,7 +47,7 @@ export function renderOfflineTtsSettingsHtml(settings: AppSettings, status: Offl
   const model = settings.offlineTtsModel;
   const installed = status.supported && (model === 'phonon' ? status.phononInstalled : status.kokoroInstalled);
   const initialStatus = !status.supported
-    ? 'Offline neural TTS is available on supported Android devices. Existing API and Android system TTS paths remain available.'
+    ? 'Offline neural TTS requires Android 9+ (API 28) on a supported 64-bit device. Older devices keep the existing API and Android system TTS paths.'
     : status.phononInstalled
       ? `Phonon is included with the app (${formatBytes(status.phononBytes)}). ${status.kokoroInstalled ? 'Kokoro is also installed.' : 'Kokoro can be downloaded optionally (about 295 MB).'}`
       : 'The bundled Phonon model is not available in this build.';

@@ -26,7 +26,7 @@ describe('Offline neural TTS settings UI', () => {
       supported: false, androidApi: 0, phononInstalled: false,
       kokoroInstalled: false, phononBytes: 0, kokoroBytes: 0
     });
-    expect(html).toContain('Offline neural TTS is available on supported Android devices');
+    expect(html).toContain('Offline neural TTS requires Android 9+ (API 28)');
     expect(html).toContain('TTS source priority');
     expect(html).toContain('Android system TTS only');
   });
