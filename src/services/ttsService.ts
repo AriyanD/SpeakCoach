@@ -999,15 +999,6 @@ export async function speakSentenceWithTierFallback(
     : resolvedTier;
   return { activeTier, fromCache: usedCache, durationEstimateMs, storageWarning };
 }
-    detailLabel: `Online AI (${usedProviderConfig.current.account === 'secondary' ? 'API 2 · ' : 'API 1 · '}Tier ${getPreset('voice_tts', usedProviderConfig.current.config.providerId).tier} · ${getPreset('voice_tts', usedProviderConfig.current.config.providerId).name})`,
-        isFallback: usedProviderConfig.current.account === 'secondary'
-      }
-    : usedOfflineTier.current ?? outcome.activeTier;
-  const activeTier = !usedOfflineTier.current && offlineFailureReason && resolvedTier.tier >= 3
-    ? { ...resolvedTier, reason: [resolvedTier.reason, `Offline neural voice failed: ${offlineFailureReason}`].filter(Boolean).join(' ') }
-    : resolvedTier;
-  return { activeTier, fromCache: usedCache, durationEstimateMs, storageWarning };
-}
 
 
 /** Play a short voice sample using the unsaved TTS slot configuration currently shown in Settings. */
