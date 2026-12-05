@@ -83,6 +83,23 @@ describe('IELTS question generation quality', () => {
   });
 
 
+  it('rebuilds corrupted persisted question decks containing duplicate IDs', () => {
+    const key = 'speakcoach_ielts_quality_v1.questions-p2';
+    localStorage.setItem(key, JSON.stringify({
+      deck: Array(20).fill('p2-conversation'),
+      cursor: 0,
+      cycle: 1,
+      clock: 0,
+      lastUsed: {}
+    }));
+
+    const first = takeWeightedQuestionSeeds(2, 1);
+    const second = takeWeightedQuestionSeeds(2, 1);
+    expect(first[0].id).not.toBe(second[0].id);
+    expect(new Set(first.map(item => item.id)).size).toBe(1);
+    expect(new Set(second.map(item => item.id)).size).toBe(1);
+  });
+
   it('scores each weighted seed once and deterministically favours older or higher-frequency items', () => {
     const items = [
       { id: 'recent', freq: 1 },
