@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Preferences } from '@capacitor/preferences';
 import { bootstrapApp } from '../src/main';
 import { audioRecorder } from '../src/services/audioRecorder';
 import { networkMonitor } from '../src/services/networkMonitor';
@@ -11,6 +12,7 @@ import * as shadowingGenerator from '../src/services/shadowingAiGenerator';
 describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallback & Diagnostics)', () => {
   afterEach(() => vi.restoreAllMocks());
   beforeEach(async () => {
+    await Preferences.clear();
     localStorage.clear();
     await saveSelectedShadowingLanguage('en');
     clearAllRuntimeFailures();
