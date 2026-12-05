@@ -260,7 +260,8 @@ function startShadowingAudioSetGeneration(
   difficulty: ShadowingDifficulty
 ): void {
   const setId = `${languageCode}:${difficulty}:${set.id}`;
-  if (shadowingAudioSetStatus.get(setId) === 'running') return;
+  const status = shadowingAudioSetStatus.get(setId);
+  if (status === 'running' || status === 'done' || status === 'failed') return;
   const token = ++shadowingAudioGenerationToken;
   const locale = getShadowingLanguage(languageCode).locale;
   const progress: ShadowingAudioGenerationProgress = {
@@ -289,7 +290,7 @@ function startShadowingAudioSetGeneration(
             if (activeAudioSet.setId !== setId) { setChanged = true; break; }
             saved = await preloadSentenceAudio(sentence.text, {
               locale,
-              preferOfflineModel: true,
+              offlineOnly: true,
               onError: error => { progress.errorMessage = error instanceof Error ? error.message : String(error); },
               shadowingSetAudio: { setId, generation: activeAudioSet.generation, kind: 'sentence' }
             });
@@ -1114,10 +1115,7 @@ export function renderShadowingView(
   });
   container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.addEventListener('click', () => {
     state.autoDownloadShadowingAudio = !state.autoDownloadShadowingAudio;
-    if (activeAudioSetId) {
-      if (state.autoDownloadShadowingAudio) shadowingAudioSetStatus.delete(activeAudioSetId);
-      else shadowingAudioSetStatus.set(activeAudioSetId, 'interrupted');
-    }
+    if (activeAudioSetId && !state.autoDownloadShadowingAudio) shadowingAudioSetStatus.set(activeAudioSetId, 'interrupted');
     if (!state.autoDownloadShadowingAudio && shadowingAudioGenerationProgress?.active) {
       shadowingAudioGenerationToken++;
       shadowingAudioGenerationProgress.active = false;
@@ -1127,10 +1125,6 @@ export function renderShadowingView(
     if (!state.autoDownloadShadowingAudio && activeAudioSetId) shadowingAudioSetStatus.set(activeAudioSetId, 'interrupted');
     void persistShadowingSettings();
     renderShadowingView(container, summary);
-    if (state.autoDownloadShadowingAudio && activeSet && activeAudioSetId && !state.customDrillText) {
-      shadowingAudioSetStatus.delete(activeAudioSetId);
-      startShadowingAudioSetGeneration(container, activeSet, state.languageCode, state.difficulty);
-    }
   });
   container.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.addEventListener('click', () => {
     state.autoTranslateSentenceSets = !state.autoTranslateSentenceSets;
@@ -1525,7 +1519,7 @@ export function renderShadowingView(
       const res = await speakSentenceWithTierFallback(targetText, {
         rate,
         locale: selectedLanguage.locale,
-        shadowingSetAudio: audioContext ? { ...audioContext, kind: state.customDrillText || rate !== 1 ? 'extra' : 'sentence' } : undefined,
+        shadowingSetAudio: audioContext ? { ...audioContext, kind: state.customDrillText ? 'extra' : 'sentence' } : undefined,
         onPlaybackStart: () => {
           if (playbackToken !== shadowingModelPlaybackToken) return;
           state.statusMessage = mode === 'normal' ? 'Playing model audio at normal speed…' : 'Playing model audio slowly…';
