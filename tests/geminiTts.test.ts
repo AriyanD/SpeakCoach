@@ -3,6 +3,7 @@ import { clearAllProviderAccountHealth, createProviderVerificationFingerprint } 
 import { testSlotConnection } from '../src/services/connectionTester';
 import { base64ToUint8Array, convertPcmBase64ToWavDataUrl, wrapPcm16LeToWavBytes } from '../src/services/pcmWavHelper';
 import { saveApiKey } from '../src/storage/keyStore';
+import { saveAppSettings } from '../src/storage/appSettings';
 import { saveSlotConfig, saveSlotConnectionTestResult, saveSecondarySlotConfig } from '../src/storage/localStore';
 import { clearAllRuntimeFailures } from '../src/services/tierManager';
 import { networkMonitor } from '../src/services/networkMonitor';
@@ -56,6 +57,7 @@ describe('Gemini TTS Adapter & PCM-to-WAV Conversion (Task F6)', () => {
     clearAllRuntimeFailures();
     networkMonitor.setOnline(true);
     stopAllTts();
+    await saveAppSettings({ ttsPriority: 'api-first' });
   });
 
   it('converts raw 16-bit linear PCM bytes to a valid 24 kHz mono RIFF/WAV header', () => {
