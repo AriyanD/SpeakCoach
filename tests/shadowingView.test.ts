@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bootstrapApp } from '../src/main';
 import { audioRecorder } from '../src/services/audioRecorder';
 import { networkMonitor } from '../src/services/networkMonitor';
@@ -9,6 +9,7 @@ import * as ttsService from '../src/services/ttsService';
 import * as shadowingGenerator from '../src/services/shadowingAiGenerator';
 
 describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallback & Diagnostics)', () => {
+  afterEach(() => vi.restoreAllMocks());
   beforeEach(async () => {
     localStorage.clear();
     await saveSelectedShadowingLanguage('en');
@@ -86,7 +87,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(root.querySelector('#sh-auto-download-audio-toggle')?.classList.contains('is-off')).toBe(true);
     expect(root.querySelector('#sh-auto-download-audio-toggle')?.nextElementSibling?.id).toBe('sh-auto-translate-toggle');
     expect(root.querySelector<HTMLElement>('#sh-auto-download-audio-status')).toBeNull();
-    expect(root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.dataset.tooltip).toContain('all 20 sentences');
+    expect(root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.dataset.tooltip).toContain('every new set');
     expect(transcript).toBeNull();
     expect(root.querySelector('#sh-record-btn')?.classList.contains('btn-record')).toBe(true);
     expect(root.querySelector('#sh-translate-btn')?.classList.contains('btn-secondary')).toBe(true);
@@ -137,7 +138,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(updated?.getAttribute('aria-pressed')).toBe('true');
     expect(root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.getAttribute('aria-pressed')).toBe(initialAutoTranslation);
     await vi.waitFor(() => expect(prepareSpy).toHaveBeenCalled());
-    expect(prepareSpy.mock.calls[0][1]).toMatchObject({ preferOfflineModel: true });
+    expect(prepareSpy.mock.calls.some(([text, options]) => text === 'Could you please tell me where the nearest train station is?' && options?.preferOfflineModel === true)).toBe(true);
     const { loadAppSettings } = await import('../src/storage/appSettings');
     await expect(loadAppSettings()).resolves.toMatchObject({ autoDownloadShadowingAudio: true });
     root.remove();
@@ -164,7 +165,8 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     root.querySelector<HTMLButtonElement>('#sh-generate-ai-btn')?.click();
     await vi.waitFor(() => expect(generateSpy).toHaveBeenCalled());
     await vi.waitFor(() => expect(prepareSpy).toHaveBeenCalled());
-    expect(prepareSpy.mock.calls[0][1]).toMatchObject({ preferOfflineModel: true });
+    expect(prepareSpy.mock.calls.some(([text, options]) => text === generated[0].text && options?.preferOfflineModel === true)).toBe(true);
+    expect(root.querySelector('#sh-target-text')?.textContent).toBe(generated[0].text);
     root.remove();
     generateSpy.mockRestore();
     prepareSpy.mockRestore();
