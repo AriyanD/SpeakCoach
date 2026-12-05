@@ -476,7 +476,7 @@ export class IeltsSessionController {
       });
       if (voiceResult.cancelled) {
         if (this.isSessionActive && this.stepRunToken === token) {
-          this.setStatus('error', 'The examiner audio was interrupted. Tap Retry to hear the question again.', 'examiner audio cancelled');
+          this.setStatus('error', `The examiner audio was interrupted. Tap Retry to hear the question again.${voiceResult.activeTier.reason ? ' ' + sanitizeTtsDiagnostic(voiceResult.activeTier.reason) : ''}`, 'examiner audio cancelled');
         }
         return;
       }
