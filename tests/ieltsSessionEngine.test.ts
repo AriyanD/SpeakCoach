@@ -1,4 +1,3 @@
-import { Capacitor } from '@capacitor/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { audioRecorder } from '../src/services/audioRecorder';
 import { generateIeltsSessionPlan } from './fixtures/legacyIeltsQuestionBank';
@@ -25,7 +24,6 @@ describe('IELTS Test Session State Machine Engine (Stage 3.5 & Bugfix)', () => {
     clearIeltsSessionLogs();
     audioRecorder.setMockRecognizerOutputForTest(null);
     vi.restoreAllMocks();
-    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(false);
   });
 
   it('builds step sequence correctly for different modes', () => {
