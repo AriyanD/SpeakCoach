@@ -196,6 +196,7 @@ public class OfflineTtsPlugin extends Plugin {
                 return;
             }
             try {
+                synchronized (engineLock) {
                 File modelFile = resolveModel(model);
                 if (requestGeneration != playbackGeneration) { call.resolve(new JSObject().put("cancelled", true)); return; }
                 if (modelFile == null || !modelFile.isFile() || modelFile.length() == 0) throw new IllegalStateException("Selected offline voice model is not installed.");
@@ -209,6 +210,7 @@ public class OfflineTtsPlugin extends Plugin {
                 }
                 call.resolve(new JSObject().put("cancelled", requestGeneration != playbackGeneration)
                         .put("modelId", model).put("voiceId", voice));
+                }
             } catch (Exception e) {
                 if (requestGeneration != playbackGeneration) call.resolve(new JSObject().put("cancelled", true));
                 else call.reject(e.getMessage() == null ? "Offline TTS failed." : e.getMessage(), e);
@@ -229,6 +231,7 @@ public class OfflineTtsPlugin extends Plugin {
         pendingSynthesisRequests.incrementAndGet();
         worker.execute(() -> {
             try {
+                synchronized (engineLock) {
                 File modelFile = resolveModel(model);
                 if (modelFile == null || !modelFile.isFile() || modelFile.length() == 0) throw new IllegalStateException("Selected offline voice model is not installed.");
                 TextToSpeech tts = getEngine(model, modelFile, voice, locale, rate, delegate);
@@ -239,6 +242,7 @@ public class OfflineTtsPlugin extends Plugin {
                     String encoded = Base64.encodeToString(audio.bytes, Base64.NO_WRAP);
                     call.resolve(new JSObject().put("audioDataUrl", "data:audio/wav;base64," + encoded).put("sampleRateHz", audio.sampleRateHz));
                 } finally { stream.close(); }
+                }
             } catch (Exception e) {
                 call.reject(e.getMessage() == null ? "Offline audio synthesis failed." : e.getMessage(), e);
             } finally {
