@@ -53,7 +53,6 @@ class ImmediateAudioMock {
 
 describe('Gemini TTS Adapter & PCM-to-WAV Conversion (Task F6)', () => {
   beforeEach(async () => {
-    vi.restoreAllMocks();
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(false);
     localStorage.clear();
     await clearAllProviderAccountHealth();
