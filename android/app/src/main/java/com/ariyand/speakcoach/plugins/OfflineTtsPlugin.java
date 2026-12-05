@@ -115,13 +115,8 @@ public class OfflineTtsPlugin extends Plugin {
         float rate = (float)Math.max(0.65, Math.min(1.5, call.getDouble("rate", 1.0)));
         String delegate = call.getString("delegate", "auto");
         if (text.isEmpty()) { call.reject("Text is empty."); return; }
-        if (Build.VERSION.SDK_INT < 26 || !hasSupportedAbi()) { call.reject("Offline neural TTS requires Android 8.0+ and a supported 64-bit Android processor."); return; }
+        if (Build.VERSION.SDK_INT < 28 || !hasSupportedAbi()) { call.reject("Offline neural TTS requires Android 9.0+ (API 28) and a supported 64-bit Android processor."); return; }
         if (!"phonon".equals(model) && !"kokoro".equals(model)) { call.reject("Unknown offline TTS model."); return; }
-        stopped = true;
-        TextToSpeech previousEngine = engine;
-        if (previousEngine != null) try { previousEngine.cancel(); } catch (Exception ignored) {}
-        AudioTrack previousTrack = track;
-        if (previousTrack != null) try { previousTrack.pause(); previousTrack.flush(); } catch (Exception ignored) {}
         final int requestGeneration = ++playbackGeneration;
         TextToSpeech previousEngine = engine;
         if (previousEngine != null) try { previousEngine.cancel(); } catch (Exception ignored) {}
@@ -134,8 +129,10 @@ public class OfflineTtsPlugin extends Plugin {
             }
             try {
                 File modelFile = resolveModel(model);
+                if (requestGeneration != playbackGeneration) { call.resolve(new JSObject().put("cancelled", true)); return; }
                 if (modelFile == null || !modelFile.isFile() || modelFile.length() == 0) throw new IllegalStateException("Selected offline voice model is not installed.");
                 TextToSpeech tts = getEngine(model, modelFile, voice, rate, delegate);
+                if (requestGeneration != playbackGeneration) { call.resolve(new JSObject().put("cancelled", true)); return; }
                 TtsStream stream = tts.openStream(text, null, true);
                 try {
                     playStream(stream, requestGeneration);
@@ -211,8 +208,9 @@ public class OfflineTtsPlugin extends Plugin {
 
     private TextToSpeech createEngine(File file, String voice, float rate, Delegate delegate) {
         BaseOptions base = BaseOptions.builder().setModelAssetPath(file.getAbsolutePath()).setDelegate(delegate).build();
-        TextToSpeechOptions options = new TextToSpeechOptions(base, voice, null, rate, 64,
-                new File(getContext().getCacheDir(), "offline_tts").getAbsolutePath());
+        File cache = new File(getContext().getCacheDir(), "offline_tts");
+        cache.mkdirs();
+        TextToSpeechOptions options = new TextToSpeechOptions(base, voice, null, rate, 64, cache.getAbsolutePath());
         return TextToSpeech.create(options);
     }
     private void closeEngine() {
