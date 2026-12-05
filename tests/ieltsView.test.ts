@@ -60,7 +60,6 @@ describe('IeltsView UI Component (Question Set Library)', () => {
   });
 
   beforeEach(async () => {
-    vi.restoreAllMocks();
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(false);
     container = document.createElement('div');
     document.body.appendChild(container);
