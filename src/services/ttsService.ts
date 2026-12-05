@@ -14,7 +14,7 @@ import { convertPcmBase64ToWavDataUrl } from './pcmWavHelper';
 import { countShadowingLanguageUnits } from '../data/shadowingLanguages';
 import { getActiveShadowingAudioSet, readActiveShadowingAudio, persistActiveShadowingAudio, markActiveSetAudioPlaying, releaseActiveSetAudioPlaying } from './shadowingAudioStore';
 import { getElevenLabsLanguageCode, normalizeSpeechLocale } from './shadowingSpeechLanguage';
-import { getOfflineTtsStatus, speakOfflineNeuralTts, stopOfflineNeuralTts } from './offlineTtsService';
+import { getOfflineTtsStatus, OfflineTtsCancelledError, speakOfflineNeuralTts, stopOfflineNeuralTts } from './offlineTtsService';
 
 export interface SpeakResult {
   activeTier: ResolvedSlotTier;
@@ -811,6 +811,7 @@ export async function speakSentenceWithTierFallback(
   }
 
   const usedOfflineTier: { current: ResolvedSlotTier | null } = { current: null };
+  let offlinePlaybackCancelled = false;
   const tryOfflineNeural = async (): Promise<ResolvedSlotTier | null> => {
     if (!locale.toLowerCase().startsWith('en-')) return null;
     try {
@@ -832,6 +833,10 @@ export async function speakSentenceWithTierFallback(
       usedOfflineTier.current = tier;
       return tier;
     } catch (error) {
+      if (error instanceof OfflineTtsCancelledError) {
+        offlinePlaybackCancelled = true;
+        return null;
+      }
       console.warn('[ttsService] Offline neural TTS failed; trying the next configured source.', error);
       return null;
     }
@@ -840,6 +845,9 @@ export async function speakSentenceWithTierFallback(
   if (ttsPreferences.ttsPriority === 'offline-first' || ttsPreferences.ttsPriority === 'offline-only') {
     const offlineTier = await tryOfflineNeural();
     if (offlineTier) return { activeTier: offlineTier, fromCache: false, durationEstimateMs };
+    if (offlinePlaybackCancelled || playbackGeneration !== activePlaybackGeneration) {
+      return { activeTier: { ...androidTier, reason: 'Offline playback was cancelled.' }, fromCache: false, durationEstimateMs };
+    }
     if (ttsPreferences.ttsPriority === 'offline-only') {
       await speakOfflineNativeTts(text, locale, playbackRate, 30000, options?.onPlaybackStart);
       return { activeTier: { ...androidTier, reason: 'No compatible installed neural model was available.' }, fromCache: false, durationEstimateMs };
@@ -901,6 +909,7 @@ export async function speakSentenceWithTierFallback(
       if (ttsPreferences.ttsPriority !== 'android-only') {
         const offlineTier = await tryOfflineNeural();
         if (offlineTier) return true;
+        if (offlinePlaybackCancelled || playbackGeneration !== activePlaybackGeneration) return true;
       }
       await speakOfflineNativeTts(text, locale, playbackRate, 30000, options?.onPlaybackStart);
       return true;

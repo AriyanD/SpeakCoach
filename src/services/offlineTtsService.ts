@@ -11,6 +11,10 @@ interface NativePlugin {
   addListener(eventName: 'downloadProgress' | 'playbackStarted', listener: (event: any) => void): Promise<{ remove: () => Promise<void> }>;
 }
 const OfflineTts = registerPlugin<NativePlugin>('OfflineTts');
+
+export class OfflineTtsCancelledError extends Error {
+  constructor() { super('Offline TTS playback was cancelled.'); this.name = 'OfflineTtsCancelledError'; }
+}
 const UNAVAILABLE: OfflineTtsStatus = { supported: false, androidApi: 0, phononInstalled: false, kokoroInstalled: false, phononBytes: 0, kokoroBytes: 0 };
 export async function getOfflineTtsStatus(): Promise<OfflineTtsStatus> {
   if (!Capacitor.isNativePlatform()) return UNAVAILABLE;
@@ -45,7 +49,8 @@ export async function speakOfflineNeuralTts(text: string, options: {
   if (options.onPlaybackStart) listener = await OfflineTts.addListener('playbackStarted', () => options.onPlaybackStart?.());
   try {
     const result = await OfflineTts.speak({ text, modelId, voiceId, rate: options.rate ?? 1, delegate: options.delegate ?? 'auto' });
-    return result.cancelled ? null : { modelId, voiceId };
+    if (result.cancelled) throw new OfflineTtsCancelledError();
+    return { modelId, voiceId };
   } finally { if (listener) await listener.remove().catch(() => {}); }
 }
 export async function stopOfflineNeuralTts(): Promise<void> {
