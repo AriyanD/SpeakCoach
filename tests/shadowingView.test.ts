@@ -6,7 +6,6 @@ import { networkMonitor } from '../src/services/networkMonitor';
 import { clearLastShadowingAttempt } from '../src/services/shadowingTelemetry';
 import { clearAllRuntimeFailures } from '../src/services/tierManager';
 import { saveSelectedShadowingLanguage } from '../src/services/shadowingLanguageHistory';
-import * as ttsService from '../src/services/ttsService';
 
 describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallback & Diagnostics)', () => {
   afterEach(() => vi.restoreAllMocks());
