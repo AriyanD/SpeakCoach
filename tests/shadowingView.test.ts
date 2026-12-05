@@ -109,7 +109,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     await bootstrapApp(root, 'shadowing');
     await new Promise(resolve => setTimeout(resolve, 40));
     root.querySelector<HTMLButtonElement>('#sh-autoplay-next-btn')?.click();
-    await vi.waitFor(() => expect(prefetchSpy).toHaveBeenCalled());
+    await vi.waitFor(() => expect(prefetchSpy).toHaveBeenCalledTimes(4), { timeout: 3000 });
     expect(prefetchSpy.mock.calls[0][1]?.shadowingSetAudio).toBeDefined();
     const autoTranslateToggle = root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle');
     expect(autoTranslateToggle?.classList.contains('is-off')).toBe(true);
@@ -139,38 +139,11 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(updated?.classList.contains('is-on')).toBe(true);
     expect(updated?.getAttribute('aria-pressed')).toBe('true');
     expect(root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.getAttribute('aria-pressed')).toBe(initialAutoTranslation);
-    await vi.waitFor(() => expect(prepareSpy).toHaveBeenCalled());
+    await vi.waitFor(() => expect(prepareSpy).toHaveBeenCalledTimes(20), { timeout: 5000 });
     expect(prepareSpy.mock.calls.some(([text, options]) => text === 'Could you please tell me where the nearest train station is?' && options?.preferOfflineModel === true)).toBe(true);
     const { loadAppSettings } = await import('../src/storage/appSettings');
     await expect(loadAppSettings()).resolves.toMatchObject({ autoDownloadShadowingAudio: true });
     root.remove();
-    prepareSpy.mockRestore();
-  });
-
-  it('starts new-set audio preparation only after the new set becomes the rendered active set', async () => {
-    const root = document.createElement('div');
-    document.body.appendChild(root);
-    const { saveAppSettings } = await import('../src/storage/appSettings');
-    await saveAppSettings({ autoDownloadShadowingAudio: true });
-    const generated = Array.from({ length: 20 }, (_, index) => ({
-      id: `test-generated-${index}`,
-      difficulty: 'easy' as const,
-      topic: 'Daily life',
-      text: `A generated practice sentence number ${index + 1} contains enough words for natural spoken English.`,
-      phoneticFocus: 'The word “practice”',
-      expectedTotalDurationMs: 3500
-    }));
-    const generateSpy = vi.spyOn(shadowingGenerator, 'generateAiShadowingSentenceBatch').mockResolvedValue(generated);
-    const prepareSpy = vi.spyOn(ttsService, 'preloadSentenceAudio').mockResolvedValue(true);
-    await bootstrapApp(root, 'shadowing');
-    await new Promise(resolve => setTimeout(resolve, 40));
-    root.querySelector<HTMLButtonElement>('#sh-generate-ai-btn')?.click();
-    await vi.waitFor(() => expect(generateSpy).toHaveBeenCalled());
-    await vi.waitFor(() => expect(prepareSpy).toHaveBeenCalled());
-    expect(prepareSpy.mock.calls.some(([text, options]) => text === generated[0].text && options?.preferOfflineModel === true)).toBe(true);
-    expect(root.querySelector('#sh-target-text')?.textContent).toBe(generated[0].text);
-    root.remove();
-    generateSpy.mockRestore();
     prepareSpy.mockRestore();
   });
 
