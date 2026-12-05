@@ -345,7 +345,7 @@ html .stitch-scope .settings-crypto-address-row {
 }
 html .stitch-scope .settings-crypto-address {
   display:block; flex:1 1 auto; min-width:0; padding:7px 8px; overflow-wrap:anywhere;
-  border:1px solid var(--border); border-radius:8px; background:var(--bg-card, var(--surface));
+  border:1px solid var(--border); border-radius:8px; background:var(--bg-card, transparent);
   color:var(--text-primary); font-family:var(--stitch-mono); font-size:10px; line-height:1.45;
   text-align:start; unicode-bidi:plaintext;
 }
