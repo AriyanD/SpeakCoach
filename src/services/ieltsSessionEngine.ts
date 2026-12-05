@@ -1,4 +1,4 @@
-import { Capacitor, type HttpOptions, type HttpResponse } from '@capacitor/core';
+import type { HttpOptions, HttpResponse } from '@capacitor/core';
 import type {
   IeltsPart2CueCard,
   IeltsTestSessionPlan
@@ -11,7 +11,6 @@ import {
 import { getPreset } from '../config/providers';
 import {
   audioRecorder,
-  requestNativeMicPermission,
   type RecordedUtterance
 } from './audioRecorder';
 import {
@@ -468,13 +467,26 @@ export class IeltsSessionController {
     try {
       const voiceResult = await speakSentenceWithTierFallback(promptText, {
         rate: 1.0,
+        useOfflineCache: true,
         onPlaybackStart: () => {
           if (!this.isSessionActive || this.stepRunToken !== token || this.examinerAudioStarted) return;
           this.examinerAudioStarted = true;
           this.notify();
         }
       });
+      if (voiceResult.cancelled) {
+        if (this.isSessionActive && this.stepRunToken === token) {
+          this.setStatus('error', `The examiner audio was interrupted. Tap Retry to hear the question again.${voiceResult.activeTier.reason ? ' ' + sanitizeTtsDiagnostic(voiceResult.activeTier.reason) : ''}`, 'examiner audio cancelled');
+        }
+        return;
+      }
       if (this.isSessionActive && this.stepRunToken === token) {
+        // A successful TTS promise means playback completed, even when a native
+        // engine does not emit its optional playback-start event.
+        if (!this.examinerAudioStarted) {
+          this.examinerAudioStarted = true;
+          this.notify();
+        }
         const voiceTier = {
           ...voiceResult.activeTier,
           reason: voiceResult.activeTier.reason
@@ -496,14 +508,19 @@ export class IeltsSessionController {
         this.notify();
       }
     } catch (ttsErr: any) {
+      const safeError = sanitizeTtsDiagnostic(ttsErr?.message || String(ttsErr));
       logIeltsSessionEvent({
         event: 'examiner_tts_warning',
-        status: 'examiner_speaking',
+        status: 'error',
         stepIndex: this.currentStepIndex,
         questionId: step.questionId,
-        error: sanitizeTtsDiagnostic(ttsErr?.message || String(ttsErr)),
-        details: 'Native/Online TTS failed to synthesize, candidate visual prompt remains visible'
+        error: safeError,
+        details: 'Examiner audio did not complete; candidate recording was not started.'
       });
+      if (this.isSessionActive && this.stepRunToken === token) {
+        this.setStatus('error', 'The examiner audio could not be played. Tap Retry to hear the question again. Check the selected voice model or API connection.', safeError);
+      }
+      return;
     }
 
     if (!this.isSessionActive || this.stepRunToken !== token) return;
@@ -524,19 +541,9 @@ export class IeltsSessionController {
   public async startCandidateRecording(): Promise<void> {
     const token = this.stepRunToken;
     try {
-      if (Capacitor.isNativePlatform()) {
-        try {
-          const granted = await requestNativeMicPermission();
-          if (!granted) {
-            throw new Error(
-              'Microphone permission is required to record your speaking answers. Please grant microphone access in settings.'
-            );
-          }
-        } catch (permErr: any) {
-          throw new Error(permErr?.message || 'Could not verify microphone permission.');
-        }
-      }
-
+      // audioRecorder.start owns the Android microphone-permission flow. Asking
+      // for permission here as well caused a duplicate native request and could
+      // block or reject the recording transition before the recorder was started.
       if (!this.isSessionActive || this.stepRunToken !== token) return;
 
       const configs = await loadAllSlotsConfig();

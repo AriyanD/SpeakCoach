@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core';
+import { Preferences } from '@capacitor/preferences';
+import { saveAppSettings } from '../src/storage/appSettings';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAllProviderAccountHealth, markProviderAccountFailure } from '../src/services/providerHealth';
 import { clearMemoryAudioCache, computeAudioCacheHash, createAudioCacheAccountFingerprint } from '../src/services/audioCache';
@@ -19,8 +22,48 @@ import { audioRecorder } from '../src/services/audioRecorder';
 import { saveApiKey } from '../src/storage/keyStore';
 import { saveSlotConfig, saveSlotConnectionTestResult } from '../src/storage/localStore';
 
+class ImmediateAudioMock {
+  onended: ((event?: Event) => void) | null = null;
+  onerror: ((event?: Event) => void) | null = null;
+  playbackRate = 1;
+  currentTime = 0;
+  src: string;
+  private listeners = new Map<string, Set<(event: Event) => void>>();
+  constructor(src = '') { this.src = src; }
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject): void {
+    const callback = typeof listener === 'function'
+      ? listener as (event: Event) => void
+      : (event: Event) => listener.handleEvent(event);
+    const set = this.listeners.get(type) ?? new Set<(event: Event) => void>();
+    set.add(callback);
+    this.listeners.set(type, set);
+  }
+  removeEventListener(type: string, listener: EventListenerOrEventListenerObject): void {
+    const set = this.listeners.get(type);
+    if (!set) return;
+    for (const callback of set) {
+      if (callback === listener || (typeof listener !== 'function' && callback.toString() === listener.handleEvent.toString())) set.delete(callback);
+    }
+  }
+  play(): Promise<void> {
+    queueMicrotask(() => { this.dispatch('playing'); this.dispatch('ended'); });
+    return Promise.resolve();
+  }
+  pause(): void {}
+  private dispatch(type: string): void {
+    const event = new Event(type);
+    if (type === 'ended') this.onended?.(event);
+    if (type === 'error') this.onerror?.(event);
+    for (const listener of this.listeners.get(type) ?? []) listener(event);
+  }
+}
+
 describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', () => {
   beforeEach(async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(false);
+    // Capacitor Preferences has its own persistent store in jsdom; clearing only
+    // localStorage leaves stale provider configs, API keys and verification data.
+    await Preferences.clear();
     localStorage.clear();
     await clearAllProviderAccountHealth();
     clearMemoryAudioCache();
@@ -28,6 +71,7 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
     clearGeminiLanguageFailures();
     clearAllRuntimeFailures();
     networkMonitor.setOnline(true);
+    await saveAppSettings({ ttsPriority: 'api-first' });
   });
 
   it('uses Tier 3 Android Native TTS when no API key is configured', async () => {
@@ -306,28 +350,36 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
     try {
       // 1. Direct playAudioDataUrl waits for onended, NOT play() resolution
       let resolved = false;
-      const playPromise = playAudioDataUrl('data:audio/mp3;base64,AAAA', 1.0).then(() => {
+      let playbackStarted = false;
+      const playPromise = playAudioDataUrl('data:audio/mp3;base64,AAAA', 1.0, 30000, () => {
+        playbackStarted = true;
+      }).then(() => {
         resolved = true;
       });
 
       await new Promise((r) => setTimeout(r, 20));
       expect(playCalled).toBe(true);
+      expect(playbackStarted).toBe(true);
       expect(resolved).toBe(false);
 
       triggerEnded!();
       await playPromise;
       expect(resolved).toBe(true);
 
-      // 2. Also resolves cleanly on onerror
+      // 2. Playback errors reject instead of being mistaken for a completed question.
       let errorResolved = false;
-      const errPromise = playAudioDataUrl('data:audio/mp3;base64,BBBB', 1.0).then(() => {
-        errorResolved = true;
-      });
+      let errorRejected = false;
+      const errPromise = playAudioDataUrl('data:audio/mp3;base64,BBBB', 1.0).then(
+        () => { errorResolved = true; },
+        () => { errorRejected = true; }
+      );
       await new Promise((r) => setTimeout(r, 10));
       expect(errorResolved).toBe(false);
+      expect(errorRejected).toBe(false);
       triggerError!();
       await errPromise;
-      expect(errorResolved).toBe(true);
+      expect(errorResolved).toBe(false);
+      expect(errorRejected).toBe(true);
 
       // 3. IELTS examiner prompt: cue_tone and recording do NOT start until TTS audio finishes
       await saveSlotConfig({
@@ -456,7 +508,7 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
         release = resolve;
       });
     };
-    vi.stubGlobal('Audio', undefined);
+    vi.stubGlobal('Audio', ImmediateAudioMock);
     try {
       const prefetch = preloadSentenceAudio('One shared in-flight sentence.', { transport });
       while (calls === 0) await new Promise(resolve => setTimeout(resolve, 0));
@@ -527,7 +579,7 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
         release = resolve;
       });
     };
-    vi.stubGlobal('Audio', undefined);
+    vi.stubGlobal('Audio', ImmediateAudioMock);
     try {
       const playback = speakSentenceWithTierFallback('User requested this sentence now.', { transport });
       while (calls === 0) await new Promise(resolve => setTimeout(resolve, 0));
@@ -604,7 +656,7 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
     resetShadowingAudioStoreForTests();
     const restoredGeneration = await activateShadowingAudioSet(setId);
     networkMonitor.setOnline(false);
-    vi.stubGlobal('Audio', undefined);
+    vi.stubGlobal('Audio', ImmediateAudioMock);
     try {
       await expect(preloadSentenceAudio(sentence, {
         transport,
@@ -646,7 +698,7 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
       providerId: 'openai_tts', endpoint: config.baseUrl, accountFingerprintHash: key,
       voiceOrModel: 'tts-1:alloy||en-US', rate: 1, text: sentence
     });
-    vi.stubGlobal('Audio', undefined);
+    vi.stubGlobal('Audio', ImmediateAudioMock);
     try {
       await speakSentenceWithTierFallback(sentence, {
         shadowingSetAudio: { setId, generation, kind: 'sentence' },
@@ -729,7 +781,7 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
       calls++;
       return new Promise<{ url: string; status: number; headers: Record<string, string>; data: string }>(resolve => { release = resolve; });
     };
-    vi.stubGlobal('Audio', undefined);
+    vi.stubGlobal('Audio', ImmediateAudioMock);
     try {
       const playback = speakSentenceWithTierFallback(sentence, {
         transport,

@@ -81,7 +81,7 @@ Rows:
 ${rows}${spare}
 For every sentence, set chunk to a non-empty, natural, reusable phrase copied verbatim from that sentence, 2–8 words only (prefer 3–6); never put the whole sentence in chunk. Example: text "I joined a neighbourhood repair session where volunteers showed me how to mend a bicycle chain." → chunk "neighbourhood repair session". JSON only: {"sentences":[{"q":0,"fn":"A","text":"18-30 words","chunk":"neighbourhood repair session"}]}. One item per row; no extra keys.`;
   }
-  return `Write ${repair ? 'only the missing' : '20 assigned plus two spare'} English IELTS Speaking practice sentences, natural Band 7-8 style, for commonly recurring themes (not official questions or answers). One consistent fictional first-person speaker per q group; coherent facts within that answer. Each sentence stands alone, 18-30 words, spoken not essay-like. Apply each row's grammar, function, Band feature and pronunciation focus; vary openings; avoid clichés.
+  return `Write ${repair ? 'only the missing' : '20 assigned plus two spare'} English IELTS Speaking practice sentences, natural Band 7-8 style, for recurring themes (not official questions or answers). One consistent fictional first-person speaker per q group; coherent facts within that answer. Each sentence stands alone, 18-30 words, spoken not essay-like. Apply each row's grammar, function, Band feature and pronunciation focus; vary openings; avoid clichés.
 Questions:
 ${questions}
 Rows:

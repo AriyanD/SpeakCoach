@@ -19,7 +19,13 @@ describe('App settings persistence', () => {
       translationTargetLanguage: 'fa',
       autoPlayNextShadowing: false,
       autoTranslateSentenceSets: false,
-      explainGrammarInTranslationLanguage: false
+      autoDownloadShadowingAudio: false,
+      explainGrammarInTranslationLanguage: false,
+      ttsPriority: 'offline-first',
+      offlineTtsModel: 'phonon',
+      offlineTtsLanguage: 'en-US',
+      offlineTtsVoice: 'freya',
+      offlineTtsDelegate: 'auto'
     });
   });
 
@@ -41,7 +47,13 @@ describe('App settings persistence', () => {
       translationTargetLanguage: 'fa',
       autoPlayNextShadowing: false,
       autoTranslateSentenceSets: false,
-      explainGrammarInTranslationLanguage: false
+      autoDownloadShadowingAudio: false,
+      explainGrammarInTranslationLanguage: false,
+      ttsPriority: 'offline-first',
+      offlineTtsModel: 'phonon',
+      offlineTtsLanguage: 'en-US',
+      offlineTtsVoice: 'freya',
+      offlineTtsDelegate: 'auto'
     });
   });
 
@@ -95,7 +107,13 @@ describe('App settings persistence', () => {
       translationTargetLanguage: 'fa',
       autoPlayNextShadowing: false,
       autoTranslateSentenceSets: false,
-      explainGrammarInTranslationLanguage: false
+      autoDownloadShadowingAudio: false,
+      explainGrammarInTranslationLanguage: false,
+      ttsPriority: 'offline-first',
+      offlineTtsModel: 'phonon',
+      offlineTtsLanguage: 'en-US',
+      offlineTtsVoice: 'freya',
+      offlineTtsDelegate: 'auto'
     });
   });
 
@@ -115,7 +133,13 @@ describe('App settings persistence', () => {
       translationTargetLanguage: 'fa',
       autoPlayNextShadowing: false,
       autoTranslateSentenceSets: false,
-      explainGrammarInTranslationLanguage: false
+      autoDownloadShadowingAudio: false,
+      explainGrammarInTranslationLanguage: false,
+      ttsPriority: 'offline-first',
+      offlineTtsModel: 'phonon',
+      offlineTtsLanguage: 'en-US',
+      offlineTtsVoice: 'freya',
+      offlineTtsDelegate: 'auto'
     });
   });
 
@@ -137,7 +161,13 @@ describe('App settings persistence', () => {
       translationTargetLanguage: 'fa',
       autoPlayNextShadowing: false,
       autoTranslateSentenceSets: false,
-      explainGrammarInTranslationLanguage: false
+      autoDownloadShadowingAudio: false,
+      explainGrammarInTranslationLanguage: false,
+      ttsPriority: 'offline-first',
+      offlineTtsModel: 'phonon',
+      offlineTtsLanguage: 'en-US',
+      offlineTtsVoice: 'freya',
+      offlineTtsDelegate: 'auto'
     });
   });
 });
@@ -175,6 +205,61 @@ describe('Lightweight generation preference', () => {
     await expect(loadAppSettings()).resolves.toMatchObject({
       prefetchShadowingAudio: false,
       lightweightGeneration: false
+    });
+  });
+});
+
+
+describe('Offline TTS preferences', () => {
+  beforeEach(() => { localStorage.clear(); });
+
+  it('defaults to the bundled Phonon voice and prefers offline playback', async () => {
+    await expect(loadAppSettings()).resolves.toMatchObject({
+      ttsPriority: 'offline-first',
+      offlineTtsModel: 'phonon',
+      offlineTtsLanguage: 'en-US',
+      offlineTtsVoice: 'freya',
+      offlineTtsDelegate: 'auto'
+    });
+  });
+
+  it('persists offline model, voice, delegate and source priority independently', async () => {
+    await saveAppSettings({
+      ttsPriority: 'api-first',
+      offlineTtsModel: 'kokoro',
+      offlineTtsVoice: 'af_heart',
+      offlineTtsDelegate: 'cpu'
+    });
+    await saveAppSettings({ ttsPriority: 'offline-only' });
+    await expect(loadAppSettings()).resolves.toMatchObject({
+      ttsPriority: 'offline-only',
+      offlineTtsModel: 'kokoro',
+      offlineTtsVoice: 'af_heart',
+      offlineTtsDelegate: 'cpu'
+    });
+  });
+
+  it('persists explicit Kokoro GPU acceleration while keeping CPU as the default', async () => {
+    await saveAppSettings({ offlineTtsModel: 'kokoro', offlineTtsDelegate: 'gpu' });
+    await expect(loadAppSettings()).resolves.toMatchObject({
+      offlineTtsModel: 'kokoro',
+      offlineTtsDelegate: 'gpu'
+    });
+  });
+
+  it('sanitizes invalid offline TTS preferences', async () => {
+    localStorage.setItem('speakcoach.app_settings.v1', JSON.stringify({
+      ttsPriority: 'send-everything-online',
+      offlineTtsModel: 'unknown',
+      offlineTtsVoice: '<script>',
+      offlineTtsDelegate: 'hardware'
+    }));
+    await expect(loadAppSettings()).resolves.toMatchObject({
+      ttsPriority: 'offline-first',
+      offlineTtsModel: 'phonon',
+      offlineTtsLanguage: 'en-US',
+      offlineTtsVoice: 'freya',
+      offlineTtsDelegate: 'auto'
     });
   });
 });

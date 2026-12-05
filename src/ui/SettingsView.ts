@@ -15,6 +15,8 @@ import {
 } from '../services/customEndpointHelper';
 import { fetchAvailableModels } from '../services/modelFetchService';
 import { fetchAvailableTtsVoices } from '../services/ttsVoiceService';
+import { getOfflineTtsStatus } from '../services/offlineTtsService';
+import { bindOfflineTtsSettings, renderOfflineTtsSettingsHtml } from './offlineTtsSettings';
 import { clearGeminiLanguageFailures, clearPreloadedSentenceAudio, previewTtsVoice } from '../services/ttsService';
 import { clearActiveShadowingAudioStore } from '../services/shadowingAudioStore';
 import type { GlobalTierSummary } from '../services/tierManager';
@@ -151,10 +153,66 @@ export async function renderSettingsView(
   };
 
   const appSettings = await loadAppSettings();
+  const offlineTtsStatus = await getOfflineTtsStatus();
+  const offlineTtsSettingsHtml = renderOfflineTtsSettingsHtml(appSettings, offlineTtsStatus);
   const keyStorageLabel = Capacitor.isNativePlatform() ? 'Securely stored on this device' : 'Browser storage (not encrypted)';
   const browserKeyStorageNoticeHtml = Capacitor.isNativePlatform()
     ? ''
     : '<aside class="offline-quality-notice" role="note"><strong>Browser API-key storage</strong><p>In a desktop browser, API keys are stored in browser app storage and are not encrypted by Android Keystore. Use a trusted personal device and avoid shared browsers. Android installs use Android Keystore.</p></aside>';
+  const quickSetup = `      <div class="quick-setup-disclosure">
+        <button type="button" class="btn btn-secondary quick-setup-toggle" id="quick-setup-toggle" aria-expanded="false" aria-controls="quick-setup-panel">
+          <span class="quick-setup-toggle-title">${STITCH_ICON.bolt}<span>Quick Setup</span></span><span class="quick-setup-toggle-icon" aria-hidden="true">＋</span>
+        </button>
+        <div class="quick-setup-panel" id="quick-setup-panel" hidden>
+          <p class="card-subtitle">For the best experience, we recommend configuring the providers manually in API Settings below. If you use free API plans, separate accounts may help distribute legitimate usage where the provider's terms allow it.</p>
+          <p class="card-subtitle">Quick Setup assigns Google Gemini as the default provider for most features and Groq as the backup. IELTS Evaluator uses Groq first with Gemini as backup. Voice/TTS can also use Groq Orpheus (WAV) when selected manually; Quick Setup keeps Gemini as the default. Both keys are optional if already stored; missing keys leave that provider unverified.</p>
+          <div class="quick-setup-provider-cards">
+            <div class="quick-setup-provider-card">
+              <div class="quick-setup-provider-head">
+                <span class="quick-setup-provider-name">Google Gemini</span>
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer"><span>Get a Google Gemini API key</span>${STITCH_ICON.external}</a>
+              </div>
+              <label class="form-label" for="quick-setup-gemini-key">Gemini API key</label>
+              <input type="password" class="form-input" id="quick-setup-gemini-key" autocomplete="off" placeholder="Paste Gemini key (optional if already saved)" />
+            </div>
+            <div class="quick-setup-provider-card">
+              <div class="quick-setup-provider-head">
+                <span class="quick-setup-provider-name">Groq</span>
+                <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer"><span>Get a Groq API key</span>${STITCH_ICON.external}</a>
+              </div>
+              <label class="form-label" for="quick-setup-groq-key">Groq API key (optional)</label>
+              <input type="password" class="form-input" id="quick-setup-groq-key" autocomplete="off" placeholder="Paste Groq key (optional)" />
+            </div>
+          </div>
+          <p class="card-subtitle">Quick Setup fills API 1 and API 2 for all compatible features. API 2 is the fallback. Groq Orpheus is available as an optional Voice/TTS provider, but is not selected automatically. Connection checks run sequentially.</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="quick-setup-run-btn">Set up recommended providers</button>
+          </div>
+          <ul class="quick-setup-checklist" id="quick-setup-checklist">
+            ${SLOT_ORDER.map((slotId) => `<li data-quick-setup-slot="${slotId}"><span>${escapeHtml(SLOT_DEFINITIONS[slotId].title.replace(/^\d+\.\s*/, ''))}</span><span class="card-subtitle">Not checked</span></li>`).join('')}
+          </ul>
+          <div id="quick-setup-status" class="status-box info" role="status" aria-live="polite">Quick Setup fills both API slots automatically. It keeps API 2 as a fallback; Voice/TTS has no Groq-compatible backup. Connections are checked sequentially. Missing API keys leave those providers unverified.</div>
+          <div class="quick-custom-provider">
+            <label class="form-label"><input type="checkbox" id="quick-custom-enabled" /> Use custom URL and model</label>
+            <div id="quick-custom-panel" hidden>
+              <p class="card-subtitle">Enter a provider's base URL and API key, then fetch its model list or type a model ID manually. SpeakCoach will test each feature with its actual request format (TTS, STT, generation, evaluation and translation) before offering to apply the configuration. Tests may consume API quota.</p>
+              <div class="form-grid">
+                <div class="form-field"><label class="form-label" for="quick-custom-url">Provider base URL</label><input type="url" class="form-input" id="quick-custom-url" placeholder="https://api.example.com/v1" autocomplete="url" /></div>
+                <div class="form-field"><label class="form-label" for="quick-custom-key">API key</label><input type="password" class="form-input" id="quick-custom-key" placeholder="Paste API key" autocomplete="off" /></div>
+                <div class="form-field"><label class="form-label" for="quick-custom-model">Model ID</label><input type="text" class="form-input" id="quick-custom-model" placeholder="Enter or fetch a model ID" autocomplete="off" /></div>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-secondary" id="quick-custom-fetch-models">Fetch models</button>
+                <button type="button" class="btn btn-primary" id="quick-custom-test">Test capabilities</button>
+                <button type="button" class="btn btn-secondary" id="quick-custom-apply" disabled>Apply to compatible slots</button>
+              </div>
+              <div id="quick-custom-models" class="model-picker-options" hidden></div>
+              <div id="quick-custom-status" class="status-box info" role="status" aria-live="polite">No custom provider tested yet.</div>
+              <ul id="quick-custom-results" class="quick-setup-checklist"></ul>
+            </div>
+          </div>
+        </div>
+      </div>`;
   const persistedResults = await loadAllConnectionTestResults();
   const storageRecoveryNotices = [
     ...getStorageRecoveryNotices(),
@@ -715,10 +773,12 @@ export async function renderSettingsView(
     requiredCoreSlots.some((slotId) => !isRequiredCoreSlotReady(slotId));
 
   container.innerHTML = `<div class="stitch-scope settings-stitch" id="settings-screen">
-    <section class="card settings-intro-card" aria-labelledby="ai-provider-settings-title">
+    ${offlineTtsSettingsHtml}
+    <section class="card settings-api-card settings-intro-card" aria-labelledby="ai-provider-settings-title">
       <div class="card-header stitch-card-header">
         <span class="stitch-head-icon">${STITCH_ICON.tune}</span>
-        <h1 class="card-title" id="ai-provider-settings-title">AI provider settings</h1>
+        <h2 class="card-title" id="ai-provider-settings-title">AI provider settings</h2>
+        <span class="settings-api-required-label">Required</span>
       </div>
       <p class="card-subtitle settings-provider-intro">
         An API connection is required for core AI features, including generating IELTS questions, evaluating answers, and creating new Shadowing sentences. Basic device-based speech tools may still work without an API, but connecting providers improves voice generation and speech-to-text quality and reliability. Requests are sent directly from your device.
@@ -726,102 +786,44 @@ export async function renderSettingsView(
       ${recoveryNoticeHtml}
       ${apiKeyRecoveryNoticeHtml}
       ${browserKeyStorageNoticeHtml}
-      <div class="quick-setup-disclosure">
-        <button type="button" class="btn btn-secondary quick-setup-toggle" id="quick-setup-toggle" aria-expanded="false" aria-controls="quick-setup-panel">
-          <span class="quick-setup-toggle-title">${STITCH_ICON.bolt}<span>Quick Setup</span></span><span class="quick-setup-toggle-icon" aria-hidden="true">＋</span>
-        </button>
-        <div class="quick-setup-panel" id="quick-setup-panel" hidden>
-          <p class="card-subtitle">For the best experience, we recommend configuring the providers manually in API Settings below. If you use free API plans, separate accounts may help distribute legitimate usage where the provider's terms allow it.</p>
-          <p class="card-subtitle">Quick Setup assigns Google Gemini as the default provider for most features and Groq as the backup. IELTS Evaluator uses Groq first with Gemini as backup. Voice/TTS can also use Groq Orpheus (WAV) when selected manually; Quick Setup keeps Gemini as the default. Both keys are optional if already stored; missing keys leave that provider unverified.</p>
-          <div class="quick-setup-provider-cards">
-            <div class="quick-setup-provider-card">
-              <div class="quick-setup-provider-head">
-                <span class="quick-setup-provider-name">Google Gemini</span>
-                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer"><span>Get a Google Gemini API key</span>${STITCH_ICON.external}</a>
-              </div>
-              <label class="form-label" for="quick-setup-gemini-key">Gemini API key</label>
-              <input type="password" class="form-input" id="quick-setup-gemini-key" autocomplete="off" placeholder="Paste Gemini key (optional if already saved)" />
-            </div>
-            <div class="quick-setup-provider-card">
-              <div class="quick-setup-provider-head">
-                <span class="quick-setup-provider-name">Groq</span>
-                <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer"><span>Get a Groq API key</span>${STITCH_ICON.external}</a>
-              </div>
-              <label class="form-label" for="quick-setup-groq-key">Groq API key (optional)</label>
-              <input type="password" class="form-input" id="quick-setup-groq-key" autocomplete="off" placeholder="Paste Groq key (optional)" />
-            </div>
-          </div>
-          <p class="card-subtitle">Quick Setup fills API 1 and API 2 for all compatible features. API 2 is the fallback. Groq Orpheus is available as an optional Voice/TTS provider, but is not selected automatically. Connection checks run sequentially.</p>
-          <div class="btn-row">
-            <button type="button" class="btn btn-primary" id="quick-setup-run-btn">Set up recommended providers</button>
-          </div>
-          <ul class="quick-setup-checklist" id="quick-setup-checklist">
-            ${SLOT_ORDER.map((slotId) => `<li data-quick-setup-slot="${slotId}"><span>${escapeHtml(SLOT_DEFINITIONS[slotId].title.replace(/^\d+\.\s*/, ''))}</span><span class="card-subtitle">Not checked</span></li>`).join('')}
-          </ul>
-          <div id="quick-setup-status" class="status-box info" role="status" aria-live="polite">Quick Setup fills both API slots automatically. It keeps API 2 as a fallback; Voice/TTS has no Groq-compatible backup. Connections are checked sequentially. Missing API keys leave those providers unverified.</div>
-          <div class="quick-custom-provider">
-            <label class="form-label"><input type="checkbox" id="quick-custom-enabled" /> Use custom URL and model</label>
-            <div id="quick-custom-panel" hidden>
-              <p class="card-subtitle">Enter a provider's base URL and API key, then fetch its model list or type a model ID manually. SpeakCoach will test each feature with its actual request format (TTS, STT, generation, evaluation and translation) before offering to apply the configuration. Tests may consume API quota.</p>
-              <div class="form-grid">
-                <div class="form-field"><label class="form-label" for="quick-custom-url">Provider base URL</label><input type="url" class="form-input" id="quick-custom-url" placeholder="https://api.example.com/v1" autocomplete="url" /></div>
-                <div class="form-field"><label class="form-label" for="quick-custom-key">API key</label><input type="password" class="form-input" id="quick-custom-key" placeholder="Paste API key" autocomplete="off" /></div>
-                <div class="form-field"><label class="form-label" for="quick-custom-model">Model ID</label><input type="text" class="form-input" id="quick-custom-model" placeholder="Enter or fetch a model ID" autocomplete="off" /></div>
-              </div>
-              <div class="btn-row">
-                <button type="button" class="btn btn-secondary" id="quick-custom-fetch-models">Fetch models</button>
-                <button type="button" class="btn btn-primary" id="quick-custom-test">Test capabilities</button>
-                <button type="button" class="btn btn-secondary" id="quick-custom-apply" disabled>Apply to compatible slots</button>
-              </div>
-              <div id="quick-custom-models" class="model-picker-options" hidden></div>
-              <div id="quick-custom-status" class="status-box info" role="status" aria-live="polite">No custom provider tested yet.</div>
-              <ul id="quick-custom-results" class="quick-setup-checklist"></ul>
-            </div>
-          </div>
-        </div>
-      </div>
       <div class="settings-api-group-heading">
-        <div class="settings-api-group-title">
-          <h2 class="card-title">API Settings</h2>
-          <span class="settings-api-required-label">Required</span>
-        </div>
         <span id="required-api-status" class="settings-required-badge ${hasMissingRequiredApi() ? 'missing' : 'configured'}" role="status" aria-live="polite">${hasMissingRequiredApi() ? 'Core APIs need setup / test' : 'Core APIs configured'}</span>
       </div>
+      ${quickSetup}
       <div class="settings-provider-cards">
         ${cardsHtml}
       </div>
-    </section>
-    <section class="card test-all-api-card">
-      <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.bolt}</span><h2 class="card-title">Test all APIs</h2></div>
-      <div class="test-all-box">
-        ${hasConfiguredOnlineAccount ? '<button type="button" class="btn btn-primary" id="test-all-apis-btn">Test all APIs</button>' : ''}
-        <p class="card-subtitle">Tests run sequentially and may use a small amount of API quota. API 1 and API 2 are checked independently; a passing account remains available even if the alternate fails. Failed accounts keep their own re-test or cooldown status.</p>
-        <ul class="test-all-progress" id="test-all-progress" aria-live="polite" hidden>
-          ${SLOT_ORDER.map((slotId) => `<li data-progress-slot="${slotId}" data-state="queued"><span>${escapeHtml(slotDisplayCopy[slotId].title)}</span><span class="test-all-progress-state">Queued</span></li>`).join('')}
-        </ul>
-      </div>
-      <div id="test-all-status" class="status-box info" role="status" aria-live="polite"></div>
-    </section>
-    <section class="card backup-card">
-      <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.backup}</span><h2 class="card-title">Backup &amp; Restore</h2></div>
-      <div class="backup-section">
-        <h3 class="section-heading">AI provider settings</h3>
-        <p class="card-subtitle backup-intro">AI settings can be exported with API keys for device migration, or without keys for safer sharing. Importing a no-key backup leaves the API keys already stored on this device unchanged.</p>
-        <aside class="backup-security-warning" role="note" aria-label="Security warning"><strong class="backup-security-title">Security warning</strong><p><strong>Export AI settings</strong> includes your API keys. Anyone who gets that file could use those keys. Keep it private and store it securely. For sharing or cloud storage, use the no-key export instead.</p></aside>
-        <div class="btn-row">
-          <button type="button" class="btn btn-secondary" id="export-ai-backup">Export AI settings (with keys)</button>
-          <button type="button" class="btn btn-secondary" id="export-ai-backup-no-keys">Export settings only (no keys)</button>
-          <button type="button" class="btn btn-secondary" id="import-ai-backup">Import AI settings</button>
-          <input type="file" id="import-ai-file" accept="application/json,.json" hidden />
+      <div class="settings-api-subsection settings-api-test-subsection">
+        <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.bolt}</span><h3 class="card-title">Test all APIs</h3></div>
+        <div class="test-all-box">
+          ${hasConfiguredOnlineAccount ? '<button type="button" class="btn btn-primary" id="test-all-apis-btn">Test all APIs</button>' : ''}
+          <p class="card-subtitle">Checks each configured API account separately, in sequence. Successful accounts remain usable when another one fails. Tests may consume a small amount of provider quota.</p>
+          <ul class="test-all-progress" id="test-all-progress" aria-live="polite" hidden>
+            ${SLOT_ORDER.map((slotId) => `<li data-progress-slot="${slotId}" data-state="queued"><span>${escapeHtml(slotDisplayCopy[slotId].title)}</span><span class="test-all-progress-state">Queued</span></li>`).join('')}
+          </ul>
         </div>
+        <div id="test-all-status" class="status-box info" role="status" aria-live="polite"></div>
+      </div>
+      <div class="settings-api-subsection settings-api-backup-subsection">
+        <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.backup}</span><h3 class="card-title">API settings backup</h3></div>
+        <p class="card-subtitle backup-intro">Move your provider choices and connection settings to another device. You can include API keys for a private device transfer or export settings without keys for safer sharing. An import without keys keeps keys already saved on this device.</p>
+        <aside class="backup-security-warning" role="note" aria-label="Security warning"><strong class="backup-security-title">Security warning</strong><p><strong>Export with API keys</strong> contains credentials that can be used to spend your provider quota. Keep that file private. Use the no-key export for sharing or cloud storage.</p></aside>
+        <div class="api-backup-export-row">
+          <button type="button" class="btn btn-secondary" id="export-ai-backup">Export settings (with keys)</button>
+          <button type="button" class="btn btn-secondary" id="export-ai-backup-no-keys">Export settings (no keys)</button>
+        </div>
+        <button type="button" class="btn btn-secondary api-backup-import" id="import-ai-backup">Import API settings</button>
+        <input type="file" id="import-ai-file" accept="application/json,.json" hidden />
         <div id="backup-status" class="status-box info" role="status" aria-live="polite"></div>
       </div>
+    </section>
+    <section class="card backup-card test-data-backup-card">
+      <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.backup}</span><h2 class="card-title">Practice data backup</h2></div>
+      <p class="card-subtitle">One backup contains all generated IELTS questions, saved Shadowing sentence sets, generation and variety history, completed IELTS test results, answers, scores, dates, and the latest Shadowing attempt. Import restores these practice records together. Generated audio files are not included and can be created again on the device.</p>
       <div class="backup-section">
-        <h3 class="section-heading">Test data &amp; practice history</h3>
-        
         <div class="btn-row">
-          <button type="button" class="btn btn-secondary" id="export-test-backup">Export test data</button>
-          <button type="button" class="btn btn-secondary" id="import-test-backup">Import test data</button>
+          <button type="button" class="btn btn-secondary" id="export-test-backup">Export practice data</button>
+          <button type="button" class="btn btn-secondary" id="import-test-backup">Import practice data</button>
           <input type="file" id="import-test-file" accept="application/json,.json" hidden />
         </div>
       </div>
@@ -923,6 +925,7 @@ export async function renderSettingsView(
       </button>
     </section></div>`;
 
+  bindOfflineTtsSettings(container, appSettings, offlineTtsStatus);
   enhanceKeyInputs(container);
   bindSegmentedControl(container, 'app-theme');
   bindSegmentedControl(container, 'app-language');
@@ -1671,9 +1674,13 @@ export async function renderSettingsView(
   ): Promise<void> => {
     const warning = kind === 'ai-settings'
       ? 'Import AI provider settings AND API keys? This will replace the current provider settings and keys with the values in the backup. Only import a file you trust. All providers must pass test again.'
-      : 'Import test data? Existing IELTS history, generated question-set generations and practice tracking data will be replaced by the backup.';
+      : kind === 'generated-content'
+        ? 'Import generated content? Existing generated IELTS question sets, Shadowing sentence sets and generation history will be replaced by this backup.'
+        : kind === 'ielts-history'
+          ? 'Import IELTS test history? Existing saved IELTS test records, dates and the most recent Shadowing attempt will be replaced by this backup.'
+          : 'Import test data? Existing IELTS history, generated question-set generations and practice tracking data will be replaced by the backup.';
     const confirmed = await confirmInApp({
-      title: kind === 'ai-settings' ? 'Replace AI settings and keys?' : 'Replace practice data?',
+      title: kind === 'ai-settings' ? 'Replace AI settings and keys?' : kind === 'generated-content' ? 'Replace generated content?' : kind === 'ielts-history' ? 'Replace IELTS test history?' : 'Replace practice data?',
       message: warning,
       confirmLabel: 'Import backup',
       cancelLabel: 'Cancel',
@@ -1685,7 +1692,7 @@ export async function renderSettingsView(
     }
 
     const importButton = container.querySelector<HTMLButtonElement>(
-      kind === 'ai-settings' ? '#import-ai-backup' : '#import-test-backup'
+      kind === 'ai-settings' ? '#import-ai-backup' : kind === 'generated-content' ? '#import-generated-backup' : kind === 'ielts-history' ? '#import-ielts-history-backup' : '#import-test-backup'
     );
     if (importButton) importButton.disabled = true;
     if (testAllApisButton) testAllApisButton.disabled = true;
@@ -1703,7 +1710,8 @@ export async function renderSettingsView(
         operationStatus.className = 'status-box pass';
         operationStatus.textContent = kind === 'ai-settings'
           ? 'AI provider settings and API keys restored and verified in storage. Keep the backup file private. Run the test for each provider.'
-          : 'Test history and practice data restored.';
+          : kind === 'test-data' ? 'Generated questions, Shadowing sentences and IELTS test history were restored.'
+            : 'Practice data restored.';
       }
       await _onSettingsUpdated();
       if (kind === 'ai-settings') shouldFocusTestAllAfterImport = true;
@@ -1725,7 +1733,7 @@ export async function renderSettingsView(
         shouldFocusTestAllAfterImport = false;
         requestAnimationFrame(() => requestAnimationFrame(() => {
           const testButton = container.querySelector<HTMLButtonElement>('#test-all-apis-btn');
-          const testCard = container.querySelector<HTMLElement>('.test-all-api-card');
+          const testCard = container.querySelector<HTMLElement>('.settings-api-test-subsection');
           testCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           testButton?.classList.add('settings-test-attention');
           if (testButton) window.setTimeout(() => testButton.classList.remove('settings-test-attention'), 9000);
@@ -1781,7 +1789,7 @@ export async function renderSettingsView(
               : `AI settings backup created. Saved API keys included for all ${includedCount} configured provider accounts. Keep this file private and secure.`;
           } else {
             operationStatus.className = 'status-box pass';
-            operationStatus.textContent = 'Test data backup created.';
+            operationStatus.textContent = 'Practice data backup created. It includes generated questions, Shadowing sentences and IELTS test history.';
           }
         }
       } catch (error) {

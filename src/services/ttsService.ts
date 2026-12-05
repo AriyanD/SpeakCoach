@@ -4,6 +4,7 @@ import { getPreset, normalizeBaseUrl } from '../config/providers';
 import type { ResolvedSlotTier, SlotConfig } from '../config/types';
 import { loadAllSlotsConfig } from '../storage/localStore';
 import { loadApiKey } from '../storage/keyStore';
+import { loadAppSettings } from '../storage/appSettings';
 import { createAudioCacheAccountFingerprint, computeAudioCacheHash, getCachedTtsAudio, setCachedTtsAudio, setMemoryOnlyTtsAudio, removeMemoryOnlyTtsAudio } from './audioCache';
 import { nativeHttpRequest, redactUrlForLog } from './httpClient';
 import { executeWithTierFallback, resolveSlotTier } from './tierManager';
@@ -13,12 +14,14 @@ import { convertPcmBase64ToWavDataUrl } from './pcmWavHelper';
 import { countShadowingLanguageUnits } from '../data/shadowingLanguages';
 import { getActiveShadowingAudioSet, readActiveShadowingAudio, persistActiveShadowingAudio, markActiveSetAudioPlaying, releaseActiveSetAudioPlaying } from './shadowingAudioStore';
 import { getElevenLabsLanguageCode, normalizeSpeechLocale } from './shadowingSpeechLanguage';
+import { getOfflineTtsStatus, OfflineTtsCancelledError, speakOfflineNeuralTts, stopOfflineNeuralTts, synthesizeOfflineNeuralTtsAudio, isOfflineTtsLocaleSupported, resolveOfflineVoice } from './offlineTtsService';
 
 export interface SpeakResult {
   activeTier: ResolvedSlotTier;
   fromCache: boolean;
   durationEstimateMs: number;
   storageWarning?: string;
+  cancelled?: boolean;
 }
 
 type TransportFn = (opts: HttpOptions) => Promise<HttpResponse>;
@@ -75,6 +78,7 @@ async function storeGeneratedAudio(
 
 export function stopAllTts(): void {
   activePlaybackGeneration++;
+  void stopOfflineNeuralTts();
   if (activeHtmlAudio) {
     try {
       activeHtmlAudio.pause();
@@ -156,6 +160,25 @@ async function findCachedActiveSetAudio(
     return { dataUrl, hash, config: account.config, preset, persistedToActiveSet };
   }
   return null;
+}
+
+async function findCachedOfflineActiveSetAudio(
+  text: string,
+  rate: number,
+  locale: string,
+  setAudio: { setId: string; generation: number; kind: 'sentence' | 'extra' },
+  preferences: Awaited<ReturnType<typeof loadAppSettings>>
+): Promise<{ dataUrl: string; hash: string } | null> {
+  const voiceId = resolveOfflineVoice(preferences.offlineTtsModel, locale, preferences.offlineTtsVoice);
+  if (!isOfflineTtsLocaleSupported(preferences.offlineTtsModel, locale, voiceId)) return null;
+  const hash = computeAudioCacheHash({
+    providerId: `offline_${preferences.offlineTtsModel}_tts`,
+    voiceOrModel: `${voiceId}|${locale}`,
+    rate,
+    text
+  });
+  const dataUrl = await readActiveShadowingAudio(hash, setAudio.setId);
+  return dataUrl ? { dataUrl, hash } : null;
 }
 
 export async function synthesizeOnlineNeuralAudio(
@@ -566,50 +589,39 @@ export async function playAudioDataUrl(
   dataUrl: string,
   playbackRate = 1.0,
   safetyTimeoutMs = 30000,
-  onPlaybackStart?: () => void
+  onPlaybackStart?: () => void,
+  stopPreviousPlayback = true
 ): Promise<void> {
-  if (typeof Audio === 'undefined') return;
-  stopAllTts();
+  if (typeof Audio === 'undefined') throw new Error('Audio playback is not available on this device.');
+  if (stopPreviousPlayback) stopAllTts();
   const currentGen = activePlaybackGeneration;
-  await new Promise<void>((resolve) => {
+  await new Promise<void>((resolve, reject) => {
     let settled = false;
+    let playbackStarted = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const finish = () => {
+    let audio: HTMLAudioElement | null = null;
+    const notifyPlaybackStart = () => {
+      if (playbackStarted) return;
+      playbackStarted = true;
+      onPlaybackStart?.();
+    };
+    const finish = (error?: Error) => {
       if (settled) return;
       settled = true;
-      if (timer) {
-        clearTimeout(timer);
-        timer = null;
-      }
-      if (activeHtmlAudioFinish === finish) {
-        activeHtmlAudioFinish = null;
-      }
-      if (activeHtmlAudio === audio) {
-        activeHtmlAudio = null;
-      }
-      resolve();
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (activeHtmlAudioFinish === finish) activeHtmlAudioFinish = null;
+      if (activeHtmlAudio === audio) activeHtmlAudio = null;
+      if (error) reject(error); else resolve();
     };
-
-    if (activePlaybackGeneration !== currentGen) {
-      resolve();
-      return;
-    }
-
-    let audio: HTMLAudioElement;
-    try {
-      audio = new Audio(dataUrl);
-    } catch {
-      resolve();
-      return;
-    }
-
+    if (activePlaybackGeneration !== currentGen) { resolve(); return; }
+    try { audio = new Audio(dataUrl); }
+    catch (error) { finish(new Error(error instanceof Error ? error.message : 'Could not open the generated audio.')); return; }
     activeHtmlAudio = audio;
     activeHtmlAudioFinish = finish;
     audio.playbackRate = playbackRate;
-
-    const onEnded = () => finish();
-    const onError = () => finish();
-    const onPlaying = () => onPlaybackStart?.();
+    const onEnded = () => { notifyPlaybackStart(); finish(); };
+    const onError = () => finish(new Error('The audio player could not play the generated voice file.'));
+    const onPlaying = () => notifyPlaybackStart();
     audio.onended = onEnded;
     audio.onerror = onError;
     if (typeof audio.addEventListener === 'function') {
@@ -617,18 +629,14 @@ export async function playAudioDataUrl(
       audio.addEventListener('error', onError, { once: true });
       audio.addEventListener('playing', onPlaying, { once: true });
     }
-
-    timer = setTimeout(finish, safetyTimeoutMs);
-
+    timer = setTimeout(() => finish(new Error('Audio playback timed out before the utterance finished.')), safetyTimeoutMs);
     try {
       const playRes = audio.play();
       if (playRes && typeof playRes.then === 'function') {
-        playRes.catch(() => finish());
-      } else {
-        finish();
+        playRes.then(notifyPlaybackStart).catch(error => finish(new Error(error instanceof Error ? error.message : 'Audio playback could not start.')));
       }
-    } catch {
-      finish();
+    } catch (error) {
+      finish(new Error(error instanceof Error ? error.message : 'Audio playback could not start.'));
     }
   });
 }
@@ -638,10 +646,11 @@ export async function speakOfflineNativeTts(
   locale = 'en-US',
   rate = 1.0,
   safetyTimeoutMs = 30000,
-  onPlaybackStart?: () => void
+  onPlaybackStart?: () => void,
+  stopPrevious = true
 ): Promise<void> {
   const cleanLang = normalizeSpeechLocale(locale);
-  stopAllTts();
+  if (stopPrevious) stopAllTts();
 
   // In browser preview, use SpeechSynthesis directly so its real onstart event
   // can dismiss the waiting-for-audio message.
@@ -675,34 +684,31 @@ export async function speakOfflineNativeTts(
     return;
   }
 
+  let started = false;
+  let startListener: { remove: () => Promise<void> } | null = null;
   try {
-    let started = false;
-    let startListener: { remove: () => Promise<void> } | null = null;
     try {
       startListener = await TextToSpeech.addListener('onRangeStart', () => {
-        if (!started) {
-          started = true;
-          onPlaybackStart?.();
-        }
+        if (!started) { started = true; onPlaybackStart?.(); }
       });
     } catch {
-      // Older native plugin implementations may not expose range-start events.
+      // Some plugin versions do not expose range-start events.
     }
-    try {
-      await TextToSpeech.speak({
-        text,
-        lang: cleanLang,
-        rate,
-        pitch: 1.0,
-        volume: 1.0,
-        category: 'ambient'
-      });
-    } finally {
-      if (startListener) await startListener.remove().catch(() => {});
-    }
+    await TextToSpeech.speak({
+      text,
+      lang: cleanLang,
+      rate,
+      pitch: 1.0,
+      volume: 1.0,
+      category: 'ambient'
+    });
+    if (!started) onPlaybackStart?.();
     return;
-  } catch {
-    // Fallback to browser speechSynthesis when running in desktop browser preview
+  } catch (error) {
+    if (Capacitor.isNativePlatform()) throw error;
+    // Browser preview may fall back to Web Speech below.
+  } finally {
+    if (startListener) await startListener.remove().catch(() => {});
   }
 
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -749,8 +755,12 @@ export async function speakSentenceWithTierFallback(
     locale?: string;
     shadowingSetAudio?: { setId: string; generation: number; kind: 'sentence' | 'extra' };
     onSynthesisStart?: () => void;
+    useOfflineCache?: boolean;
   }
 ): Promise<SpeakResult> {
+  // Stop the previous utterance once, before taking this request's generation token.
+  // The internal player must not increment it again or this utterance looks cancelled.
+  stopAllTts();
   const playbackGeneration = activePlaybackGeneration;
   const playbackRate = options?.rate ?? 1.0;
   const synthesisRate = 1.0;
@@ -759,12 +769,40 @@ export async function speakSentenceWithTierFallback(
   const wordCount = Math.max(1, countShadowingLanguageUnits(text, languageCode));
   const durationEstimateMs = Math.round(((wordCount * 380) / Math.max(0.5, playbackRate)));
 
+  const ttsPreferences = await loadAppSettings();
   const configs = await loadAllSlotsConfig();
   const voiceSlot = configs.voice_tts;
+  const androidTier: ResolvedSlotTier = {
+    slotId: 'voice_tts', providerId: 'android_native_tts',
+    providerName: 'Android Native Text-to-Speech', tier: 3,
+    label: 'Basic offline', detailLabel: 'Android Native TTS', isFallback: true
+  };
+  if (ttsPreferences.ttsPriority === 'android-only') {
+    await speakOfflineNativeTts(text, locale, playbackRate, 30000, options?.onPlaybackStart, false);
+    return { activeTier: androidTier, fromCache: false, durationEstimateMs };
+  }
 
   // Durable active-set audio is checked before tier resolution so it remains
   // playable offline and in Tier 3 without contacting a provider.
   if (options?.shadowingSetAudio) {
+    const offlineCached = await findCachedOfflineActiveSetAudio(text, synthesisRate, locale, options.shadowingSetAudio, ttsPreferences);
+    if (offlineCached) {
+      const activeSet = await getActiveShadowingAudioSet();
+      if (activeSet.setId === options.shadowingSetAudio.setId && activeSet.generation === options.shadowingSetAudio.generation) {
+        markActiveSetAudioPlaying(options.shadowingSetAudio.setId, offlineCached.hash);
+        try {
+          await playAudioDataUrl(offlineCached.dataUrl, playbackRate, 30000, options.onPlaybackStart, false);
+        } finally {
+          await releaseActiveSetAudioPlaying(options.shadowingSetAudio.setId, offlineCached.hash);
+        }
+        const modelName = ttsPreferences.offlineTtsModel === 'kokoro' ? 'Kokoro 82M' : ttsPreferences.offlineTtsModel === 'pocket' ? 'PocketTTS 100M' : 'Phonon 31M';
+        return {
+          activeTier: { slotId:'voice_tts', providerId:`offline_${ttsPreferences.offlineTtsModel}_tts`, providerName:modelName, tier:3, label:'Basic offline', detailLabel:`Offline neural · ${modelName} · saved sentence audio`, isFallback:false },
+          fromCache:true,
+          durationEstimateMs
+        };
+      }
+    }
     const cachedSetAudio = await findCachedActiveSetAudio(text, synthesisRate, locale, options.shadowingSetAudio, voiceSlot);
     if (cachedSetAudio) {
       const activeSet = await getActiveShadowingAudioSet();
@@ -784,7 +822,7 @@ export async function speakSentenceWithTierFallback(
       };
       markActiveSetAudioPlaying(options.shadowingSetAudio.setId, cachedSetAudio.hash);
       try {
-        await playAudioDataUrl(cachedSetAudio.dataUrl, playbackRate, 30000, options.onPlaybackStart);
+        await playAudioDataUrl(cachedSetAudio.dataUrl, playbackRate, 30000, options.onPlaybackStart, false);
       } finally {
         await releaseActiveSetAudioPlaying(options.shadowingSetAudio.setId, cachedSetAudio.hash);
       }
@@ -794,6 +832,96 @@ export async function speakSentenceWithTierFallback(
         durationEstimateMs,
         storageWarning: cachedSetAudio.persistedToActiveSet ? undefined : 'This generated audio could not be copied into durable active-set storage; replay may require an internet connection.'
       };
+    }
+  }
+
+  const usedOfflineTier: { current: ResolvedSlotTier | null } = { current: null };
+  let offlinePlaybackCancelled = false;
+  let offlineFailureReason: string | undefined;
+  const offlineVoiceId = resolveOfflineVoice(ttsPreferences.offlineTtsModel, locale, ttsPreferences.offlineTtsVoice);
+  const tryOfflineNeural = async (): Promise<ResolvedSlotTier | null> => {
+    if (!isOfflineTtsLocaleSupported(ttsPreferences.offlineTtsModel, locale, offlineVoiceId)) {
+      offlineFailureReason = `Offline model "${ttsPreferences.offlineTtsModel}" does not support ${locale}.`;
+      return null;
+    }
+    try {
+      // IELTS preloading writes offline neural audio into the shared cache. Reuse
+      // it here so the examiner prompt does not synthesize the same text twice.
+      if (options?.useOfflineCache === true && !options?.shadowingSetAudio &&
+          (ttsPreferences.ttsPriority === 'offline-first' || ttsPreferences.ttsPriority === 'offline-only')) {
+        const offlineStatus = await getOfflineTtsStatus();
+        const offlineModelInstalled = ttsPreferences.offlineTtsModel === 'kokoro'
+          ? offlineStatus.kokoroInstalled
+          : ttsPreferences.offlineTtsModel === 'pocket'
+            ? Boolean(offlineStatus.pocketInstalled)
+            : offlineStatus.phononInstalled;
+        if (offlineStatus.supported && offlineModelInstalled) {
+        const offlineHash = computeAudioCacheHash({
+          providerId: `offline_${ttsPreferences.offlineTtsModel}_tts`,
+          voiceOrModel: `${offlineVoiceId}|${locale}`,
+          rate: synthesisRate,
+          text
+        });
+        const cachedOfflineAudio = await getCachedTtsAudio(offlineHash);
+        if (cachedOfflineAudio) {
+          await playAudioDataUrl(cachedOfflineAudio, playbackRate, 30000, options?.onPlaybackStart, false);
+          if (playbackGeneration !== activePlaybackGeneration) {
+            offlinePlaybackCancelled = true;
+            return null;
+          }
+          const modelName = ttsPreferences.offlineTtsModel === 'kokoro' ? 'Kokoro 82M'
+            : ttsPreferences.offlineTtsModel === 'pocket' ? 'PocketTTS 100M' : 'Phonon 31M';
+          const cachedTier: ResolvedSlotTier = {
+            slotId: 'voice_tts', providerId: `offline_${ttsPreferences.offlineTtsModel}_tts`,
+            providerName: modelName, tier: 3, label: 'Basic offline',
+            detailLabel: `Offline neural · ${modelName} · cached`, isFallback: false
+          };
+          usedOfflineTier.current = cachedTier;
+          return cachedTier;
+        }
+        }
+      }
+      const result = await speakOfflineNeuralTts(text, {
+        modelId: ttsPreferences.offlineTtsModel,
+        voiceId: offlineVoiceId,
+        rate: playbackRate,
+        delegate: ttsPreferences.offlineTtsDelegate,
+        locale,
+        onPlaybackStart: options?.onPlaybackStart
+      });
+      if (!result) {
+        offlineFailureReason = 'The selected offline model is not installed or not supported on this device.';
+        return null;
+      }
+      const modelName = result.modelId === 'kokoro' ? 'Kokoro 82M' : result.modelId === 'pocket' ? 'PocketTTS 100M' : 'Phonon 31M';
+      const tier: ResolvedSlotTier = {
+        slotId: 'voice_tts', providerId: `offline_${result.modelId}_tts`,
+        providerName: modelName, tier: 3, label: 'Basic offline',
+        detailLabel: `Offline neural · ${modelName} · ${result.voiceId}`,
+        isFallback: ttsPreferences.ttsPriority === 'api-first'
+      };
+      usedOfflineTier.current = tier;
+      return tier;
+    } catch (error) {
+      if (error instanceof OfflineTtsCancelledError) {
+        offlinePlaybackCancelled = true;
+        return null;
+      }
+      offlineFailureReason = error instanceof Error ? error.message : String(error);
+      console.warn('[ttsService] Offline neural TTS failed; trying the next configured source.', error);
+      return null;
+    }
+  };
+
+  if (ttsPreferences.ttsPriority === 'offline-first' || ttsPreferences.ttsPriority === 'offline-only') {
+    const offlineTier = await tryOfflineNeural();
+    if (offlineTier) return { activeTier: offlineTier, fromCache: false, durationEstimateMs };
+    if (offlinePlaybackCancelled || playbackGeneration !== activePlaybackGeneration) {
+      return { activeTier: { ...androidTier, reason: 'Offline playback was cancelled.' }, fromCache: false, durationEstimateMs, cancelled: true };
+    }
+    if (ttsPreferences.ttsPriority === 'offline-only') {
+      await speakOfflineNativeTts(text, locale, playbackRate, 30000, options?.onPlaybackStart, false);
+      return { activeTier: { ...androidTier, reason: offlineFailureReason ?? 'No compatible installed neural model was available.' }, fromCache: false, durationEstimateMs };
     }
   }
 
@@ -831,7 +959,7 @@ export async function speakSentenceWithTierFallback(
       // Online providers always generate/cache normal audio. Slow mode is a
       // local playback transform, so the same cached file serves both modes.
       try {
-        await playAudioDataUrl(dataUrl, playbackRate, 30000, options?.onPlaybackStart);
+        await playAudioDataUrl(dataUrl, playbackRate, 30000, options?.onPlaybackStart, false);
       } finally {
         if (options?.shadowingSetAudio && activeSetAudioHash) {
           await releaseActiveSetAudioPlaying(options.shadowingSetAudio.setId, activeSetAudioHash);
@@ -849,12 +977,21 @@ export async function speakSentenceWithTierFallback(
         return true;
       }
       usedCache = false;
-      await speakOfflineNativeTts(text, locale, playbackRate, 30000, options?.onPlaybackStart);
+      if (ttsPreferences.ttsPriority !== 'android-only') {
+        const offlineTier = await tryOfflineNeural();
+        if (offlineTier) return true;
+        if (offlinePlaybackCancelled || playbackGeneration !== activePlaybackGeneration) return true;
+      }
+      await speakOfflineNativeTts(text, locale, playbackRate, 30000, options?.onPlaybackStart, false);
       return true;
     }
   );
 
-  const activeTier = usedProviderConfig.current && outcome.activeTier.tier !== 3
+  if (offlinePlaybackCancelled || playbackGeneration !== activePlaybackGeneration) {
+    return { activeTier: { ...androidTier, reason: 'Offline playback was cancelled.' }, fromCache: false, durationEstimateMs, cancelled: true };
+  }
+
+  const resolvedTier = usedProviderConfig.current && outcome.activeTier.tier !== 3
     ? {
         ...outcome.activeTier,
         providerId: usedProviderConfig.current.config.providerId,
@@ -862,7 +999,10 @@ export async function speakSentenceWithTierFallback(
         detailLabel: `Online AI (${usedProviderConfig.current.account === 'secondary' ? 'API 2 · ' : 'API 1 · '}Tier ${getPreset('voice_tts', usedProviderConfig.current.config.providerId).tier} · ${getPreset('voice_tts', usedProviderConfig.current.config.providerId).name})`,
         isFallback: usedProviderConfig.current.account === 'secondary'
       }
-    : outcome.activeTier;
+    : usedOfflineTier.current ?? outcome.activeTier;
+  const activeTier = !usedOfflineTier.current && offlineFailureReason && resolvedTier.tier >= 3
+    ? { ...resolvedTier, reason: [resolvedTier.reason, `Offline neural voice failed: ${offlineFailureReason}`].filter(Boolean).join(' ') }
+    : resolvedTier;
   return { activeTier, fromCache: usedCache, durationEstimateMs, storageWarning };
 }
 
@@ -899,7 +1039,13 @@ export async function previewTtsVoice(
  * Pre-synthesize one sentence into the bounded RAM layer and, when it belongs
  * to the active Shadowing set, the durable set-specific audio store.
  */
-export async function preloadSentenceAudio(text: string, options?: { locale?: string; transport?: TransportFn; shadowingSetAudio?: { setId: string; generation: number; kind: 'sentence' | 'extra' } }): Promise<boolean> {
+export async function preloadSentenceAudio(text: string, options?: {
+  locale?: string;
+  transport?: TransportFn;
+  preferOfflineModel?: boolean;
+  onError?: (error: unknown) => void;
+  shadowingSetAudio?: { setId: string; generation: number; kind: 'sentence' | 'extra' };
+}): Promise<boolean> {
   const normalizedText = text.trim();
   if (!normalizedText) return false;
   const locale = normalizeSpeechLocale(options?.locale);
@@ -910,7 +1056,63 @@ export async function preloadSentenceAudio(text: string, options?: { locale?: st
   const generation = temporaryCacheGeneration;
   const task = Promise.resolve().then(async (): Promise<boolean> => {
     try {
-      if (generation !== temporaryCacheGeneration || userInitiatedSynthesisInFlight > 0) return false;
+      if (!options?.preferOfflineModel && (generation !== temporaryCacheGeneration || userInitiatedSynthesisInFlight > 0)) return false;
+      const appPreferences = await loadAppSettings();
+      // Avoid API quota use when a compatible local model is installed. In browser previews
+      // or on unsupported Android versions, retain the existing API prefetch behavior.
+      if (appPreferences.ttsPriority === 'android-only') return false;
+      if (appPreferences.ttsPriority === 'offline-first' || appPreferences.ttsPriority === 'offline-only' || options?.preferOfflineModel) {
+        let localStatus: Awaited<ReturnType<typeof getOfflineTtsStatus>> | null = null;
+        try {
+          localStatus = await getOfflineTtsStatus();
+        } catch (error) {
+          console.warn('[ttsService] Offline model status is unavailable; checking the configured online fallback.', error);
+          if (appPreferences.ttsPriority === 'offline-only') throw error;
+        }
+        const modelReady = localStatus
+          ? appPreferences.offlineTtsModel === 'kokoro'
+            ? localStatus.kokoroInstalled
+            : appPreferences.offlineTtsModel === 'pocket' ? localStatus.pocketInstalled : localStatus.phononInstalled
+          : false;
+        const offlineVoiceId = resolveOfflineVoice(appPreferences.offlineTtsModel, locale, appPreferences.offlineTtsVoice);
+        const localeReady = isOfflineTtsLocaleSupported(appPreferences.offlineTtsModel, locale, offlineVoiceId);
+        if (localStatus?.supported && modelReady && localeReady) {
+          const offlineHash = computeAudioCacheHash({
+            providerId: `offline_${appPreferences.offlineTtsModel}_tts`,
+            voiceOrModel: `${offlineVoiceId}|${locale}`,
+            rate: 1,
+            text: normalizedText
+          });
+          if (options?.shadowingSetAudio) {
+            const existing = await readActiveShadowingAudio(offlineHash, options.shadowingSetAudio.setId);
+            if (existing) return true;
+          }
+          let audioDataUrl: string | null = null;
+          try {
+            audioDataUrl = await synthesizeOfflineNeuralTtsAudio(normalizedText, {
+              modelId: appPreferences.offlineTtsModel,
+              voiceId: offlineVoiceId,
+              delegate: appPreferences.offlineTtsDelegate,
+              locale,
+              rate: 1
+            });
+          } catch (error) {
+            console.warn('[ttsService] Offline prefetch failed; checking the configured online fallback.', error);
+            if (appPreferences.ttsPriority === 'offline-only') throw error;
+          }
+          if (audioDataUrl) {
+            if (options?.shadowingSetAudio) {
+              const persisted = await persistActiveShadowingAudio({ ...options.shadowingSetAudio, hash: offlineHash, dataUrl: audioDataUrl });
+              if (persisted) await setCachedTtsAudio(offlineHash, audioDataUrl);
+              return persisted;
+            }
+            await setCachedTtsAudio(offlineHash, audioDataUrl);
+            return true;
+          }
+          if (appPreferences.ttsPriority === 'offline-only') return false;
+        }
+      }
+      if (appPreferences.ttsPriority === 'offline-only') return false;
       const configs = await loadAllSlotsConfig();
       if (options?.shadowingSetAudio) {
         const cached = await findCachedActiveSetAudio(normalizedText, 1, locale, options.shadowingSetAudio, configs.voice_tts);
@@ -926,7 +1128,8 @@ export async function preloadSentenceAudio(text: string, options?: { locale?: st
         return synthesizeOnlineNeuralAudio(normalizedText, apiConfig, apiKey, 1, options?.transport, locale, true, generation, false, 15000, options?.shadowingSetAudio);
       });
       return attempt.result.persistedToActiveSet !== false;
-    } catch {
+    } catch (error) {
+      options?.onError?.(error);
       // The caller stops the current batch on failure; playback can retry online.
       return false;
     } finally {

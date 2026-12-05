@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core';
+import { Preferences } from '@capacitor/preferences';
+import { saveAppSettings } from '../src/storage/appSettings';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAllProviderAccountHealth, createProviderVerificationFingerprint } from '../src/services/providerHealth';
 import { testSlotConnection } from '../src/services/connectionTester';
@@ -13,13 +16,54 @@ import {
 } from '../src/services/ttsService';
 import type { HttpOptions, HttpResponse } from '@capacitor/core';
 
+class ImmediateAudioMock {
+  onended: ((event?: Event) => void) | null = null;
+  onerror: ((event?: Event) => void) | null = null;
+  playbackRate = 1;
+  currentTime = 0;
+  src: string;
+  private listeners = new Map<string, Set<(event: Event) => void>>();
+  constructor(src = '') { this.src = src; }
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject): void {
+    const callback = typeof listener === 'function'
+      ? listener as (event: Event) => void
+      : (event: Event) => listener.handleEvent(event);
+    const set = this.listeners.get(type) ?? new Set<(event: Event) => void>();
+    set.add(callback);
+    this.listeners.set(type, set);
+  }
+  removeEventListener(type: string, listener: EventListenerOrEventListenerObject): void {
+    const set = this.listeners.get(type);
+    if (!set) return;
+    for (const callback of set) {
+      if (callback === listener || (typeof listener !== 'function' && callback.toString() === listener.handleEvent.toString())) set.delete(callback);
+    }
+  }
+  play(): Promise<void> {
+    queueMicrotask(() => { this.dispatch('playing'); this.dispatch('ended'); });
+    return Promise.resolve();
+  }
+  pause(): void {}
+  private dispatch(type: string): void {
+    const event = new Event(type);
+    if (type === 'ended') this.onended?.(event);
+    if (type === 'error') this.onerror?.(event);
+    for (const listener of this.listeners.get(type) ?? []) listener(event);
+  }
+}
+
 describe('Gemini TTS Adapter & PCM-to-WAV Conversion (Task F6)', () => {
   beforeEach(async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(false);
+    // Capacitor Preferences has its own persistent store in jsdom; clearing only
+    // localStorage leaves stale provider configs, API keys and verification data.
+    await Preferences.clear();
     localStorage.clear();
     await clearAllProviderAccountHealth();
     clearAllRuntimeFailures();
     networkMonitor.setOnline(true);
     stopAllTts();
+    await saveAppSettings({ ttsPriority: 'api-first' });
   });
 
   it('converts raw 16-bit linear PCM bytes to a valid 24 kHz mono RIFF/WAV header', () => {
@@ -448,7 +492,7 @@ describe('Gemini TTS Adapter & PCM-to-WAV Conversion (Task F6)', () => {
     await saveApiKey('voice_tts', 'openai_tts', 'secondary-tts-key', 'secondary');
 
     const attemptedUrls: string[] = [];
-    vi.stubGlobal('Audio', undefined);
+    vi.stubGlobal('Audio', ImmediateAudioMock);
     try {
       const result = await speakSentenceWithTierFallback('A short TTS failover test.', {
         transport: async opts => {
