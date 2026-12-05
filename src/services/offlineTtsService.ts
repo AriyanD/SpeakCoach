@@ -39,19 +39,30 @@ export class OfflineTtsCancelledError extends Error {
   }
 }
 
-export async function getOfflineTtsStatus(): Promise<OfflineTtsStatus> {
+let statusCache: { value: OfflineTtsStatus; at: number } | null = null;
+const STATUS_TTL_MS = 60_000;
+export function invalidateOfflineTtsStatus(): void { statusCache = null; }
+export async function getOfflineTtsStatus(force = false): Promise<OfflineTtsStatus> {
   if (!Capacitor.isNativePlatform()) return UNAVAILABLE;
-  try { return await OfflineTts.getStatus(); } catch { return UNAVAILABLE; }
+  if (!force && statusCache && Date.now() - statusCache.at < STATUS_TTL_MS) return statusCache.value;
+  try {
+    const value = await OfflineTts.getStatus();
+    statusCache = { value, at: Date.now() };
+    return value;
+  } catch { return UNAVAILABLE; }
 }
 
 export async function downloadOfflineTtsModel(modelId: OfflineTtsModelId = 'kokoro') {
   if (!Capacitor.isNativePlatform()) throw new Error('Offline neural voices can only be installed in the Android app.');
-  return OfflineTts.downloadModel({ modelId });
+  const result = await OfflineTts.downloadModel({ modelId });
+  invalidateOfflineTtsStatus();
+  return result;
 }
 
 export async function deleteOfflineTtsModel(modelId: OfflineTtsModelId = 'kokoro'): Promise<void> {
   if (!Capacitor.isNativePlatform()) throw new Error('Offline neural voices can only be managed in the Android app.');
   await OfflineTts.deleteModel({ modelId });
+  invalidateOfflineTtsStatus();
 }
 
 export async function addOfflineTtsDownloadListener(listener: (event: { modelId: string; downloadedBytes: number; totalBytes: number; progress: number }) => void) {
@@ -169,6 +180,7 @@ export async function exportOfflineTtsModel(modelId: OfflineTtsModelId): Promise
 export async function importOfflineTtsModel(modelId: OfflineTtsModelId): Promise<{ bytes: number }> {
   if (!Capacitor.isNativePlatform()) throw new Error('Model import is available in the Android app.');
   const result = await OfflineTts.importModel({ modelId });
+  invalidateOfflineTtsStatus();
   return { bytes: result.bytes };
 }
 
