@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAllProviderAccountHealth, markProviderAccountFailure } from '../src/services/providerHealth';
 import { clearMemoryAudioCache, computeAudioCacheHash, createAudioCacheAccountFingerprint } from '../src/services/audioCache';
@@ -58,6 +59,8 @@ class ImmediateAudioMock {
 
 describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', () => {
   beforeEach(async () => {
+    vi.restoreAllMocks();
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(false);
     localStorage.clear();
     await clearAllProviderAccountHealth();
     clearMemoryAudioCache();
