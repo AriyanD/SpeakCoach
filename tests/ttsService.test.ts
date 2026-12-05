@@ -59,7 +59,6 @@ class ImmediateAudioMock {
 
 describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', () => {
   beforeEach(async () => {
-    vi.restoreAllMocks();
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(false);
     localStorage.clear();
     await clearAllProviderAccountHealth();
