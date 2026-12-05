@@ -441,7 +441,7 @@ public class OfflineTtsPlugin extends Plugin {
             String key = model + "|" + voice + "|" + locale + "|" + delegateMode;
             if (engine != null && key.equals(engineKey)) return engine;
             closeEngine();
-            boolean gpu = "kokoro".equals(model) && !"cpu".equalsIgnoreCase(delegateMode);
+            boolean gpu = "kokoro".equals(model) && "gpu".equalsIgnoreCase(delegateMode);
             if (gpu) {
                 try { engine = createEngine(file, voice, locale, 1.0f, Delegate.GPU); }
                 catch (Exception ignored) { engine = createEngine(file, voice, locale, 1.0f, Delegate.CPU); }
