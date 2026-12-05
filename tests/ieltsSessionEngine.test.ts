@@ -159,7 +159,11 @@ describe('IELTS Test Session State Machine Engine (Stage 3.5 & Bugfix)', () => {
     expect(snap.status).not.toBe('idle'); // Must stay on error screen, never exit!
     expect(snap.errorMessage).toContain('Microphone audio source in use by another app');
 
-    // Test retry
+    // Retry should pass the examiner prompt and reach the mocked recorder.
+    vi.spyOn(ttsService, 'speakSentenceWithTierFallback').mockResolvedValue({
+  activeTier: { slotId: 'voice_tts', providerId: 'native_tts', providerName: 'Native TTS', tier: 3, label: 'Basic offline', detailLabel: 'Native offline', isFallback: false },
+  fromCache: false, durationEstimateMs: 1000
+});
     vi.spyOn(audioRecorder, 'start').mockResolvedValue(undefined);
     await ctrl.retryCurrentStep();
 
