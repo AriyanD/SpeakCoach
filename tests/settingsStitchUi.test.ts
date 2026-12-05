@@ -17,6 +17,37 @@ describe('Settings visual refresh (Stitch)', () => {
     localStorage.clear();
   });
 
+  it('keeps Quick Setup inside one API card directly below Offline voice settings', async () => {
+    const container = await renderSettings();
+    const offline = container.querySelector('.offline-tts-card');
+    const api = container.querySelector('.settings-api-card');
+    const quickSetup = container.querySelector('.quick-setup-disclosure');
+    expect(offline).not.toBeNull();
+    expect(api).not.toBeNull();
+    expect(quickSetup?.closest('.settings-api-card')).toBe(api);
+    expect(quickSetup?.parentElement?.classList.contains('settings-api-card')).toBe(false);
+    expect(offline!.compareDocumentPosition(api!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(api?.querySelectorAll('.settings-api-subsection')).toHaveLength(2);
+    expect(api?.querySelector('.settings-api-test-subsection #test-all-apis-btn')).not.toBeNull();
+    expect(api?.querySelector('.settings-api-backup-subsection #export-ai-backup')).not.toBeNull();
+    expect(container.querySelector('.test-all-api-card')).toBeNull();
+  });
+
+  it('keeps generated content and IELTS test history in separate explained backup cards', async () => {
+    const container = await renderSettings();
+    const generated = container.querySelector('.generated-content-backup-card');
+    const history = container.querySelector('.ielts-history-backup-card');
+    expect(generated).not.toBeNull();
+    expect(history).not.toBeNull();
+    expect(generated?.querySelector('#export-generated-backup')).not.toBeNull();
+    expect(generated?.querySelector('#import-generated-backup')).not.toBeNull();
+    expect(generated?.textContent).toContain('saved Shadowing sentence sets');
+    expect(history?.querySelector('#export-ielts-history-backup')).not.toBeNull();
+    expect(history?.querySelector('#import-ielts-history-backup')).not.toBeNull();
+    expect(history?.textContent).toContain('completed IELTS practice-test records');
+    expect(container.querySelector('#export-test-backup')).toBeNull();
+  });
+
   it('scopes the new look to the Settings screen only', async () => {
     const container = await renderSettings();
     expect(container.firstElementChild?.classList.contains('stitch-scope')).toBe(true);

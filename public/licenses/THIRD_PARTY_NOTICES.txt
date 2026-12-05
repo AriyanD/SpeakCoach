@@ -36,9 +36,22 @@ Kokoro 82M model (optional in-app download)
 The Apache 2.0 license permits commercial use and redistribution subject to its conditions. Keep the applicable license and copyright notices with distributed builds. Review the upstream model cards and license files again before each public release; model revisions or packaging can change. This notice is informational and is not legal advice.
 
 
+
+PocketTTS 100M English model (optional in-app download)
+- Original model, weights and voice embeddings: Kyutai (PocketTTS / kyutai/tts-voices).
+- LiteRT conversion: LiteRT Community.
+- Model card: https://huggingface.co/litert-community/pocket-tts
+- License: Creative Commons Attribution 4.0 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+- Pinned model revision: bca93d6756489f9403f94d66826cfa65f80023a1
+- Bundle: pocket_tts_en_int8.litertlm (approximately 156 MB); eight English voices are bundled in the same model file.
+- SpeakCoach downloads PocketTTS only when selected. The app validates it with MediaPipe and records a local SHA-256 digest after installation; no upstream SHA-256 is published in the model card.
+- PocketTTS uses CPU inference and is experimental in SpeakCoach; mid-range device performance has not been validated.
+
 Models not included
 
 Piper is not bundled or enabled in this implementation. Its runtime code and individual voice models have separate licensing considerations, so it requires a model-by-model review before inclusion.
 
 
 A copy of the Apache License 2.0 text is included at `LICENSES/Apache-2.0.txt` and in the Android app at `public/licenses/APACHE-2.0.txt`. Third-party notices are also packaged in the Android app at `public/licenses/THIRD_PARTY_NOTICES.txt`.
+
+PocketTTS attribution: original model and voice embeddings by Kyutai; LiteRT conversion by LiteRT Community. See the CC BY 4.0 terms at https://creativecommons.org/licenses/by/4.0/.

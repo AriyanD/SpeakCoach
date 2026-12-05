@@ -29,7 +29,7 @@ export type AppThemePreference = 'system' | 'light' | 'dark';
 export type AppLanguage = 'en' | 'fa' | null;
 export type ShadowingDifficultyPreference = 'easy' | 'medium' | 'hard' | 'ielts';
 export type TtsPriorityPreference = 'offline-first' | 'api-first' | 'offline-only' | 'android-only';
-export type OfflineTtsModelPreference = 'phonon' | 'kokoro';
+export type OfflineTtsModelPreference = 'phonon' | 'kokoro' | 'pocket';
 export type OfflineTtsDelegatePreference = 'auto' | 'cpu';
 
 const SHADOWING_DIFFICULTIES = new Set<ShadowingDifficultyPreference>(['easy', 'medium', 'hard', 'ielts']);
@@ -61,12 +61,16 @@ export interface AppSettings {
   autoPlayNextShadowing: boolean;
   /** Translate newly generated Shadowing sets after they have been saved. */
   autoTranslateSentenceSets: boolean;
+  /** Automatically synthesize and save audio for all sentences in each newly generated Shadowing set. */
+  autoDownloadShadowingAudio: boolean;
   /** Explain grammar in the selected translation language instead of the practice language. */
   explainGrammarInTranslationLanguage: boolean;
   /** Preferred source order for text-to-speech playback. */
   ttsPriority: TtsPriorityPreference;
   /** Preferred installed neural model; missing optional models fall back to bundled Phonon. */
   offlineTtsModel: OfflineTtsModelPreference;
+  /** Preferred BCP-47 language tag for offline neural synthesis. */
+  offlineTtsLanguage: string;
   /** Preferred voice ID inside the selected offline model. */
   offlineTtsVoice: string;
   /** Hardware delegate preference for models that support GPU acceleration. */
@@ -85,9 +89,11 @@ const DEFAULTS: AppSettings = {
   translationTargetLanguage: 'fa',
   autoPlayNextShadowing: false,
   autoTranslateSentenceSets: false,
+  autoDownloadShadowingAudio: false,
   explainGrammarInTranslationLanguage: false,
   ttsPriority: 'offline-first',
   offlineTtsModel: 'phonon',
+  offlineTtsLanguage: 'en-US',
   offlineTtsVoice: 'freya',
   offlineTtsDelegate: 'auto'
 };
@@ -153,9 +159,11 @@ export async function loadAppSettings(): Promise<AppSettings> {
         : DEFAULTS.translationTargetLanguage,
       autoPlayNextShadowing: typeof parsed.autoPlayNextShadowing === 'boolean' ? parsed.autoPlayNextShadowing : DEFAULTS.autoPlayNextShadowing,
       autoTranslateSentenceSets: typeof parsed.autoTranslateSentenceSets === 'boolean' ? parsed.autoTranslateSentenceSets : DEFAULTS.autoTranslateSentenceSets,
+      autoDownloadShadowingAudio: typeof parsed.autoDownloadShadowingAudio === 'boolean' ? parsed.autoDownloadShadowingAudio : DEFAULTS.autoDownloadShadowingAudio,
       explainGrammarInTranslationLanguage: typeof parsed.explainGrammarInTranslationLanguage === 'boolean' ? parsed.explainGrammarInTranslationLanguage : DEFAULTS.explainGrammarInTranslationLanguage,
       ttsPriority: TTS_PRIORITIES.has(parsed.ttsPriority as TtsPriorityPreference) ? parsed.ttsPriority as TtsPriorityPreference : DEFAULTS.ttsPriority,
-      offlineTtsModel: parsed.offlineTtsModel === 'kokoro' ? 'kokoro' : DEFAULTS.offlineTtsModel,
+      offlineTtsModel: parsed.offlineTtsModel === 'kokoro' ? 'kokoro' : parsed.offlineTtsModel === 'pocket' ? 'pocket' : DEFAULTS.offlineTtsModel,
+      offlineTtsLanguage: typeof parsed.offlineTtsLanguage === 'string' && /^[a-z]{2,3}(?:-[A-Z]{2,4})?$/.test(parsed.offlineTtsLanguage) ? parsed.offlineTtsLanguage : DEFAULTS.offlineTtsLanguage,
       offlineTtsVoice: typeof parsed.offlineTtsVoice === 'string' && /^[a-z0-9_]{2,40}$/i.test(parsed.offlineTtsVoice) ? parsed.offlineTtsVoice : DEFAULTS.offlineTtsVoice,
       offlineTtsDelegate: parsed.offlineTtsDelegate === 'cpu' ? 'cpu' : DEFAULTS.offlineTtsDelegate
     };
@@ -185,9 +193,11 @@ export async function saveAppSettings(settings: Partial<AppSettings>): Promise<A
       : current.translationTargetLanguage,
     autoPlayNextShadowing: settings.autoPlayNextShadowing ?? current.autoPlayNextShadowing,
     autoTranslateSentenceSets: settings.autoTranslateSentenceSets ?? current.autoTranslateSentenceSets,
+    autoDownloadShadowingAudio: settings.autoDownloadShadowingAudio ?? current.autoDownloadShadowingAudio,
     explainGrammarInTranslationLanguage: settings.explainGrammarInTranslationLanguage ?? current.explainGrammarInTranslationLanguage,
     ttsPriority: settings.ttsPriority && TTS_PRIORITIES.has(settings.ttsPriority) ? settings.ttsPriority : current.ttsPriority,
-    offlineTtsModel: settings.offlineTtsModel === 'kokoro' ? 'kokoro' : settings.offlineTtsModel === 'phonon' ? 'phonon' : current.offlineTtsModel,
+    offlineTtsModel: settings.offlineTtsModel === 'kokoro' || settings.offlineTtsModel === 'pocket' ? settings.offlineTtsModel : settings.offlineTtsModel === 'phonon' ? 'phonon' : current.offlineTtsModel,
+    offlineTtsLanguage: typeof settings.offlineTtsLanguage === 'string' && /^[a-z]{2,3}(?:-[A-Z]{2,4})?$/.test(settings.offlineTtsLanguage) ? settings.offlineTtsLanguage : current.offlineTtsLanguage,
     offlineTtsVoice: typeof settings.offlineTtsVoice === 'string' && /^[a-z0-9_]{2,40}$/i.test(settings.offlineTtsVoice) ? settings.offlineTtsVoice : current.offlineTtsVoice,
     offlineTtsDelegate: settings.offlineTtsDelegate === 'cpu' || settings.offlineTtsDelegate === 'auto' ? settings.offlineTtsDelegate : current.offlineTtsDelegate
   };

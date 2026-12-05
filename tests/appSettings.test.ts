@@ -19,9 +19,11 @@ describe('App settings persistence', () => {
       translationTargetLanguage: 'fa',
       autoPlayNextShadowing: false,
       autoTranslateSentenceSets: false,
+      autoDownloadShadowingAudio: false,
       explainGrammarInTranslationLanguage: false,
       ttsPriority: 'offline-first',
       offlineTtsModel: 'phonon',
+      offlineTtsLanguage: 'en-US',
       offlineTtsVoice: 'freya',
       offlineTtsDelegate: 'auto'
     });
@@ -45,9 +47,11 @@ describe('App settings persistence', () => {
       translationTargetLanguage: 'fa',
       autoPlayNextShadowing: false,
       autoTranslateSentenceSets: false,
+      autoDownloadShadowingAudio: false,
       explainGrammarInTranslationLanguage: false,
       ttsPriority: 'offline-first',
       offlineTtsModel: 'phonon',
+      offlineTtsLanguage: 'en-US',
       offlineTtsVoice: 'freya',
       offlineTtsDelegate: 'auto'
     });
@@ -103,9 +107,11 @@ describe('App settings persistence', () => {
       translationTargetLanguage: 'fa',
       autoPlayNextShadowing: false,
       autoTranslateSentenceSets: false,
+      autoDownloadShadowingAudio: false,
       explainGrammarInTranslationLanguage: false,
       ttsPriority: 'offline-first',
       offlineTtsModel: 'phonon',
+      offlineTtsLanguage: 'en-US',
       offlineTtsVoice: 'freya',
       offlineTtsDelegate: 'auto'
     });
@@ -127,9 +133,11 @@ describe('App settings persistence', () => {
       translationTargetLanguage: 'fa',
       autoPlayNextShadowing: false,
       autoTranslateSentenceSets: false,
+      autoDownloadShadowingAudio: false,
       explainGrammarInTranslationLanguage: false,
       ttsPriority: 'offline-first',
       offlineTtsModel: 'phonon',
+      offlineTtsLanguage: 'en-US',
       offlineTtsVoice: 'freya',
       offlineTtsDelegate: 'auto'
     });
@@ -153,9 +161,11 @@ describe('App settings persistence', () => {
       translationTargetLanguage: 'fa',
       autoPlayNextShadowing: false,
       autoTranslateSentenceSets: false,
+      autoDownloadShadowingAudio: false,
       explainGrammarInTranslationLanguage: false,
       ttsPriority: 'offline-first',
       offlineTtsModel: 'phonon',
+      offlineTtsLanguage: 'en-US',
       offlineTtsVoice: 'freya',
       offlineTtsDelegate: 'auto'
     });
@@ -207,6 +217,7 @@ describe('Offline TTS preferences', () => {
     await expect(loadAppSettings()).resolves.toMatchObject({
       ttsPriority: 'offline-first',
       offlineTtsModel: 'phonon',
+      offlineTtsLanguage: 'en-US',
       offlineTtsVoice: 'freya',
       offlineTtsDelegate: 'auto'
     });
@@ -238,6 +249,7 @@ describe('Offline TTS preferences', () => {
     await expect(loadAppSettings()).resolves.toMatchObject({
       ttsPriority: 'offline-first',
       offlineTtsModel: 'phonon',
+      offlineTtsLanguage: 'en-US',
       offlineTtsVoice: 'freya',
       offlineTtsDelegate: 'auto'
     });

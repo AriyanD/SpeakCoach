@@ -1,6 +1,6 @@
 # Third-party notices: offline text-to-speech
 
-SpeakCoach includes or can download the following third-party components for local English speech synthesis.
+SpeakCoach includes or can download the following third-party components for local speech synthesis.
 
 ## MediaPipe Tasks Audio
 
@@ -32,9 +32,25 @@ SpeakCoach includes or can download the following third-party components for loc
 
 The Apache 2.0 license permits commercial use and redistribution subject to its conditions. Keep the applicable license and copyright notices with distributed builds. Review the upstream model cards and license files again before each public release; model revisions or packaging can change. This notice is informational and is not legal advice.
 
+
+## PocketTTS 100M English model (optional in-app download)
+
+- File: `pocket_tts_en_int8.litertlm`
+- Original model and voice embeddings: Kyutai (PocketTTS / kyutai/tts-voices)
+- LiteRT conversion: LiteRT Community
+- Model card: https://huggingface.co/litert-community/pocket-tts
+- License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+- Pinned model revision: `bca93d6756489f9403f94d66826cfa65f80023a1`
+- Approximate download size: 156 MB
+- Bundled English voices: `alba`, `marius`, `javert`, `jean`, `fantine`, `cosette`, `eponine`, and `azelma`
+- The app downloads this model only when selected. The runtime validates that the file can be loaded and stores a SHA-256 digest after installation so later corruption can be detected. The source revision is pinned; unlike Phonon and Kokoro, no upstream SHA-256 was published in the model card.
+- PocketTTS uses CPU inference and is experimental in SpeakCoach; mid-range device performance has not been validated.
+
+CC BY 4.0 requires appropriate credit, a link to the license, and an indication of changes where applicable. SpeakCoach's conversion and packaging are not a claim of endorsement by Kyutai.
+
 ## Models not included
 
 Piper is not bundled or enabled in this implementation. Its runtime code and individual voice models have separate licensing considerations, so it requires a model-by-model review before inclusion.
 
 
-A copy of the Apache License 2.0 text is included at `LICENSES/Apache-2.0.txt` and in the Android app at `public/licenses/APACHE-2.0.txt`. Third-party notices are also packaged in the Android app at `public/licenses/THIRD_PARTY_NOTICES.txt`.
+The CC BY 4.0 attribution notice and license link are included at `public/licenses/CC-BY-4.0.txt` in the Android app. A copy of the Apache License 2.0 text is included at `LICENSES/Apache-2.0.txt` and in the Android app at `public/licenses/APACHE-2.0.txt`. Third-party notices are also packaged in the Android app at `public/licenses/THIRD_PARTY_NOTICES.txt`.

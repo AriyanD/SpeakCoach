@@ -14,7 +14,7 @@ import { convertPcmBase64ToWavDataUrl } from './pcmWavHelper';
 import { countShadowingLanguageUnits } from '../data/shadowingLanguages';
 import { getActiveShadowingAudioSet, readActiveShadowingAudio, persistActiveShadowingAudio, markActiveSetAudioPlaying, releaseActiveSetAudioPlaying } from './shadowingAudioStore';
 import { getElevenLabsLanguageCode, normalizeSpeechLocale } from './shadowingSpeechLanguage';
-import { getOfflineTtsStatus, OfflineTtsCancelledError, speakOfflineNeuralTts, stopOfflineNeuralTts } from './offlineTtsService';
+import { getOfflineTtsStatus, OfflineTtsCancelledError, speakOfflineNeuralTts, stopOfflineNeuralTts, synthesizeOfflineNeuralTtsAudio, isOfflineTtsLocaleSupported } from './offlineTtsService';
 
 export interface SpeakResult {
   activeTier: ResolvedSlotTier;
@@ -159,6 +159,24 @@ async function findCachedActiveSetAudio(
     return { dataUrl, hash, config: account.config, preset, persistedToActiveSet };
   }
   return null;
+}
+
+async function findCachedOfflineActiveSetAudio(
+  text: string,
+  rate: number,
+  locale: string,
+  setAudio: { setId: string; generation: number; kind: 'sentence' | 'extra' },
+  preferences: Awaited<ReturnType<typeof loadAppSettings>>
+): Promise<{ dataUrl: string; hash: string } | null> {
+  if (!isOfflineTtsLocaleSupported(preferences.offlineTtsModel, locale, preferences.offlineTtsVoice)) return null;
+  const hash = computeAudioCacheHash({
+    providerId: `offline_${preferences.offlineTtsModel}_tts`,
+    voiceOrModel: `${preferences.offlineTtsVoice}|${locale}`,
+    rate,
+    text
+  });
+  const dataUrl = await readActiveShadowingAudio(hash, setAudio.setId);
+  return dataUrl ? { dataUrl, hash } : null;
 }
 
 export async function synthesizeOnlineNeuralAudio(
@@ -778,6 +796,24 @@ export async function speakSentenceWithTierFallback(
   // Durable active-set audio is checked before tier resolution so it remains
   // playable offline and in Tier 3 without contacting a provider.
   if (options?.shadowingSetAudio) {
+    const offlineCached = await findCachedOfflineActiveSetAudio(text, synthesisRate, locale, options.shadowingSetAudio, ttsPreferences);
+    if (offlineCached) {
+      const activeSet = await getActiveShadowingAudioSet();
+      if (activeSet.setId === options.shadowingSetAudio.setId && activeSet.generation === options.shadowingSetAudio.generation) {
+        markActiveSetAudioPlaying(options.shadowingSetAudio.setId, offlineCached.hash);
+        try {
+          await playAudioDataUrl(offlineCached.dataUrl, playbackRate, 30000, options.onPlaybackStart);
+        } finally {
+          await releaseActiveSetAudioPlaying(options.shadowingSetAudio.setId, offlineCached.hash);
+        }
+        const modelName = ttsPreferences.offlineTtsModel === 'kokoro' ? 'Kokoro 82M' : ttsPreferences.offlineTtsModel === 'pocket' ? 'PocketTTS 100M' : 'Phonon 31M';
+        return {
+          activeTier: { slotId:'voice_tts', providerId:`offline_${ttsPreferences.offlineTtsModel}_tts`, providerName:modelName, tier:3, label:'Basic offline', detailLabel:`Offline neural · ${modelName} · saved sentence audio`, isFallback:false },
+          fromCache:true,
+          durationEstimateMs
+        };
+      }
+    }
     const cachedSetAudio = await findCachedActiveSetAudio(text, synthesisRate, locale, options.shadowingSetAudio, voiceSlot);
     if (cachedSetAudio) {
       const activeSet = await getActiveShadowingAudioSet();
@@ -813,17 +849,18 @@ export async function speakSentenceWithTierFallback(
   const usedOfflineTier: { current: ResolvedSlotTier | null } = { current: null };
   let offlinePlaybackCancelled = false;
   const tryOfflineNeural = async (): Promise<ResolvedSlotTier | null> => {
-    if (!locale.toLowerCase().startsWith('en-')) return null;
+    if (!isOfflineTtsLocaleSupported(ttsPreferences.offlineTtsModel, locale, ttsPreferences.offlineTtsVoice)) return null;
     try {
       const result = await speakOfflineNeuralTts(text, {
         modelId: ttsPreferences.offlineTtsModel,
         voiceId: ttsPreferences.offlineTtsVoice,
         rate: playbackRate,
         delegate: ttsPreferences.offlineTtsDelegate,
+        locale,
         onPlaybackStart: options?.onPlaybackStart
       });
       if (!result) return null;
-      const modelName = result.modelId === 'kokoro' ? 'Kokoro 82M' : 'Phonon 31M';
+      const modelName = result.modelId === 'kokoro' ? 'Kokoro 82M' : result.modelId === 'pocket' ? 'PocketTTS 100M' : 'Phonon 31M';
       const tier: ResolvedSlotTier = {
         slotId: 'voice_tts', providerId: `offline_${result.modelId}_tts`,
         providerName: modelName, tier: 3, label: 'Basic offline',
@@ -976,14 +1013,42 @@ export async function preloadSentenceAudio(text: string, options?: { locale?: st
       const appPreferences = await loadAppSettings();
       // Avoid API quota use when a compatible local model is installed. In browser previews
       // or on unsupported Android versions, retain the existing API prefetch behavior.
-      if (appPreferences.ttsPriority === 'offline-only' || appPreferences.ttsPriority === 'android-only') return false;
-      if (appPreferences.ttsPriority === 'offline-first') {
+      if (appPreferences.ttsPriority === 'android-only') return false;
+      if (appPreferences.ttsPriority === 'offline-first' || appPreferences.ttsPriority === 'offline-only') {
         const localStatus = await getOfflineTtsStatus();
-        const localModelReady = appPreferences.offlineTtsModel === 'kokoro'
-          ? localStatus.kokoroInstalled || localStatus.phononInstalled
-          : localStatus.phononInstalled;
-        if (localStatus.supported && localModelReady) return false;
+        const modelReady = appPreferences.offlineTtsModel === 'kokoro'
+          ? localStatus.kokoroInstalled
+          : appPreferences.offlineTtsModel === 'pocket' ? localStatus.pocketInstalled : localStatus.phononInstalled;
+        const localeReady = isOfflineTtsLocaleSupported(appPreferences.offlineTtsModel, locale, appPreferences.offlineTtsVoice);
+        if (localStatus.supported && modelReady && localeReady) {
+          const offlineHash = computeAudioCacheHash({
+            providerId: `offline_${appPreferences.offlineTtsModel}_tts`,
+            voiceOrModel: `${appPreferences.offlineTtsVoice}|${locale}`,
+            rate: 1,
+            text: normalizedText
+          });
+          if (options?.shadowingSetAudio) {
+            const existing = await readActiveShadowingAudio(offlineHash, options.shadowingSetAudio.setId);
+            if (existing) return true;
+          }
+          const audioDataUrl = await synthesizeOfflineNeuralTtsAudio(normalizedText, {
+            modelId: appPreferences.offlineTtsModel,
+            voiceId: appPreferences.offlineTtsVoice,
+            delegate: appPreferences.offlineTtsDelegate,
+            locale,
+            rate: 1
+          });
+          if (!audioDataUrl) return false;
+          if (options?.shadowingSetAudio) {
+            const persisted = await persistActiveShadowingAudio({ ...options.shadowingSetAudio, hash: offlineHash, dataUrl: audioDataUrl });
+            if (persisted) await setCachedTtsAudio(offlineHash, audioDataUrl);
+            return persisted;
+          }
+          await setCachedTtsAudio(offlineHash, audioDataUrl);
+          return true;
+        }
       }
+      if (appPreferences.ttsPriority === 'offline-only') return false;
       const configs = await loadAllSlotsConfig();
       if (options?.shadowingSetAudio) {
         const cached = await findCachedActiveSetAudio(normalizedText, 1, locale, options.shadowingSetAudio, configs.voice_tts);

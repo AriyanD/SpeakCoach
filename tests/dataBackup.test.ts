@@ -89,7 +89,7 @@ describe('backup file compatibility', () => {
       authStyle: 'query_param'
     };
     await saveAllSlotsConfig(source);
-    await saveAppSettings({ allowBuiltinFallback: false, theme: 'dark', autoPlayNextShadowing: true, autoTranslateSentenceSets: true, explainGrammarInTranslationLanguage: true, shadowingDifficulty: 'ielts', translationTargetLanguage: 'sv' });
+    await saveAppSettings({ allowBuiltinFallback: false, theme: 'dark', autoPlayNextShadowing: true, autoTranslateSentenceSets: true, autoDownloadShadowingAudio: true, explainGrammarInTranslationLanguage: true, ttsPriority: 'offline-only', offlineTtsModel: 'pocket', offlineTtsLanguage: 'en-US', offlineTtsVoice: 'cosette', shadowingDifficulty: 'ielts', translationTargetLanguage: 'sv' });
     await saveApiKey('voice_tts', 'openai_tts', 'voice-secret-key');
     await saveApiKey('voice_tts', 'azure_tts', 'voice-secondary-secret', 'secondary');
     await saveApiKey('llm_generator', 'gemini_gen', 'generator-secret-key');
@@ -128,7 +128,7 @@ describe('backup file compatibility', () => {
       modelOrVoice: 'gemini-backup-model',
       authStyle: 'query_param'
     });
-    await expect(loadAppSettings()).resolves.toMatchObject({ allowBuiltinFallback: false, theme: 'dark', autoPlayNextShadowing: true, autoTranslateSentenceSets: true, explainGrammarInTranslationLanguage: true, shadowingDifficulty: 'ielts', translationTargetLanguage: 'sv' });
+    await expect(loadAppSettings()).resolves.toMatchObject({ allowBuiltinFallback: false, theme: 'dark', autoPlayNextShadowing: true, autoTranslateSentenceSets: true, autoDownloadShadowingAudio: true, explainGrammarInTranslationLanguage: true, ttsPriority: 'offline-only', offlineTtsModel: 'pocket', offlineTtsLanguage: 'en-US', offlineTtsVoice: 'cosette', shadowingDifficulty: 'ielts', translationTargetLanguage: 'sv' });
     await expect(loadAppSettings()).resolves.not.toHaveProperty('showQuestionText');
     await expect(loadApiKey('voice_tts', 'openai_tts')).resolves.toBe('voice-secret-key');
     await expect(loadApiKey('voice_tts', 'azure_tts', 'secondary')).resolves.toBe('voice-secondary-secret');
@@ -258,6 +258,30 @@ describe('backup restore safety', () => {
       'How do people learn to repair household objects?',
       'Should local communities maintain shared gardens?'
     ]));
+  });
+
+  it('exports generated questions and Shadowing sentence sets separately from IELTS test dates', async () => {
+    const generated = await createBackup('generated-content');
+    expect(generated.type).toBe('generated-content');
+    expect(generated).toHaveProperty('ieltsQuestionSets');
+    expect(generated).toHaveProperty('shadowingHistory');
+    expect(generated).not.toHaveProperty('ielts');
+
+    const history = await createBackup('ielts-history');
+    expect(history.type).toBe('ielts-history');
+    expect(history).toHaveProperty('ielts');
+    expect(history).not.toHaveProperty('ieltsQuestionSets');
+    expect(history).not.toHaveProperty('shadowingHistory');
+
+    expect(normalizeBackupPayload(generated, 'generated-content').type).toBe('generated-content');
+    expect(normalizeBackupPayload(history, 'ielts-history').type).toBe('ielts-history');
+  });
+
+  it('keeps the original combined test-data backup format available for older exports', async () => {
+    const backup = await createBackup('test-data');
+    expect(backup).toHaveProperty('ielts');
+    expect(backup).toHaveProperty('ieltsQuestionSets');
+    expect(normalizeBackupPayload(backup, 'test-data').type).toBe('test-data');
   });
 
   it('includes generated question sets in test-data backups', async () => {

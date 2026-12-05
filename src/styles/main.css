@@ -4753,3 +4753,60 @@ html.sc-session-focus .bottom-nav { display: none !important; }
 .offline-tts-actions { align-items: center; }
 .offline-tts-model-status { overflow-wrap: anywhere; }
 .offline-tts-card .form-select { min-width: 0; }
+
+
+/* Consolidated API settings sections and offline voice selectors. */
+.settings-api-card { display:flex; flex-direction:column; gap:0; }
+.settings-api-subsection { margin-top:18px; padding-top:16px; border-top:1px solid var(--border); }
+.settings-api-subsection .card-header { margin-bottom:10px; }
+.settings-api-subsection .test-all-box { margin-top:8px; }
+.settings-api-backup-subsection .backup-security-warning { margin:10px 0; }
+.test-data-backup-card { margin-top:16px; }
+.generated-content-backup-card .backup-section,
+.ielts-history-backup-card .backup-section { margin-top:12px; }
+
+.offline-tts-card { position:relative; overflow:visible; gap:14px; }
+.offline-tts-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:14px; }
+.offline-tts-picker-field { min-width:0; display:flex; flex-direction:column; gap:7px; }
+.offline-tts-picker { position:relative; width:100%; }
+.offline-tts-picker .provider-picker-trigger { min-height:46px; }
+.offline-tts-picker-options { top:calc(100% + 4px); z-index:65; }
+.offline-tts-picker.is-disabled { opacity:.5; pointer-events:none; }
+.offline-tts-primary-actions { display:flex; flex-direction:column; gap:8px; }
+.offline-tts-wide-action { width:100%; min-height:46px; justify-content:center; }
+.offline-tts-backup-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:-4px; }
+.offline-tts-backup-actions .btn { width:100%; min-width:0; min-height:44px; padding-inline:8px; white-space:normal; }
+.offline-tts-model-status { overflow-wrap:anywhere; }
+.offline-tts-model-note { line-height:1.55; margin:0; }
+.offline-tts-license-links { margin:0; }
+.offline-tts-license-links a { color:var(--accent); text-decoration:underline; text-underline-offset:2px; }
+.offline-quality-notice { padding:11px 13px; border:1px solid color-mix(in srgb,var(--warning) 45%,var(--border)); border-radius:12px; background:var(--warning-bg); color:var(--text-primary); }
+.offline-quality-notice strong { display:block; font-size:.88rem; }
+.offline-quality-notice p { margin:5px 0 0; font-size:.8rem; line-height:1.5; color:var(--text-secondary); }
+.offline-tts-performance-note { display:block; }
+@media(max-width:390px) {
+  .offline-tts-backup-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .offline-tts-backup-actions .btn { font-size:.76rem; }
+}
+
+/* Three controls stay on one row: generate, auto-save audio and auto-translate. */
+.shadowing-main-card .sh-generate-actions { display:flex; align-items:stretch; gap:7px; flex-wrap:nowrap; }
+.shadowing-main-card #sh-generate-ai-btn { flex:1 1 0; min-width:0; padding-inline:9px; white-space:nowrap; }
+.shadowing-main-card #sh-auto-download-audio-toggle,
+.shadowing-main-card #sh-auto-translate-toggle { flex:0 0 44px; width:44px; min-width:44px; padding:6px; }
+.sh-auto-audio-status { margin:8px 0 0; padding:8px 10px; border-radius:9px; background:var(--bg-elevated); line-height:1.45; }
+.sh-auto-audio-status[hidden] { display:none; }
+.sh-auto-download-toggle.is-processing { animation:sh-audio-download-blink 850ms ease-in-out infinite; }
+@keyframes sh-audio-download-blink {
+  0%,100% { opacity:1; box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 15%,transparent); }
+  50% { opacity:.38; box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 26%,transparent); }
+}
+@media(max-width:380px) {
+  .shadowing-main-card .sh-generate-actions { gap:5px; }
+  .shadowing-main-card #sh-generate-ai-btn { padding-inline:6px; font-size:.78rem; }
+  .shadowing-main-card #sh-auto-download-audio-toggle,
+  .shadowing-main-card #sh-auto-translate-toggle { flex-basis:40px; width:40px; min-width:40px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .sh-auto-download-toggle.is-processing { animation:none; outline:2px solid var(--accent); outline-offset:2px; }
+}
