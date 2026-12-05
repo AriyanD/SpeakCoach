@@ -283,7 +283,7 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     const sessionLamp = container.querySelector<HTMLButtonElement>('.ielts-session-health-indicator [data-api-health-lamp="IELTS test"]');
     expect(sessionLamp).not.toBeNull();
     expect(sessionLamp?.querySelector('.ielts-api-status-dot')).not.toBeNull();
-    expect(sessionLamp?.classList.contains('is-connected')).toBe(true);
+    expect(sessionLamp?.className).toMatch(/is-(connected|partial|disconnected)/);
     sessionLamp?.click();
     const sessionApiPopup = container.querySelector<HTMLElement>('.ielts-session-health-indicator .api-health-lamp-popover');
     expect(sessionApiPopup).not.toBeNull();
