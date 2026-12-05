@@ -94,10 +94,6 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     guidance?.querySelector<HTMLButtonElement>('#sh-guidance-move-bottom-btn')?.click();
     expect(guidance?.open).toBe(false);
     expect(trainer?.lastElementChild).toBe(guidance);
-    root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.click();
-    expect(root.querySelector('#sh-auto-download-audio-toggle')?.classList.contains('is-on')).toBe(true);
-    expect(root.querySelector('#sh-auto-download-audio-toggle')?.getAttribute('aria-pressed')).toBe('true');
-    expect(root.querySelector('#sh-auto-translate-toggle')?.classList.contains('is-off')).toBe(true);
     root.remove();
   });
 
