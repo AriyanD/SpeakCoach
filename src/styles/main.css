@@ -4801,26 +4801,35 @@ html.sc-session-focus .bottom-nav { display: none !important; }
 .shadowing-main-card #sh-generate-ai-btn { flex:1 1 0; min-width:0; padding-inline:9px; white-space:nowrap; }
 .shadowing-main-card #sh-auto-download-audio-toggle,
 .shadowing-main-card #sh-auto-translate-toggle { flex:0 0 44px; width:44px; min-width:44px; padding:6px; }
-.sh-auto-download-toggle { position:relative; display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; overflow:visible; }
-  .sh-auto-download-toggle { min-height:50px; padding:4px 5px; gap:0; }
-.sh-auto-download-toggle .sh-auto-audio-icon { position:absolute; inset:2px 0 auto; display:grid; place-items:center; width:100%; height:36px; pointer-events:none; }
-.sh-auto-download-toggle .sh-auto-audio-progress { display:block; width:36px; height:36px; overflow:visible; }
+/* Auto-prepare audio toggle (icon with progress ring + "n/20" counter inside the button).
+   .sc-ui .btn in stitch-ui.css uses `all: unset`, which resets position, overflow,
+   backdrop-filter and animation on the button. Without `position: relative` the
+   absolutely placed icon/counter/tooltip escaped to the page, so these rules carry the
+   button id (specificity wins over `.sc-ui .btn`) and lay the content out in normal flow. */
+#sh-auto-download-audio-toggle.sh-auto-download-toggle {
+  position:relative; display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:1px; padding:3px 2px; overflow:visible; line-height:1;
+}
+#sh-auto-download-audio-toggle .sh-auto-audio-icon { position:static; display:block; flex:none; width:28px; height:28px; pointer-events:none; }
+#sh-auto-download-audio-toggle .sh-auto-audio-progress { display:block; width:100%; height:100%; overflow:visible; }
+#sh-auto-download-audio-toggle.is-processing .sh-auto-audio-icon { width:24px; height:24px; }
 .sh-auto-audio-progress-value { fill:none; stroke:var(--accent); stroke-linecap:round; transition:stroke-dashoffset .2s ease; }
-.sh-auto-download-toggle .sh-auto-audio-count { position:absolute; left:50%; bottom:3px; transform:translateX(-50%); display:block; padding:0 2px; color:currentColor; font-size:.52rem; font-weight:800; line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums; }
-.sh-auto-audio-error-icon { position:absolute; right:2px; bottom:2px; }
-.sh-auto-download-toggle:active::after { opacity:1; visibility:visible; transform:translate(-50%,0); }
+#sh-auto-download-audio-toggle .sh-auto-audio-count { display:block; flex:none; padding:0; color:currentColor; font-size:10px; font-weight:700; line-height:10px; white-space:nowrap; font-variant-numeric:tabular-nums; pointer-events:none; }
+#sh-auto-download-audio-toggle .sh-auto-audio-count:empty { display:none; }
 .sh-auto-audio-error-icon { display:grid; place-items:center; width:12px; height:12px; border-radius:50%; background:var(--warning-bg, #fff3cd); color:var(--warning, #9a6700); border:1px solid currentColor; font-size:.55rem; font-weight:900; line-height:1; }
 .sh-auto-audio-error-icon:empty { display:none; }
+#sh-auto-download-audio-toggle .sh-auto-audio-error-icon { position:absolute; top:2px; right:2px; }
 .sh-auto-download-toggle::after { content:attr(data-tooltip); position:absolute; left:50%; bottom:calc(100% + 9px); z-index:100; width:max-content; max-width:min(280px,80vw); padding:8px 10px; border:1px solid var(--border); border-radius:9px; background:var(--bg-elevated); color:var(--text-primary); box-shadow:0 5px 18px #0002; font-size:.72rem; font-weight:500; line-height:1.4; text-align:left; white-space:normal; opacity:0; visibility:hidden; transform:translate(-50%,4px); pointer-events:none; transition:opacity .15s ease,transform .15s ease,visibility .15s ease; }
 .sh-auto-download-toggle:hover::after,
-.sh-auto-download-toggle:focus-visible::after { opacity:1; visibility:visible; transform:translate(-50%,0); }
- .sh-auto-download-toggle.is-processing { animation:sh-audio-heartbeat 1050ms ease-in-out infinite; transform-origin:center; }
+.sh-auto-download-toggle:focus-visible::after,
+.sh-auto-download-toggle:active::after { opacity:1; visibility:visible; transform:translate(-50%,0); }
+/* Heartbeat while audio is being prepared in the background (lub-dub fade on the icon only). */
+#sh-auto-download-audio-toggle.is-processing .sh-auto-audio-icon { animation:sh-audio-heartbeat 1100ms ease-in-out infinite; transform-origin:center; }
 @keyframes sh-audio-heartbeat {
-  0%,100% { transform:scale(1); box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 15%,transparent); }
-  14% { transform:scale(1.09); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent); }
-  28% { transform:scale(1); }
-  42% { transform:scale(1.06); box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent); }
-  56%,100% { transform:scale(1); }
+  0%,56%,100% { opacity:.45; transform:scale(1); }
+  14% { opacity:1; transform:scale(1.14); }
+  28% { opacity:.65; transform:scale(1); }
+  42% { opacity:1; transform:scale(1.08); }
 }
 @media(max-width:380px) {
   .shadowing-main-card .sh-generate-actions { gap:5px; }
@@ -4829,7 +4838,8 @@ html.sc-session-focus .bottom-nav { display: none !important; }
   .shadowing-main-card #sh-auto-translate-toggle { flex-basis:40px; width:40px; min-width:40px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .sh-auto-download-toggle.is-processing { animation:none; outline:2px solid var(--accent); outline-offset:2px; }
+  #sh-auto-download-audio-toggle.is-processing .sh-auto-audio-icon { animation:none; opacity:1; }
+  #sh-auto-download-audio-toggle.is-processing { outline:2px solid var(--accent); outline-offset:2px; }
 }
 
 .api-health-lamp-popover .is-fallback { color:var(--success); }
