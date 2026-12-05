@@ -468,6 +468,7 @@ export class IeltsSessionController {
     try {
       const voiceResult = await speakSentenceWithTierFallback(promptText, {
         rate: 1.0,
+        useOfflineCache: true,
         onPlaybackStart: () => {
           if (!this.isSessionActive || this.stepRunToken !== token || this.examinerAudioStarted) return;
           this.examinerAudioStarted = true;
