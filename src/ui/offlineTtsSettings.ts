@@ -112,13 +112,13 @@ export function renderOfflineTtsSettingsHtml(settings: AppSettings, status: Offl
       <div class="offline-tts-model-status status-box info" id="offline-tts-status" role="status" aria-live="polite">${initialStatus}</div>
       <div class="offline-tts-primary-actions">
         ${!installed ? `<button type="button" class="btn btn-primary offline-tts-wide-action" id="offline-tts-download-model" ${!status.supported ? 'disabled' : ''}>Download ${model === 'phonon' ? 'Phonon · about 84 MiB' : model === 'kokoro' ? 'Kokoro · about 295 MB (all 9 languages)' : 'PocketTTS · about 156 MB'}</button>` : ''}
-        ${installed ? '<button type="button" class="btn btn-secondary offline-tts-wide-action" id="offline-tts-delete-model">Remove downloaded model</button>' : ''}
         <button type="button" class="btn btn-secondary offline-tts-wide-action" id="offline-tts-preview" ${!status.supported || !installed ? 'disabled' : ''}>Preview selected offline voice</button>
       </div>
       <div class="btn-row offline-tts-backup-actions">
         <button type="button" class="btn btn-secondary" id="offline-tts-import-model" ${!status.supported ? 'disabled' : ''}>Import model</button>
         <button type="button" class="btn btn-secondary" id="offline-tts-export-model" ${!installed ? 'disabled' : ''}>Export model</button>
       </div>
+      ${installed ? '<div class="offline-tts-danger-actions"><button type="button" class="btn btn-secondary offline-tts-danger-action" id="offline-tts-delete-model">Remove downloaded model</button></div>' : ''}
       <p class="card-subtitle offline-tts-model-note">Downloaded model files are stored in private app storage. Import/export lets you move a model between your own devices. Voice choices are part of each model package and are not separate downloads. Android system fallback voices may require their own offline voice package.</p>
       <p class="card-subtitle offline-tts-license-links"><a href="/licenses/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener noreferrer">Third-party notices</a> · <a href="/licenses/APACHE-2.0.txt" target="_blank" rel="noopener noreferrer">Apache 2.0 license</a> · <a href="/licenses/CC-BY-4.0.txt" target="_blank" rel="noopener noreferrer">PocketTTS CC BY 4.0</a></p>
     </section>
