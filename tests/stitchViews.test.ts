@@ -94,7 +94,7 @@ describe('IELTS library and live session after the Stitch redesign', () => {
     const setsCard = container.querySelector('.sc-sets-card');
     expect(setsCard?.querySelector('#ielts-generation-prev-btn')).not.toBeNull();
     expect(setsCard?.querySelector('#ielts-generation-next-btn')).not.toBeNull();
-    expect(setsCard?.querySelector('.ielts-topic-field > #ielts-set-notice')).not.toBeNull();
+    expect(setsCard?.querySelector('#ielts-generate-body > #ielts-set-notice')).not.toBeNull();
     expect(container.querySelector('.ielts-library-heading h2')?.textContent).toContain('Your question sets');
     const start = container.querySelector<HTMLButtonElement>('.ielts-set-start');
     expect(start?.textContent?.trim()).toBe('Start');
