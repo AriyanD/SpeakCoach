@@ -31,6 +31,18 @@ describe('resizable Shadowing scroll fields', () => {
     cleanupRestored();
   });
 
+  it('supports touch and mouse pointer dragging to change the panel height', () => {
+    const field = createField();
+    const cleanup = bindResizableScrollField(field);
+    const handle = field.querySelector<HTMLButtonElement>('[data-resize-handle]')!;
+    handle.dispatchEvent(new MouseEvent('pointerdown', { clientY: 100, button: 0, bubbles: true, cancelable: true }));
+    window.dispatchEvent(new MouseEvent('pointermove', { clientY: 148, bubbles: true, cancelable: true }));
+    expect(field.style.height).toBe('160px');
+    window.dispatchEvent(new Event('pointerup'));
+    expect(localStorage.getItem('speakcoach_shadowing_resizable_panel_v1:grammar')).toBe('160');
+    cleanup();
+  });
+
   it('restores a different saved height for the conversation panel', () => {
     localStorage.setItem('speakcoach_shadowing_resizable_panel_v1:chat', '240');
     const field = createField('chat');
