@@ -100,7 +100,7 @@ export function renderOfflineTtsSettingsHtml(settings: AppSettings, status: Offl
         ])}
         ${renderPicker('offline-tts-voice',model === 'kokoro' ? 'Preferred English voice' : 'Voice',voice,voices)}
         ${model === 'kokoro' ? renderPicker('offline-tts-delegate','Kokoro processing',settings.offlineTtsDelegate,[
-          ['auto','Automatic (GPU if available)'],['cpu','CPU only']
+          ['auto','Recommended · CPU default'],['cpu','CPU only'],['gpu','Experimental GPU acceleration']
         ]) : ''}
       </div>
       <p class="card-subtitle offline-tts-language-note">${model === 'kokoro'
