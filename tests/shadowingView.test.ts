@@ -5,6 +5,8 @@ import { networkMonitor } from '../src/services/networkMonitor';
 import { clearLastShadowingAttempt } from '../src/services/shadowingTelemetry';
 import { clearAllRuntimeFailures } from '../src/services/tierManager';
 import { saveSelectedShadowingLanguage } from '../src/services/shadowingLanguageHistory';
+import * as ttsService from '../src/services/ttsService';
+import * as shadowingGenerator from '../src/services/shadowingAiGenerator';
 
 describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallback & Diagnostics)', () => {
   beforeEach(async () => {
@@ -114,12 +116,13 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     root.remove();
   });
 
-  it('toggles and persists automatic sentence-audio downloads independently of auto-translation', async () => {
+  it('starts preparing the active set immediately when automatic audio is enabled', async () => {
     const root = document.createElement('div');
     document.body.appendChild(root);
+    const prepareSpy = vi.spyOn(ttsService, 'preloadSentenceAudio').mockResolvedValue(true);
     await bootstrapApp(root, 'shadowing');
-    // Wait for the first asynchronous offline sentence-history render before interacting.
     await new Promise(resolve => setTimeout(resolve, 40));
+    expect(prepareSpy).not.toHaveBeenCalled();
     const toggle = root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
     expect(toggle?.getAttribute('aria-pressed')).toBe('false');
     const initialAutoTranslation = root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.getAttribute('aria-pressed');
@@ -128,10 +131,38 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(updated?.classList.contains('is-on')).toBe(true);
     expect(updated?.getAttribute('aria-pressed')).toBe('true');
     expect(root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.getAttribute('aria-pressed')).toBe(initialAutoTranslation);
-    await new Promise(resolve => setTimeout(resolve, 30));
+    await vi.waitFor(() => expect(prepareSpy).toHaveBeenCalled());
+    expect(prepareSpy.mock.calls[0][1]).toMatchObject({ preferOfflineModel: true });
     const { loadAppSettings } = await import('../src/storage/appSettings');
     await expect(loadAppSettings()).resolves.toMatchObject({ autoDownloadShadowingAudio: true });
     root.remove();
+    prepareSpy.mockRestore();
+  });
+
+  it('starts new-set audio preparation only after the new set becomes the rendered active set', async () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const { saveAppSettings } = await import('../src/storage/appSettings');
+    await saveAppSettings({ autoDownloadShadowingAudio: true });
+    const generated = Array.from({ length: 20 }, (_, index) => ({
+      id: `test-generated-${index}`,
+      difficulty: 'easy' as const,
+      topic: 'Daily life',
+      text: `A generated practice sentence number ${index + 1} contains enough words for natural spoken English.`,
+      phoneticFocus: 'The word “practice”',
+      expectedTotalDurationMs: 3500
+    }));
+    const generateSpy = vi.spyOn(shadowingGenerator, 'generateAiShadowingSentenceBatch').mockResolvedValue(generated);
+    const prepareSpy = vi.spyOn(ttsService, 'preloadSentenceAudio').mockResolvedValue(true);
+    await bootstrapApp(root, 'shadowing');
+    await new Promise(resolve => setTimeout(resolve, 40));
+    root.querySelector<HTMLButtonElement>('#sh-generate-ai-btn')?.click();
+    await vi.waitFor(() => expect(generateSpy).toHaveBeenCalled());
+    await vi.waitFor(() => expect(prepareSpy).toHaveBeenCalled());
+    expect(prepareSpy.mock.calls[0][1]).toMatchObject({ preferOfflineModel: true });
+    root.remove();
+    generateSpy.mockRestore();
+    prepareSpy.mockRestore();
   });
 
   it('starts with offline sentence sets, removes source choice, and reports missing AI configuration', async () => {
