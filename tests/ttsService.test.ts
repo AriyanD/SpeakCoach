@@ -17,6 +17,7 @@ import { IeltsSessionController } from '../src/services/ieltsSessionEngine';
 import { generateIeltsSessionPlan } from './fixtures/legacyIeltsQuestionBank';
 import { audioRecorder } from '../src/services/audioRecorder';
 import { saveApiKey } from '../src/storage/keyStore';
+import { saveAppSettings } from '../src/storage/appSettings';
 import { saveSlotConfig, saveSlotConnectionTestResult } from '../src/storage/localStore';
 
 class ImmediateAudioMock {
@@ -64,6 +65,9 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
     clearGeminiLanguageFailures();
     clearAllRuntimeFailures();
     networkMonitor.setOnline(true);
+    // These cases verify the online provider path; keep the local model from
+    // taking precedence when the test runner exposes a native TTS bridge.
+    await saveAppSettings({ ttsPriority: 'api-first' });
   });
 
   it('uses Tier 3 Android Native TTS when no API key is configured', async () => {
