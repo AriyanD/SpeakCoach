@@ -139,6 +139,10 @@ export function bindOfflineTtsSettings(root: HTMLElement, settings: AppSettings,
     try { Object.assign(settings, await saveAppSettings(patch)); }
     catch { setStatus('Could not save the offline voice preference. Please try again.', 'fail'); }
   };
+  if (settings.offlineTtsModel !== 'kokoro') {
+    const modelVoices = voicesFor(settings.offlineTtsModel as OfflineModel);
+    if (!modelVoices.some(([id]) => id === settings.offlineTtsVoice)) void save({ offlineTtsVoice: modelVoices[0][0] });
+  }
   const closePickers = (): void => {
     section.querySelectorAll<HTMLElement>('.offline-tts-picker').forEach(picker => {
       picker.classList.remove('open');
