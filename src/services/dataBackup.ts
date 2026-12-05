@@ -104,12 +104,13 @@ export function normalizeBackupPayload(payload: unknown, kind: BackupKind): Reco
     throw new Error('The selected file does not contain a SpeakCoach backup object.');
   }
   const raw = payload as Record<string, any>;
+  // Backward compatibility: untyped legacy exports use the original combined test-data format.
+  // New split exports always carry an explicit type and are selected without inference.
   const inferredType = raw.type ?? (
     raw.configs || Array.isArray(raw.apiKeys) ? 'ai-settings' :
-    raw.ielts !== undefined && raw.ieltsQuestionSets !== undefined ? 'test-data' :
-    raw.ieltsQuestionSets !== undefined || raw.shadowingHistory !== undefined || raw.shadowingGenerationVariety !== undefined ? 'generated-content' :
-    raw.ielts !== undefined || raw.lastShadowingAttempt !== undefined ? 'ielts-history' :
-    raw.seenQuestions || raw.seenLlmQuestions || raw.seenLlmTitles || raw.seenLlmPart1Topics || raw.ieltsGenerationQuality !== undefined ? 'generated-content' : undefined
+    raw.ielts || raw.ieltsQuestionSets || raw.seenQuestions || raw.seenLlmQuestions || raw.seenLlmTitles ||
+    raw.seenLlmPart1Topics || raw.ieltsGenerationQuality !== undefined || raw.lastShadowingAttempt !== undefined ||
+    raw.shadowingHistory !== undefined || raw.shadowingGenerationVariety !== undefined ? 'test-data' : undefined
   );
   const acceptedAppIds = new Set(['SpeakCoach']);
   if (raw.app !== undefined && !acceptedAppIds.has(String(raw.app))) {

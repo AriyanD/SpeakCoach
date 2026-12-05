@@ -131,7 +131,7 @@ export function renderOfflineTtsSettingsHtml(settings: AppSettings, status: Offl
       </div>
       <div class="btn-row offline-tts-backup-actions">
         <button type="button" class="btn btn-secondary" id="offline-tts-import-model" ${model === 'phonon' ? 'disabled' : ''}>Import model file</button>
-        <button type="button" class="btn btn-secondary" id="offline-tts-export-model" ${!installed ? 'disabled' : ''}>Export model file</button>
+        <button type="button" class="btn btn-secondary" id="offline-tts-export-model" ${model === 'phonon' || !installed ? 'disabled' : ''}>Export model file</button>
       </div>
       <p class="card-subtitle offline-tts-model-note">Model files are stored in private app storage. Import/export lets you move optional downloaded models between your own devices. All voices in a model bundle are already packaged together; downloading only two voice IDs does not meaningfully reduce its size. Android system fallback voices may require their own offline voice package.</p>
       <p class="card-subtitle offline-tts-license-links"><a href="/licenses/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener noreferrer">Third-party notices</a> · <a href="/licenses/APACHE-2.0.txt" target="_blank" rel="noopener noreferrer">Apache 2.0 license</a> · <a href="/licenses/CC-BY-4.0.txt" target="_blank" rel="noopener noreferrer">PocketTTS CC BY 4.0</a></p>
@@ -139,7 +139,7 @@ export function renderOfflineTtsSettingsHtml(settings: AppSettings, status: Offl
   `;
 }
 
-export function bindOfflineTtsSettings(root: HTMLElement, settings: AppSettings): void {
+export function bindOfflineTtsSettings(root: HTMLElement, settings: AppSettings, initialStatus?: OfflineTtsStatus): void {
   const section = root.querySelector<HTMLElement>('.offline-tts-card');
   if (!section) return;
   
@@ -183,9 +183,9 @@ export function bindOfflineTtsSettings(root: HTMLElement, settings: AppSettings)
     wrapper.innerHTML = current;
     const replacement = wrapper.firstElementChild;
     if (replacement) section.replaceWith(replacement);
-    bindOfflineTtsSettings(root, settings);
+    bindOfflineTtsSettings(root, settings, lastStatus);
   };
-  let lastStatus: OfflineTtsStatus = { supported: false, androidApi: 0, phononInstalled: false, kokoroInstalled: false, pocketInstalled: false, phononBytes: 0, kokoroBytes: 0, pocketBytes: 0 };
+  let lastStatus: OfflineTtsStatus = initialStatus ?? { supported: false, androidApi: 0, phononInstalled: false, kokoroInstalled: false, pocketInstalled: false, phononBytes: 0, kokoroBytes: 0, pocketBytes: 0 };
   void getOfflineTtsStatus().then(status => {
     lastStatus = status;
     const currentSection = root.querySelector<HTMLElement>('.offline-tts-card');

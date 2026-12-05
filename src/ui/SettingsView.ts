@@ -159,6 +159,60 @@ export async function renderSettingsView(
   const browserKeyStorageNoticeHtml = Capacitor.isNativePlatform()
     ? ''
     : '<aside class="offline-quality-notice" role="note"><strong>Browser API-key storage</strong><p>In a desktop browser, API keys are stored in browser app storage and are not encrypted by Android Keystore. Use a trusted personal device and avoid shared browsers. Android installs use Android Keystore.</p></aside>';
+  const quickSetup = `      <div class="quick-setup-disclosure">
+        <button type="button" class="btn btn-secondary quick-setup-toggle" id="quick-setup-toggle" aria-expanded="false" aria-controls="quick-setup-panel">
+          <span class="quick-setup-toggle-title">${STITCH_ICON.bolt}<span>Quick Setup</span></span><span class="quick-setup-toggle-icon" aria-hidden="true">＋</span>
+        </button>
+        <div class="quick-setup-panel" id="quick-setup-panel" hidden>
+          <p class="card-subtitle">For the best experience, we recommend configuring the providers manually in API Settings below. If you use free API plans, separate accounts may help distribute legitimate usage where the provider's terms allow it.</p>
+          <p class="card-subtitle">Quick Setup assigns Google Gemini as the default provider for most features and Groq as the backup. IELTS Evaluator uses Groq first with Gemini as backup. Voice/TTS can also use Groq Orpheus (WAV) when selected manually; Quick Setup keeps Gemini as the default. Both keys are optional if already stored; missing keys leave that provider unverified.</p>
+          <div class="quick-setup-provider-cards">
+            <div class="quick-setup-provider-card">
+              <div class="quick-setup-provider-head">
+                <span class="quick-setup-provider-name">Google Gemini</span>
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer"><span>Get a Google Gemini API key</span>${STITCH_ICON.external}</a>
+              </div>
+              <label class="form-label" for="quick-setup-gemini-key">Gemini API key</label>
+              <input type="password" class="form-input" id="quick-setup-gemini-key" autocomplete="off" placeholder="Paste Gemini key (optional if already saved)" />
+            </div>
+            <div class="quick-setup-provider-card">
+              <div class="quick-setup-provider-head">
+                <span class="quick-setup-provider-name">Groq</span>
+                <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer"><span>Get a Groq API key</span>${STITCH_ICON.external}</a>
+              </div>
+              <label class="form-label" for="quick-setup-groq-key">Groq API key (optional)</label>
+              <input type="password" class="form-input" id="quick-setup-groq-key" autocomplete="off" placeholder="Paste Groq key (optional)" />
+            </div>
+          </div>
+          <p class="card-subtitle">Quick Setup fills API 1 and API 2 for all compatible features. API 2 is the fallback. Groq Orpheus is available as an optional Voice/TTS provider, but is not selected automatically. Connection checks run sequentially.</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="quick-setup-run-btn">Set up recommended providers</button>
+          </div>
+          <ul class="quick-setup-checklist" id="quick-setup-checklist">
+            ${SLOT_ORDER.map((slotId) => `<li data-quick-setup-slot="${slotId}"><span>${escapeHtml(SLOT_DEFINITIONS[slotId].title.replace(/^\d+\.\s*/, ''))}</span><span class="card-subtitle">Not checked</span></li>`).join('')}
+          </ul>
+          <div id="quick-setup-status" class="status-box info" role="status" aria-live="polite">Quick Setup fills both API slots automatically. It keeps API 2 as a fallback; Voice/TTS has no Groq-compatible backup. Connections are checked sequentially. Missing API keys leave those providers unverified.</div>
+          <div class="quick-custom-provider">
+            <label class="form-label"><input type="checkbox" id="quick-custom-enabled" /> Use custom URL and model</label>
+            <div id="quick-custom-panel" hidden>
+              <p class="card-subtitle">Enter a provider's base URL and API key, then fetch its model list or type a model ID manually. SpeakCoach will test each feature with its actual request format (TTS, STT, generation, evaluation and translation) before offering to apply the configuration. Tests may consume API quota.</p>
+              <div class="form-grid">
+                <div class="form-field"><label class="form-label" for="quick-custom-url">Provider base URL</label><input type="url" class="form-input" id="quick-custom-url" placeholder="https://api.example.com/v1" autocomplete="url" /></div>
+                <div class="form-field"><label class="form-label" for="quick-custom-key">API key</label><input type="password" class="form-input" id="quick-custom-key" placeholder="Paste API key" autocomplete="off" /></div>
+                <div class="form-field"><label class="form-label" for="quick-custom-model">Model ID</label><input type="text" class="form-input" id="quick-custom-model" placeholder="Enter or fetch a model ID" autocomplete="off" /></div>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-secondary" id="quick-custom-fetch-models">Fetch models</button>
+                <button type="button" class="btn btn-primary" id="quick-custom-test">Test capabilities</button>
+                <button type="button" class="btn btn-secondary" id="quick-custom-apply" disabled>Apply to compatible slots</button>
+              </div>
+              <div id="quick-custom-models" class="model-picker-options" hidden></div>
+              <div id="quick-custom-status" class="status-box info" role="status" aria-live="polite">No custom provider tested yet.</div>
+              <ul id="quick-custom-results" class="quick-setup-checklist"></ul>
+            </div>
+          </div>
+        </div>
+      </div>`;
   const persistedResults = await loadAllConnectionTestResults();
   const storageRecoveryNotices = [
     ...getStorageRecoveryNotices(),
@@ -889,7 +943,7 @@ export async function renderSettingsView(
       </button>
     </section></div>`;
 
-  bindOfflineTtsSettings(container, appSettings);
+  bindOfflineTtsSettings(container, appSettings, offlineTtsStatus);
   enhanceKeyInputs(container);
   bindSegmentedControl(container, 'app-theme');
   bindSegmentedControl(container, 'app-language');
