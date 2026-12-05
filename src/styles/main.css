@@ -4802,12 +4802,13 @@ html.sc-session-focus .bottom-nav { display: none !important; }
 .shadowing-main-card #sh-auto-download-audio-toggle,
 .shadowing-main-card #sh-auto-translate-toggle { flex:0 0 44px; width:44px; min-width:44px; padding:6px; }
 .sh-auto-download-toggle { position:relative; display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; overflow:visible; }
- .sh-auto-download-toggle .sh-auto-audio-icon { display:grid; place-items:center; width:34px; height:34px; flex:none; }
-.sh-auto-download-toggle .sh-auto-audio-progress { display:block; width:34px; height:34px; overflow:visible; }
+  .sh-auto-download-toggle .sh-auto-audio-icon { display:grid; place-items:center; width:30px; height:30px; flex:none; }
+ .sh-auto-download-toggle { min-height:50px; padding:4px 5px; gap:0; }
+.sh-auto-download-toggle .sh-auto-audio-progress { display:block; width:30px; height:30px; overflow:visible; }
 .sh-auto-audio-progress-track { fill:none; stroke:var(--border); stroke-width:2.4; }
 .sh-auto-audio-progress-value { fill:none; stroke:var(--accent); stroke-width:2.8; stroke-linecap:round; transform:rotate(-90deg); transform-origin:18px 18px; transition:stroke-dashoffset .2s ease; }
 .sh-auto-audio-wave { fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
- .sh-auto-download-toggle .sh-auto-audio-meta { display:flex; align-items:center; justify-content:center; gap:3px; min-height:8px; line-height:1; margin-top:-1px; }
+  .sh-auto-download-toggle .sh-auto-audio-meta { display:flex; align-items:center; justify-content:center; gap:3px; min-height:8px; line-height:1; margin-top:0; }
 .sh-auto-download-toggle .sh-auto-audio-count { position:static; display:block; padding:0 2px; border-radius:3px; background:transparent; color:currentColor; font-size:.52rem; font-weight:800; line-height:1; white-space:nowrap; box-shadow:none; font-variant-numeric:tabular-nums; }
 .sh-auto-download-toggle:active::after { opacity:1; visibility:visible; transform:translate(-50%,0); }
 .sh-auto-audio-error-icon { display:grid; place-items:center; width:12px; height:12px; border-radius:50%; background:var(--warning-bg, #fff3cd); color:var(--warning, #9a6700); border:1px solid currentColor; font-size:.55rem; font-weight:900; line-height:1; }
@@ -4831,3 +4832,4 @@ html.sc-session-focus .bottom-nav { display: none !important; }
 }
 
 .api-health-lamp-popover .is-fallback { color:var(--warning); }
+.api-health-lamp-help { display:block; margin-top:6px; color:var(--text-secondary); font-size:.75rem; line-height:1.5; }
