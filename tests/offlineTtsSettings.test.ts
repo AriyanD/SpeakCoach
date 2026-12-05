@@ -14,17 +14,17 @@ const status = {
   pocketBytes: 0
 };
 
-describe('Offline voice settings UI', () => {
+describe('Built-in Voice Generators UI', () => {
   beforeEach(() => { localStorage.clear(); });
 
   it('shows Phonon as a removable download and all source-priority modes without a Kokoro download button', async () => {
     const settings = await loadAppSettings();
     const html = renderOfflineTtsSettingsHtml(settings, status);
-    expect(html).toContain('Offline voice setting');
+    expect(html).toContain('Built-in Voice Generator');
     expect(html).toContain('Phonon is downloaded');
-    expect(html).toContain('Offline voice → API → Android');
-    expect(html).toContain('API → Offline voice → Android');
-    expect(html).toContain('Offline voice → Android (no API)');
+    expect(html).toContain('Built-in Voice Generator → API → Android');
+    expect(html).toContain('API → Built-in Voice Generator → Android');
+    expect(html).toContain('Built-in Voice Generator → Android (no API)');
     expect(html).toContain('Android system voice only');
     expect(html).not.toContain('Download Kokoro');
     expect(html).toContain('Freya · English US');

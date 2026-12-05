@@ -86,17 +86,17 @@ export function renderOfflineTtsSettingsHtml(settings: AppSettings, status: Offl
     <section class="card offline-tts-card" aria-labelledby="offline-tts-title">
       <div class="card-header stitch-card-header">
         <span class="stitch-head-icon"><svg class="stitch-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 4V6l-5 4H3Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a9 9 0 0 1 0 11"/></svg></span>
-        <h2 class="card-title" id="offline-tts-title">Offline voice setting</h2>
+        <h2 class="card-title" id="offline-tts-title">Built-in Voice Generator</h2>
       </div>
-      <p class="card-subtitle">Choose how SpeakCoach generates speech when offline. Phonon and PocketTTS are English-only downloads; Kokoro automatically selects a matching voice for its supported languages.</p>
+      <p class="card-subtitle">Choose how SpeakCoach's built-in voice generation engine creates speech when an online API is unavailable. Phonon and PocketTTS are English-only downloads; Kokoro automatically selects a matching voice for its supported languages.</p>
       <div class="form-grid offline-tts-grid">
         ${renderPicker('offline-tts-priority','Speech source priority',settings.ttsPriority,[
-          ['offline-first','Offline voice → API → Android'],
-          ['api-first','API → Offline voice → Android'],
-          ['offline-only','Offline voice → Android (no API)'],
+          ['offline-first','Built-in Voice Generator → API → Android'],
+          ['api-first','API → Built-in Voice Generator → Android'],
+          ['offline-only','Built-in Voice Generator → Android (no API)'],
           ['android-only','Android system voice only']
         ])}
-        ${renderPicker('offline-tts-model','Offline voice model',model,[
+        ${renderPicker('offline-tts-model','Built-in Voice Generator model',model,[
           ['phonon','Phonon 31M'],
           ['kokoro','Kokoro 82M'],
           ['pocket','PocketTTS 100M']

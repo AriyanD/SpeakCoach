@@ -4760,7 +4760,9 @@ html.sc-session-focus .bottom-nav { display: none !important; }
 .settings-api-subsection { margin-top:18px; padding-top:16px; border-top:1px solid var(--border); }
 .settings-api-subsection .card-header { margin-bottom:10px; }
 .settings-api-subsection .test-all-box { margin-top:8px; }
-.settings-api-backup-subsection .backup-security-warning { margin:10px 0; }
+ .settings-api-backup-subsection .backup-security-warning { margin:10px 0 18px; }
+.settings-api-backup-subsection .api-backup-export-row { margin-top:14px; }
+.settings-api-backup-subsection .api-backup-import { margin-top:10px; }
 .api-backup-export-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .api-backup-export-row .btn { width:100%; min-width:0; padding-inline:8px; }
 .api-backup-import { width:100%; margin-top:8px; }
@@ -4800,9 +4802,12 @@ html.sc-session-focus .bottom-nav { display: none !important; }
 .shadowing-main-card #sh-auto-download-audio-toggle,
 .shadowing-main-card #sh-auto-translate-toggle { flex:0 0 44px; width:44px; min-width:44px; padding:6px; }
 .sh-auto-download-toggle { position:relative; display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; overflow:visible; }
-.sh-auto-download-toggle .sh-auto-audio-icon { display:grid; place-items:center; width:20px; height:19px; flex:none; }
-.sh-auto-download-toggle .sh-inline-icon { display:block; flex:none; width:17px; height:17px; margin:0 auto; }
-.sh-auto-download-toggle .sh-auto-audio-meta { display:flex; align-items:center; justify-content:center; gap:3px; min-height:8px; line-height:1; }
+ .sh-auto-download-toggle .sh-auto-audio-icon { display:grid; place-items:center; width:34px; height:34px; flex:none; }
+.sh-auto-download-toggle .sh-auto-audio-progress { display:block; width:34px; height:34px; overflow:visible; }
+.sh-auto-audio-progress-track { fill:none; stroke:var(--border); stroke-width:2.4; }
+.sh-auto-audio-progress-value { fill:none; stroke:var(--accent); stroke-width:2.8; stroke-linecap:round; transform:rotate(-90deg); transform-origin:18px 18px; transition:stroke-dashoffset .2s ease; }
+.sh-auto-audio-wave { fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+ .sh-auto-download-toggle .sh-auto-audio-meta { display:flex; align-items:center; justify-content:center; gap:3px; min-height:8px; line-height:1; margin-top:-1px; }
 .sh-auto-download-toggle .sh-auto-audio-count { position:static; display:block; padding:0 2px; border-radius:3px; background:transparent; color:currentColor; font-size:.52rem; font-weight:800; line-height:1; white-space:nowrap; box-shadow:none; font-variant-numeric:tabular-nums; }
 .sh-auto-download-toggle:active::after { opacity:1; visibility:visible; transform:translate(-50%,0); }
 .sh-auto-audio-error-icon { display:grid; place-items:center; width:12px; height:12px; border-radius:50%; background:var(--warning-bg, #fff3cd); color:var(--warning, #9a6700); border:1px solid currentColor; font-size:.55rem; font-weight:900; line-height:1; }
@@ -4810,10 +4815,10 @@ html.sc-session-focus .bottom-nav { display: none !important; }
 .sh-auto-download-toggle::after { content:attr(data-tooltip); position:absolute; left:50%; bottom:calc(100% + 9px); z-index:100; width:max-content; max-width:min(280px,80vw); padding:8px 10px; border:1px solid var(--border); border-radius:9px; background:var(--bg-elevated); color:var(--text-primary); box-shadow:0 5px 18px #0002; font-size:.72rem; font-weight:500; line-height:1.4; text-align:left; white-space:normal; opacity:0; visibility:hidden; transform:translate(-50%,4px); pointer-events:none; transition:opacity .15s ease,transform .15s ease,visibility .15s ease; }
 .sh-auto-download-toggle:hover::after,
 .sh-auto-download-toggle:focus-visible::after { opacity:1; visibility:visible; transform:translate(-50%,0); }
-.sh-auto-download-toggle.is-processing { animation:sh-audio-download-blink 850ms ease-in-out infinite; }
+ .sh-auto-download-toggle.is-processing { animation:sh-audio-download-blink 1250ms ease-in-out infinite; }
 @keyframes sh-audio-download-blink {
   0%,100% { opacity:1; box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 15%,transparent); }
-  50% { opacity:.38; box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 26%,transparent); }
+  50% { opacity:.82; box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent); }
 }
 @media(max-width:380px) {
   .shadowing-main-card .sh-generate-actions { gap:5px; }
@@ -4824,3 +4829,5 @@ html.sc-session-focus .bottom-nav { display: none !important; }
 @media(prefers-reduced-motion:reduce) {
   .sh-auto-download-toggle.is-processing { animation:none; outline:2px solid var(--accent); outline-offset:2px; }
 }
+
+.api-health-lamp-popover .is-fallback { color:var(--warning); }

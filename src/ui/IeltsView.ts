@@ -19,7 +19,8 @@ import { compareIeltsAttempts } from '../services/ieltsLlmEvaluator';
 import { ensureOfflineIeltsStarterSets, getIeltsQuestionSets, getIeltsQuestionGenerations, getSelectedIeltsQuestionGeneration, selectIeltsQuestionGeneration, markIeltsQuestionSetPartCompleted } from '../services/ieltsQuestionSetStore';
 import { confirmInApp } from './confirmDialog';
 import { stitchIcon } from './shared/stitchIcons';
-import { bindApiHealthLamps, renderApiHealthLamp } from './shared/apiHealthLamp';
+import { bindApiHealthLamps, renderApiHealthLamp, setApiHealthLampFallbackAvailability } from './shared/apiHealthLamp';
+import { isBuiltInVoiceGeneratorAvailable } from '../services/offlineTtsService';
 import { isSlotConnected, renderApiSetupPanel, slotStatusDetail, type ApiSetupNotice } from './shared/apiSetupNotices';
 
 function escapeHtml(value: string): string {
@@ -73,7 +74,7 @@ export function renderIeltsView(
         id: 'tts',
         slotId: 'voice_tts',
         title: 'Examiner voice (text-to-speech)',
-        body: ['The examiner is read with the basic offline voice. For a more natural examiner, connect and test a text-to-speech API in Settings → Voice.', slotStatusDetail(summary, 'voice_tts')].filter(Boolean).join(' ')
+        body: ['The examiner can be read with the Built-in Voice Generator when its model is downloaded. Audio generation requires a usable API or a downloaded offline model; configure an API in Settings → Voice for natural online audio.', slotStatusDetail(summary, 'voice_tts')].filter(Boolean).join(' ')
       });
     }
     if (!isSlotConnected(summary, 'ielts_stt')) {
@@ -326,7 +327,7 @@ export function renderIeltsView(
           <section class="ielts-list-section" aria-labelledby="ielts-sets-title">
           <div class="ielts-library-heading">
             <div>
-              <h2 class="card-title" id="ielts-sets-title">${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }], stitchIcon('sparkle'))}<span>Your question sets</span></h2>
+              <h2 class="card-title" id="ielts-sets-title">${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI', fallbackAvailable: false }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }], stitchIcon('sparkle'))}<span>Your question sets</span></h2>
               <p class="card-subtitle">Set ${generationPosition} of ${generationTotal} · ${sets.length}/5 question sets · ${allSets.filter((set) => set.status === 'completed').length} fully completed</p>
             </div>
           </div>
@@ -377,6 +378,9 @@ export function renderIeltsView(
       `;
 
       bindApiHealthLamps(container);
+    void isBuiltInVoiceGeneratorAvailable('en-US').then(available => {
+      if (container.isConnected) setApiHealthLampFallbackAvailability(container, 'IELTS test', available);
+    });
       container.querySelector<HTMLButtonElement>('#ielts-generate-toggle')?.addEventListener('click', () => {
         generatePanelOpen = !generateOpen;
         render(ieltsSessionEngine.getState());
@@ -794,7 +798,7 @@ export function renderIeltsView(
       <section class="card ielts-session-card sc-ui sc-ielts sc-session">
         <div class="ielts-session-topbar">
           <span class="ielts-badge-part sc-badge sc-badge-${badge.tone}">${badge.live ? '<span class="sc-live-dot" aria-hidden="true"></span>' : ''}<span>${badge.label}</span></span>
-          <span class="ielts-session-health-indicator">${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }], '<span class="ielts-api-status-dot" aria-hidden="true"></span>')}</span>
+          <span class="ielts-session-health-indicator">${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI', fallbackAvailable: false }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }], '<span class="ielts-api-status-dot" aria-hidden="true"></span>')}</span>
           ${state.status !== 'evaluating' ? `<button type="button" class="ielts-session-close" id="ielts-cancel-test-btn" aria-label="Quit test" title="Quit test">${stitchIcon('close')}</button>` : '<span class="ielts-session-close-placeholder"></span>'}
         </div>
         ${state.status === 'evaluating' ? '' : progressHtml}
@@ -803,6 +807,9 @@ export function renderIeltsView(
     `;
 
     bindApiHealthLamps(container);
+    void isBuiltInVoiceGeneratorAvailable('en-US').then(available => {
+      if (container.isConnected) setApiHealthLampFallbackAvailability(container, 'IELTS test', available);
+    });
     // Bind event handlers
     container.querySelector<HTMLButtonElement>('#ielts-cancel-test-btn')?.addEventListener('click', () => {
       void confirmInApp({

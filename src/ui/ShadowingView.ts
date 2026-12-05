@@ -2,7 +2,8 @@ import type { ShadowingDifficulty, ShadowingSentence } from '../data/shadowingBa
 import { isSlotConnected, renderApiSetupPanel, slotStatusDetail, type ApiSetupNotice } from './shared/apiSetupNotices';
 import { getTranslationLanguageLabel, renderTranslationLanguageOptions } from './shadowing/translationOptions';
 import { escapeHtml } from './shared/html';
-import { bindApiHealthLamps, renderApiHealthLamp } from './shared/apiHealthLamp';
+import { bindApiHealthLamps, renderApiHealthLamp, setApiHealthLampFallbackAvailability } from './shared/apiHealthLamp';
+import { isBuiltInVoiceGeneratorAvailable } from '../services/offlineTtsService';
 import {
   appendShadowingSet,
   getActiveShadowingSet,
@@ -228,9 +229,14 @@ function updateShadowingAudioGenerationProgress(container: HTMLElement, progress
   const button = container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
   if (!button) return;
   const failed = progress.failed > 0;
-  const icon = '<svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>';
+  const ratio = progress.total > 0 ? Math.max(0, Math.min(1, progress.completed / progress.total)) : 0;
+  const offset = 100 * (1 - ratio);
+  const icon = `<svg class="sh-auto-audio-progress" viewBox="0 0 36 36" aria-hidden="true">
+    <circle class="sh-auto-audio-progress-track" cx="18" cy="18" r="15.9" pathLength="100"/>
+    <circle class="sh-auto-audio-progress-value" cx="18" cy="18" r="15.9" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="${offset}"/>
+    <path class="sh-auto-audio-wave" d="M11 18v-3m4 7V14m5 8v-8m5 5v-3"/>
+  </svg>`;
   const count = progress.active ? `${progress.completed}/${progress.total}` : '';
-  // Keep the action icon stable while progress/error indicators update independently.
   button.innerHTML = `<span class="sh-auto-audio-icon">${icon}</span><span class="sh-auto-audio-meta"><span class="sh-auto-audio-count" aria-hidden="true">${count}</span><span class="sh-auto-audio-error-icon" aria-hidden="true">${failed ? '!' : ''}</span></span>`;
   button.classList.toggle('is-processing', progress.active);
   button.classList.toggle('has-error', failed);
@@ -757,7 +763,7 @@ export function renderShadowingView(
       slotId: 'voice_tts',
       title: 'Model voice (text-to-speech)',
       body: [
-        'Playback uses the basic offline voice. For natural model audio, connect and test a text-to-speech API in Settings → Voice. Custom OpenAI-compatible gateways must provide an /audio/speech endpoint.',
+        'Playback can use the Built-in Voice Generator when its model is downloaded and supports the selected language. For audio generation, you need a usable API or a downloaded Built-in Voice Generator model. Configure an API in Settings → Voice for natural online audio. Custom OpenAI-compatible gateways must provide an /audio/speech endpoint.',
         slotStatusDetail(summary, 'voice_tts')
       ].filter(Boolean).join(' ')
     });
@@ -862,7 +868,7 @@ export function renderShadowingView(
       ${!hasLanguageSentenceSet ? `<div class="status-box info sh-empty-language-history" role="status">There are no saved ${escapeHtml(selectedLanguage.label)} sentences yet. Generate a sentence set in this language to begin. Your English sentence history remains separate. <button type="button" class="btn btn-primary" id="sh-empty-generate-btn">Generate now</button></div>` : ''}
 
       <section class="sc-exercise-card" aria-labelledby="sh-exercise-title">
-      <div class="sh-sentence-set-heading section-heading sh-exercise-heading"><h2 id="sh-exercise-title">${renderApiHealthLamp('Exercise', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'Pronunciation / STT', connected: summary.slots.pronunciation_scoring.label === 'Online AI' }], '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 8v8M20 11v2"/></svg>')}<span>Exercise</span></h2></div>
+      <div class="sh-sentence-set-heading section-heading sh-exercise-heading"><h2 id="sh-exercise-title">${renderApiHealthLamp('Exercise', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI', fallbackAvailable: false }, { name: 'Pronunciation / STT', connected: summary.slots.pronunciation_scoring.label === 'Online AI' }], '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 8v8M20 11v2"/></svg>')}<span>Exercise</span></h2></div>
       <p class="card-subtitle sh-ai-sentence-count shadowing-topic-label">${state.customDrillText ? 'Weak-word drill' : `<span class="sh-topic-caption" dir="auto">${escapeHtml(sentence?.topic ?? 'Offline practice')}</span><span class="sh-sentence-count">${hasLanguageSentenceSet ? `<span class="sc-sr">Sentence </span>${state.index + 1} / ${activeSet?.sentences.length ?? 0}` : 'No sentence set yet'}</span>`}</p>
       <div class="sentence-box" id="sh-target-text">${escapeHtml(targetText)}</div>
       <p class="card-subtitle sh-focus-copy">
@@ -962,6 +968,9 @@ export function renderShadowingView(
   `;
 
   bindApiHealthLamps(container);
+  void isBuiltInVoiceGeneratorAvailable(getShadowingLanguage(state.languageCode).locale).then(available => {
+    if (container.isConnected) setApiHealthLampFallbackAvailability(container, 'Exercise', available);
+  });
   const grammarChatScrollOnRender = container.querySelector<HTMLElement>('#sh-grammar-chat-messages');
   if (grammarChatScrollOnRender) grammarChatScrollOnRender.scrollTop = state.grammarChatScrollTop;
   const grammarScrollOnRender = container.querySelector<HTMLElement>('#sh-grammar-scroll-body');

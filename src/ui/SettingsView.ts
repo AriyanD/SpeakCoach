@@ -796,8 +796,8 @@ export async function renderSettingsView(
       <div class="settings-api-subsection settings-api-test-subsection">
         <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.bolt}</span><h3 class="card-title">Test all APIs</h3></div>
         <div class="test-all-box">
-          ${hasConfiguredOnlineAccount ? '<button type="button" class="btn btn-primary" id="test-all-apis-btn">Test all APIs</button>' : ''}
           <p class="card-subtitle">Checks each configured API account separately, in sequence. Successful accounts remain usable when another one fails. Tests may consume a small amount of provider quota.</p>
+          ${hasConfiguredOnlineAccount ? '<button type="button" class="btn btn-primary" id="test-all-apis-btn">Test all APIs</button>' : ''}
           <ul class="test-all-progress" id="test-all-progress" aria-live="polite" hidden>
             ${SLOT_ORDER.map((slotId) => `<li data-progress-slot="${slotId}" data-state="queued"><span>${escapeHtml(slotDisplayCopy[slotId].title)}</span><span class="test-all-progress-state">Queued</span></li>`).join('')}
           </ul>

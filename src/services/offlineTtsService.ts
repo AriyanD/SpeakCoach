@@ -1,3 +1,4 @@
+import { loadAppSettings } from '../storage/appSettings';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 export type OfflineTtsModelId = 'phonon' | 'kokoro' | 'pocket';
@@ -57,6 +58,20 @@ export async function getOfflineTtsStatus(force = false): Promise<OfflineTtsStat
     statusCache = { value, at: Date.now() };
     return value;
   } catch { return UNAVAILABLE; }
+}
+
+/** True only when the configured built-in model is installed and supports this locale. */
+export async function isBuiltInVoiceGeneratorAvailable(locale: string): Promise<boolean> {
+  try {
+    const [settings, status] = await Promise.all([loadAppSettings(), getOfflineTtsStatus()]);
+    if (!status.supported || settings.ttsPriority === 'android-only') return false;
+    const model = settings.offlineTtsModel;
+    const installed = model === 'kokoro' ? status.kokoroInstalled
+      : model === 'pocket' ? Boolean(status.pocketInstalled) : status.phononInstalled;
+    if (!installed) return false;
+    const voiceId = resolveOfflineVoice(model, locale, settings.offlineTtsVoice);
+    return isOfflineTtsLocaleSupported(model, locale, voiceId);
+  } catch { return false; }
 }
 
 export async function downloadOfflineTtsModel(modelId: OfflineTtsModelId = 'kokoro') {
