@@ -110,7 +110,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     root.querySelector<HTMLButtonElement>('#sh-autoplay-next-btn')?.click();
     await vi.waitFor(() => expect(prefetchSpy).toHaveBeenCalledTimes(4), { timeout: 3000 });
     expect(prefetchSpy.mock.calls[0][1]?.shadowingSetAudio).toBeDefined();
-    expect(prefetchSpy.mock.calls.every(([, options]) => options?.offlineOnly === true)).toBe(true);
+    expect(prefetchSpy.mock.calls.every(([, options]) => options?.preferOfflineModel === true)).toBe(true);
     const autoTranslateToggle = root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle');
     expect(autoTranslateToggle?.classList.contains('is-off')).toBe(true);
     root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.click();
@@ -143,7 +143,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(updated?.getAttribute('aria-pressed')).toBe('true');
     expect(root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.getAttribute('aria-pressed')).toBe(initialAutoTranslation);
     await vi.waitFor(() => expect(prepareSpy).toHaveBeenCalledTimes(20), { timeout: 5000 });
-    expect(prepareSpy.mock.calls.some(([text, options]) => text === 'Could you please tell me where the nearest train station is?' && options?.preferOfflineModel === true)).toBe(true);
+    expect(prepareSpy.mock.calls.some(([text, options]) => text === 'Could you please tell me where the nearest train station is?' && options?.offlineOnly === true)).toBe(true);
     // The enabled setting also prepares an already-saved set when the user
     // navigates to it; it is not restricted to newly generated sets.
     root.querySelector<HTMLButtonElement>('#sh-history-next-btn')?.click();
