@@ -40,6 +40,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ExecutorService;
@@ -512,8 +513,9 @@ public class OfflineTtsPlugin extends Plugin {
         }
     }
 
-    private boolean queuePacketWhileActive(BlockingQueue<StreamPacket> queue, StreamPacket packet, int requestGeneration) throws InterruptedException {
-        while (requestGeneration == playbackGeneration) {
+    private boolean queuePacketWhileActive(BlockingQueue<StreamPacket> queue, StreamPacket packet,
+            int requestGeneration, AtomicBoolean producerStopRequested) throws InterruptedException {
+        while (requestGeneration == playbackGeneration && !producerStopRequested.get()) {
             if (queue.offer(packet, 100, TimeUnit.MILLISECONDS)) return true;
         }
         return false;
@@ -521,21 +523,33 @@ public class OfflineTtsPlugin extends Plugin {
 
     private void playStream(TtsStream stream, int requestGeneration, float playbackRate) throws Exception {
         final BlockingQueue<StreamPacket> queue = new ArrayBlockingQueue<>(128);
+        final AtomicBoolean producerStopRequested = new AtomicBoolean(false);
         final long startedAt = SystemClock.elapsedRealtime();
         Thread producer = new Thread(() -> {
             try {
-                while (requestGeneration == playbackGeneration) {
+                while (requestGeneration == playbackGeneration && !producerStopRequested.get()) {
                     AudioChunk chunk = stream.readNext();
                     if (chunk == null) break;
                     float[] sourceSamples = chunk.getSamples();
                     if (sourceSamples == null || sourceSamples.length == 0) continue;
                     float[] stableSamples = Arrays.copyOf(sourceSamples, sourceSamples.length);
-                    if (!queuePacketWhileActive(queue, new StreamPacket(stableSamples, chunk.getSampleRateHz(), null, false), requestGeneration)) return;
+                    if (!queuePacketWhileActive(queue,
+                            new StreamPacket(stableSamples, chunk.getSampleRateHz(), null, false),
+                            requestGeneration, producerStopRequested)) return;
                 }
-                queuePacketWhileActive(queue, new StreamPacket(null, 0, null, true), requestGeneration);
+                if (!producerStopRequested.get()) {
+                    queuePacketWhileActive(queue, new StreamPacket(null, 0, null, true),
+                            requestGeneration, producerStopRequested);
+                }
             } catch (Exception error) {
-                try { queuePacketWhileActive(queue, new StreamPacket(null, 0, error, true), requestGeneration); }
-                catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+                if (!producerStopRequested.get()) {
+                    try {
+                        queuePacketWhileActive(queue, new StreamPacket(null, 0, error, true),
+                                requestGeneration, producerStopRequested);
+                    } catch (InterruptedException ignored) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
             }
         }, "SpeakCoach-TTS-producer");
         producer.setDaemon(true);
@@ -628,6 +642,12 @@ public class OfflineTtsPlugin extends Plugin {
                 if (requestGeneration == playbackGeneration) output.stop();
             }
         } finally {
+            // Stop the producer on every consumer exit, including AudioTrack failures.
+            // Otherwise a full queue can leave it spinning in offer() forever while
+            // this single worker waits in join(), blocking every later TTS request.
+            producerStopRequested.set(true);
+            queue.clear();
+            producer.interrupt();
             // Never close TtsStream while native inference is still inside readNext().
             boolean interrupted = false;
             while (producer.isAlive()) {
