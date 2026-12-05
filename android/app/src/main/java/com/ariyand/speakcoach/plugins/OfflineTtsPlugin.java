@@ -43,6 +43,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.PriorityBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.Executors;
 
 @CapacitorPlugin(name = "OfflineTts")
@@ -59,7 +62,27 @@ public class OfflineTtsPlugin extends Plugin {
     private static final String POCKET_URL = "https://huggingface.co/litert-community/pocket-tts/resolve/bca93d6756489f9403f94d66826cfa65f80023a1/pocket_tts_en_int8.litertlm";
     private static final long POCKET_MIN_BYTES = 120L * 1024L * 1024L;
     private static final long POCKET_MAX_BYTES = 200L * 1024L * 1024L;
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private static final int PRIORITY_PLAYBACK = 10, PRIORITY_MAINTENANCE = 5, PRIORITY_SYNTHESIS = 0;
+    private static final AtomicLong TASK_SEQUENCE = new AtomicLong();
+    private final AtomicInteger pendingPlaybackRequests = new AtomicInteger(0);
+    private final ExecutorService worker = new ThreadPoolExecutor(
+            1, 1, 0L, TimeUnit.MILLISECONDS, new PriorityBlockingQueue<Runnable>());
+
+    private static final class PriorityTask implements Runnable, Comparable<PriorityTask> {
+        private final int priority;
+        private final long sequence = TASK_SEQUENCE.incrementAndGet();
+        private final Runnable delegate;
+        PriorityTask(int priority, Runnable delegate) { this.priority = priority; this.delegate = delegate; }
+        @Override public void run() { delegate.run(); }
+        @Override public int compareTo(PriorityTask other) {
+            int byPriority = Integer.compare(other.priority, priority);
+            return byPriority != 0 ? byPriority : Long.compare(sequence, other.sequence);
+        }
+    }
+
+    private static final class SynthesisPreemptedException extends RuntimeException {
+        SynthesisPreemptedException() { super("Offline audio synthesis was paused so playback can start."); }
+    }
     private final ExecutorService statusWorker = Executors.newSingleThreadExecutor();
     private final ExecutorService downloadWorker = Executors.newSingleThreadExecutor();
     private final Object engineLock = new Object();
@@ -158,7 +181,7 @@ public class OfflineTtsPlugin extends Plugin {
         String model = call.getString("modelId", "");
         if (!isKnownModel(model)) { call.reject("Unknown offline TTS model."); return; }
         if (pendingSynthesisRequests.get() > 0) { call.reject("Wait until sentence-audio preparation finishes before removing an offline model."); return; }
-        worker.execute(() -> {
+        worker.execute(new PriorityTask(PRIORITY_MAINTENANCE, () -> {
             File file = modelFile(model);
             synchronized (engineLock) {
                 if (engineKey.startsWith(model + "|")) closeEngine();
@@ -167,7 +190,7 @@ public class OfflineTtsPlugin extends Plugin {
             if ("pocket".equals(model)) { pocketDigestFile().delete(); pocketVerifiedFingerprint = ""; pocketVerifiedValid = false; }
             clearModelVerification(model);
             call.resolve(new JSObject().put("deleted", true));
-        });
+        }));
     }
 
     @PluginMethod public void speak(PluginCall call) {
@@ -190,7 +213,9 @@ public class OfflineTtsPlugin extends Plugin {
         // Generation + AudioTrack flush are sufficient to stop the active playback.
         AudioTrack previousTrack = track;
         if (previousTrack != null) try { previousTrack.pause(); previousTrack.flush(); } catch (Exception ignored) {}
-        worker.execute(() -> {
+                pendingPlaybackRequests.incrementAndGet();
+        worker.execute(new PriorityTask(PRIORITY_PLAYBACK, () -> {
+            pendingPlaybackRequests.decrementAndGet();
             if (requestGeneration != playbackGeneration) {
                 call.resolve(new JSObject().put("cancelled", true));
                 return;
@@ -215,7 +240,7 @@ public class OfflineTtsPlugin extends Plugin {
                 if (requestGeneration != playbackGeneration) call.resolve(new JSObject().put("cancelled", true));
                 else call.reject(e.getMessage() == null ? "Offline TTS failed." : e.getMessage(), e);
             }
-        });
+        }));
     }
 
     @PluginMethod public void synthesize(PluginCall call) {
@@ -229,7 +254,7 @@ public class OfflineTtsPlugin extends Plugin {
         if (!isKnownModel(model)) { call.reject("Unknown offline TTS model."); return; }
         if (Build.VERSION.SDK_INT < 28 || !hasSupportedAbi()) { call.reject("Offline neural TTS requires Android 9.0+ (API 28) and a supported 64-bit Android processor."); return; }
         pendingSynthesisRequests.incrementAndGet();
-        worker.execute(() -> {
+        worker.execute(new PriorityTask(PRIORITY_SYNTHESIS, () -> {
             try {
                 synchronized (engineLock) {
                 File modelFile = resolveModel(model);
@@ -243,12 +268,14 @@ public class OfflineTtsPlugin extends Plugin {
                     call.resolve(new JSObject().put("audioDataUrl", "data:audio/wav;base64," + encoded).put("sampleRateHz", audio.sampleRateHz));
                 } finally { stream.close(); }
                 }
+            } catch (SynthesisPreemptedException e) {
+                call.reject(e.getMessage(), "PREEMPTED");
             } catch (Exception e) {
-                call.reject(e.getMessage() == null ? "Offline audio synthesis failed." : e.getMessage(), e);
+                call.reject(e.getMessage() == null ? "Offline audio synthesis failed." : e.getMessage());
             } finally {
                 pendingSynthesisRequests.decrementAndGet();
             }
-        });
+        }));
     }
 
     @PluginMethod public void exportModel(PluginCall call) {
@@ -620,6 +647,7 @@ public class OfflineTtsPlugin extends Plugin {
         int sampleCount = 0;
         AudioChunk chunk;
         while ((chunk = stream.readNext()) != null) {
+            if (pendingPlaybackRequests.get() > 0) throw new SynthesisPreemptedException();
             float[] samples = chunk.getSamples();
             if (samples == null || samples.length == 0) continue;
             if (sampleRate == 0) sampleRate = chunk.getSampleRateHz();
