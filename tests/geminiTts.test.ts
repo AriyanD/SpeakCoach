@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { saveAppSettings } from '../src/storage/appSettings';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAllProviderAccountHealth, createProviderVerificationFingerprint } from '../src/services/providerHealth';
 import { testSlotConnection } from '../src/services/connectionTester';
@@ -51,11 +53,13 @@ class ImmediateAudioMock {
 
 describe('Gemini TTS Adapter & PCM-to-WAV Conversion (Task F6)', () => {
   beforeEach(async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(false);
     localStorage.clear();
     await clearAllProviderAccountHealth();
     clearAllRuntimeFailures();
     networkMonitor.setOnline(true);
     stopAllTts();
+    await saveAppSettings({ ttsPriority: 'api-first' });
   });
 
   it('converts raw 16-bit linear PCM bytes to a valid 24 kHz mono RIFF/WAV header', () => {
