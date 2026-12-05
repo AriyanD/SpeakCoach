@@ -35,3 +35,8 @@ Run npm ci, npm test, npm run build, then from android run ./gradlew testDebugUn
 The Android Gradle build downloads and verifies the Phonon model during preBuild. For repeat builds, Gradle reuses the already verified file.
 
 See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) for model and runtime licenses.
+
+
+## APK ABI packaging
+
+Release APKs include the two Android phone ABIs (`armeabi-v7a` and `arm64-v8a`) to avoid carrying emulator-only x86 libraries in the user download. CI still builds the debug APK with x86 and x86_64 included for emulator testing by passing `-PincludeEmulatorAbis`. A local debug build can include those emulator ABIs with the same Gradle property.

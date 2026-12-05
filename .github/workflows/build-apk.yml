@@ -163,7 +163,9 @@ jobs:
 
       - name: Build Debug & Release Unsigned APKs
         working-directory: android
-        run: ./gradlew assembleDebug assembleRelease --no-daemon
+        run: |
+          ./gradlew assembleDebug -PincludeEmulatorAbis --no-daemon
+          ./gradlew assembleRelease --no-daemon
 
       - name: Sign Release APK with persistent repository keystore
         if: ${{ env.SPEAKCOACH_RELEASE_KEYSTORE_BASE64 != '' && env.SPEAKCOACH_RELEASE_KEYSTORE_PASSWORD != '' && env.SPEAKCOACH_RELEASE_KEY_ALIAS != '' && env.SPEAKCOACH_RELEASE_KEY_PASSWORD != '' }}

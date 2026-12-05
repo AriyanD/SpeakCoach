@@ -1,5 +1,8 @@
 apply plugin: 'com.android.application'
 
+def speakCoachAbis = ['armeabi-v7a', 'arm64-v8a']
+if (project.hasProperty('includeEmulatorAbis')) speakCoachAbis.addAll(['x86', 'x86_64'])
+
 android {
     namespace "com.ariyand.speakcoach"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,6 +10,7 @@ android {
         applicationId "com.ariyand.speakcoach"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
+        ndk { abiFilters(*speakCoachAbis) }
         versionCode 26
         versionName "1.4.2"
         aaptOptions {
