@@ -647,7 +647,8 @@ public class OfflineTtsPlugin extends Plugin {
             // this single worker waits in join(), blocking every later TTS request.
             producerStopRequested.set(true);
             queue.clear();
-            producer.interrupt();
+            // Let an in-flight native readNext() finish naturally; the stop flag
+            // makes the producer leave its queue offer/loop immediately afterward.
             // Never close TtsStream while native inference is still inside readNext().
             boolean interrupted = false;
             while (producer.isAlive()) {
