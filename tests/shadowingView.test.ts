@@ -120,6 +120,9 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     await new Promise(resolve => setTimeout(resolve, 30));
     const { loadAppSettings } = await import('../src/storage/appSettings');
     await expect(loadAppSettings()).resolves.toMatchObject({ autoPlayNextShadowing: true, autoTranslateSentenceSets: true });
+    root.querySelector<HTMLButtonElement>('#sh-autoplay-next-btn')?.click();
+    root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.click();
+    await new Promise(resolve => setTimeout(resolve, 30));
     root.remove();
     prefetchSpy.mockRestore();
   });
@@ -143,6 +146,8 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(prepareSpy.mock.calls.some(([text, options]) => text === 'Could you please tell me where the nearest train station is?' && options?.preferOfflineModel === true)).toBe(true);
     const { loadAppSettings } = await import('../src/storage/appSettings');
     await expect(loadAppSettings()).resolves.toMatchObject({ autoDownloadShadowingAudio: true });
+    root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.click();
+    await new Promise(resolve => setTimeout(resolve, 30));
     root.remove();
     prepareSpy.mockRestore();
   });
