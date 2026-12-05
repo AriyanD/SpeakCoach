@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { Preferences } from '@capacitor/preferences';
 import { saveAppSettings } from '../src/storage/appSettings';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAllProviderAccountHealth, markProviderAccountFailure } from '../src/services/providerHealth';
@@ -60,6 +61,9 @@ class ImmediateAudioMock {
 describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', () => {
   beforeEach(async () => {
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(false);
+    // Capacitor Preferences has its own persistent store in jsdom; clearing only
+    // localStorage leaves stale provider configs, API keys and verification data.
+    await Preferences.clear();
     localStorage.clear();
     await clearAllProviderAccountHealth();
     clearMemoryAudioCache();
