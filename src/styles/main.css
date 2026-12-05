@@ -4796,9 +4796,10 @@ html.sc-session-focus .bottom-nav { display: none !important; }
 .shadowing-main-card #sh-generate-ai-btn { flex:1 1 0; min-width:0; padding-inline:9px; white-space:nowrap; }
 .shadowing-main-card #sh-auto-download-audio-toggle,
 .shadowing-main-card #sh-auto-translate-toggle { flex:0 0 44px; width:44px; min-width:44px; padding:6px; }
-.sh-auto-download-toggle { position:relative; display:inline-flex; align-items:center; justify-content:center; overflow:visible; }
-.sh-auto-download-toggle .sh-inline-icon { display:block; flex:none; width:21px; height:21px; margin:0 auto; }
-.sh-auto-download-toggle .sh-auto-audio-count { position:absolute; right:-5px; bottom:-4px; z-index:2; padding:2px 3px; border-radius:5px; background:var(--accent); color:#fff; font-size:.48rem; font-weight:800; line-height:1; white-space:nowrap; box-shadow:0 1px 4px #0003; }
+.sh-auto-download-toggle { position:relative; display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; overflow:visible; }
+.sh-auto-download-toggle .sh-inline-icon { display:block; flex:none; width:17px; height:17px; margin:0 auto; }
+.sh-auto-download-toggle .sh-auto-audio-count { position:static; display:block; padding:0 2px; border-radius:3px; background:transparent; color:currentColor; font-size:.52rem; font-weight:800; line-height:1; white-space:nowrap; box-shadow:none; font-variant-numeric:tabular-nums; }
+.sh-auto-download-toggle:active::after { opacity:1; visibility:visible; transform:translate(-50%,0); }
 .sh-auto-audio-error-icon { display:grid; place-items:center; width:21px; height:21px; border-radius:50%; background:var(--warning-bg, #fff3cd); color:var(--warning, #9a6700); border:1px solid currentColor; font-weight:900; line-height:1; }
 .sh-auto-download-toggle::after { content:attr(data-tooltip); position:absolute; left:50%; bottom:calc(100% + 9px); z-index:100; width:max-content; max-width:min(280px,80vw); padding:8px 10px; border:1px solid var(--border); border-radius:9px; background:var(--bg-elevated); color:var(--text-primary); box-shadow:0 5px 18px #0002; font-size:.72rem; font-weight:500; line-height:1.4; text-align:left; white-space:normal; opacity:0; visibility:hidden; transform:translate(-50%,4px); pointer-events:none; transition:opacity .15s ease,transform .15s ease,visibility .15s ease; }
 .sh-auto-download-toggle:hover::after,
