@@ -6,6 +6,8 @@ export interface GrammarExplanationSection {
   content: string;
 }
 
+const SECTION_MARKERS: GrammarSectionId[] = ['meaning', 'structure', 'tense', 'patterns', 'examples'];
+
 const SECTION_TITLES: Record<string, Record<GrammarSectionId | 'explanation', string>> = {
   en: { meaning: 'Meaning in context', structure: 'Sentence structure', tense: 'Tense and verb forms', patterns: 'Key grammar patterns', examples: 'Examples', explanation: 'Explanation' },
   fa: { meaning: 'معنی در این جمله', structure: 'ساختار جمله', tense: 'زمان و شکل فعل', patterns: 'نکته‌های مهم گرامری', examples: 'مثال‌ها', explanation: 'توضیح گرامر' },
@@ -50,14 +52,13 @@ export function parseGrammarExplanation(value: string, languageCode: string): Gr
     return cleaned ? [{ id: 'explanation', title: labels.explanation, content: cleaned }] : [];
   }
 
-  const sections: GrammarExplanationSection[] = [];
+  const contentBySection = new Map<GrammarSectionId, string>();
   for (let index = 0; index < markers.length; index++) {
     const marker = markers[index]!;
     const id = marker[1]!.toLowerCase() as GrammarSectionId;
     const start = (marker.index ?? 0) + marker[0].length;
     const end = markers[index + 1]?.index ?? text.length;
-    const content = cleanMarkdownDecorators(text.slice(start, end));
-    if (content) sections.push({ id, title: labels[id], content });
+    contentBySection.set(id, cleanMarkdownDecorators(text.slice(start, end)));
   }
-  return sections;
+  return SECTION_MARKERS.map(id => ({ id, title: labels[id], content: contentBySection.get(id) ?? '' }));
 }
