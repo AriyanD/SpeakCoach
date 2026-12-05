@@ -88,7 +88,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(root.querySelector('#sh-auto-download-audio-toggle')?.classList.contains('is-off')).toBe(true);
     expect(root.querySelector('#sh-auto-download-audio-toggle')?.nextElementSibling?.id).toBe('sh-auto-translate-toggle');
     expect(root.querySelector<HTMLElement>('#sh-auto-download-audio-status')).toBeNull();
-    expect(root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.dataset.tooltip).toContain('every new set');
+    expect(root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.dataset.tooltip).toContain('new or previously saved sets');
     expect(transcript).toBeNull();
     expect(root.querySelector('#sh-record-btn')?.classList.contains('btn-record')).toBe(true);
     expect(root.querySelector('#sh-translate-btn')?.classList.contains('btn-secondary')).toBe(true);
@@ -143,6 +143,10 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.getAttribute('aria-pressed')).toBe(initialAutoTranslation);
     await vi.waitFor(() => expect(prepareSpy).toHaveBeenCalledTimes(20), { timeout: 5000 });
     expect(prepareSpy.mock.calls.some(([text, options]) => text === 'Could you please tell me where the nearest train station is?' && options?.preferOfflineModel === true)).toBe(true);
+    // The enabled setting also prepares an already-saved set when the user
+    // navigates to it; it is not restricted to newly generated sets.
+    root.querySelector<HTMLButtonElement>('#sh-history-next-btn')?.click();
+    await vi.waitFor(() => expect(prepareSpy).toHaveBeenCalledTimes(40), { timeout: 5000 });
     const { loadAppSettings } = await import('../src/storage/appSettings');
     await expect(loadAppSettings()).resolves.toMatchObject({ autoDownloadShadowingAudio: true });
     root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.click();
