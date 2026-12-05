@@ -307,6 +307,7 @@ public class OfflineTtsPlugin extends Plugin {
                 synchronized (engineLock) { if (engineKey.startsWith(model + "|")) closeEngine(); }
                 replaceFile(temp, destination);
                 if ("pocket".equals(model)) { writePocketDigest(destination); pocketVerifiedFingerprint = ""; pocketVerifiedValid = false; }
+                markModelVerified(model, destination);
                 call.resolve(new JSObject().put("imported", true).put("bytes", destination.length()).put("sha256", sha256(destination)));
             } catch (Exception e) { temp.delete(); call.reject("Could not import the model: " + e.getMessage(), e); }
         });
@@ -560,8 +561,14 @@ public class OfflineTtsPlugin extends Plugin {
                 if (requestGeneration == playbackGeneration) output.stop();
             }
         } finally {
-            // Let any in-flight native readNext() finish before the caller closes the stream.
-            try { producer.join(30000); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+            // Never close TtsStream while native inference is still inside readNext().
+            // Stop only invalidates the generation; the current native chunk must return first.
+            boolean interrupted = false;
+            while (producer.isAlive()) {
+                try { producer.join(1000); }
+                catch (InterruptedException ignored) { interrupted = true; }
+            }
+            if (interrupted) Thread.currentThread().interrupt();
             track = null;
             if (output != null) try { output.release(); } catch (Exception ignored) {}
         }
