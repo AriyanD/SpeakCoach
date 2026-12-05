@@ -910,7 +910,24 @@ export async function renderSettingsView(
       </div>
       <div class="btn-row settings-about-actions">
         <button type="button" class="btn btn-secondary" id="settings-open-setup-guide">Open setup guide / راهنمای شروع</button>
-        <a class="btn btn-secondary settings-about-coffee" id="settings-buy-me-coffee" href="https://www.coffeebede.com/ariyand" target="_blank" rel="noopener noreferrer" data-subtitle="Support SpeakCoach development">${STITCH_ICON.coffee}Buy Me a Coffee</a>
+        <a class="btn btn-secondary settings-about-coffee" id="settings-buy-me-coffee" href="https://www.coffeebede.com/ariyand" target="_blank" rel="noopener noreferrer" data-subtitle="Support SpeakCoach development">${STITCH_ICON.coffee}Buy Me a Coffe (for Iran)</a>
+        <div class="settings-crypto-donations" aria-label="Cryptocurrency donation addresses">
+          <div class="settings-crypto-donation">
+            <div class="settings-crypto-donation-heading"><strong>USDT</strong><span>TRC-20 · TRON</span></div>
+            <div class="settings-crypto-address-row">
+              <code class="settings-crypto-address" dir="ltr">TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP</code>
+              <button type="button" class="settings-crypto-copy" data-copy-address="TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP" aria-label="Copy USDT TRC-20 address">Copy</button>
+            </div>
+          </div>
+          <div class="settings-crypto-donation">
+            <div class="settings-crypto-donation-heading"><strong>BNB</strong><span>BEP-20 · BNB Smart Chain</span></div>
+            <div class="settings-crypto-address-row">
+              <code class="settings-crypto-address" dir="ltr">0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39</code>
+              <button type="button" class="settings-crypto-copy" data-copy-address="0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39" aria-label="Copy BNB BEP-20 address">Copy</button>
+            </div>
+          </div>
+          <p class="settings-crypto-warning">Only send using the exact network shown for each address. Sending through a different network may result in permanent loss of funds.</p>
+        </div>
       </div>
       <p class="card-subtitle settings-about-disclaimer">AI-generated feedback is for learning and practice only. It is not an official IELTS score or a substitute for a certified examiner.</p>
     </section>
@@ -1636,6 +1653,33 @@ export async function renderSettingsView(
     } finally {
       lightweightGenerationToggle.disabled = false;
     }
+  });
+
+  container.querySelectorAll<HTMLButtonElement>('[data-copy-address]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const address = button.dataset.copyAddress;
+      if (!address) return;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(address);
+        } else {
+          const temporaryInput = document.createElement('textarea');
+          temporaryInput.value = address;
+          temporaryInput.setAttribute('readonly', '');
+          temporaryInput.style.position = 'fixed';
+          temporaryInput.style.opacity = '0';
+          temporaryInput.style.pointerEvents = 'none';
+          document.body.appendChild(temporaryInput);
+          temporaryInput.select();
+          const copied = document.execCommand('copy');
+          temporaryInput.remove();
+          if (!copied) throw new Error('Clipboard copy was not available');
+        }
+        showToast('Donation address copied', 'success');
+      } catch {
+        showToast('Could not copy the address. Please select and copy it manually.', 'error', 3600);
+      }
+    });
   });
 
   container.querySelector<HTMLButtonElement>('#settings-open-setup-guide')?.addEventListener('click', () => { void showSetupGuide(); });
