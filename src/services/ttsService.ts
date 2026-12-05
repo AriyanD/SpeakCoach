@@ -588,10 +588,11 @@ export async function playAudioDataUrl(
   dataUrl: string,
   playbackRate = 1.0,
   safetyTimeoutMs = 30000,
-  onPlaybackStart?: () => void
+  onPlaybackStart?: () => void,
+  stopPreviousPlayback = true
 ): Promise<void> {
   if (typeof Audio === 'undefined') throw new Error('Audio playback is not available on this device.');
-  stopAllTts();
+  if (stopPreviousPlayback) stopAllTts();
   const currentGen = activePlaybackGeneration;
   await new Promise<void>((resolve, reject) => {
     let settled = false;
@@ -749,6 +750,9 @@ export async function speakSentenceWithTierFallback(
     useOfflineCache?: boolean;
   }
 ): Promise<SpeakResult> {
+  // Stop the previous utterance once, before taking this request's generation token.
+  // The internal player must not increment it again or this utterance looks cancelled.
+  stopAllTts();
   const playbackGeneration = activePlaybackGeneration;
   const playbackRate = options?.rate ?? 1.0;
   const synthesisRate = 1.0;
@@ -779,7 +783,7 @@ export async function speakSentenceWithTierFallback(
       if (activeSet.setId === options.shadowingSetAudio.setId && activeSet.generation === options.shadowingSetAudio.generation) {
         markActiveSetAudioPlaying(options.shadowingSetAudio.setId, offlineCached.hash);
         try {
-          await playAudioDataUrl(offlineCached.dataUrl, playbackRate, 30000, options.onPlaybackStart);
+          await playAudioDataUrl(offlineCached.dataUrl, playbackRate, 30000, options.onPlaybackStart, false);
         } finally {
           await releaseActiveSetAudioPlaying(options.shadowingSetAudio.setId, offlineCached.hash);
         }
@@ -810,7 +814,7 @@ export async function speakSentenceWithTierFallback(
       };
       markActiveSetAudioPlaying(options.shadowingSetAudio.setId, cachedSetAudio.hash);
       try {
-        await playAudioDataUrl(cachedSetAudio.dataUrl, playbackRate, 30000, options.onPlaybackStart);
+        await playAudioDataUrl(cachedSetAudio.dataUrl, playbackRate, 30000, options.onPlaybackStart, false);
       } finally {
         await releaseActiveSetAudioPlaying(options.shadowingSetAudio.setId, cachedSetAudio.hash);
       }
@@ -847,7 +851,7 @@ export async function speakSentenceWithTierFallback(
         });
         const cachedOfflineAudio = await getCachedTtsAudio(offlineHash);
         if (cachedOfflineAudio) {
-          await playAudioDataUrl(cachedOfflineAudio, playbackRate, 30000, options?.onPlaybackStart);
+          await playAudioDataUrl(cachedOfflineAudio, playbackRate, 30000, options?.onPlaybackStart, false);
           if (playbackGeneration !== activePlaybackGeneration) {
             offlinePlaybackCancelled = true;
             return null;
@@ -938,7 +942,7 @@ export async function speakSentenceWithTierFallback(
       // Online providers always generate/cache normal audio. Slow mode is a
       // local playback transform, so the same cached file serves both modes.
       try {
-        await playAudioDataUrl(dataUrl, playbackRate, 30000, options?.onPlaybackStart);
+        await playAudioDataUrl(dataUrl, playbackRate, 30000, options?.onPlaybackStart, false);
       } finally {
         if (options?.shadowingSetAudio && activeSetAudioHash) {
           await releaseActiveSetAudioPlaying(options.shadowingSetAudio.setId, activeSetAudioHash);
