@@ -239,12 +239,20 @@ describe('Offline TTS preferences', () => {
     });
   });
 
+  it('persists explicit Kokoro GPU acceleration while keeping CPU as the default', async () => {
+    await saveAppSettings({ offlineTtsModel: 'kokoro', offlineTtsDelegate: 'gpu' });
+    await expect(loadAppSettings()).resolves.toMatchObject({
+      offlineTtsModel: 'kokoro',
+      offlineTtsDelegate: 'gpu'
+    });
+  });
+
   it('sanitizes invalid offline TTS preferences', async () => {
     localStorage.setItem('speakcoach.app_settings.v1', JSON.stringify({
       ttsPriority: 'send-everything-online',
       offlineTtsModel: 'unknown',
       offlineTtsVoice: '<script>',
-      offlineTtsDelegate: 'gpu'
+      offlineTtsDelegate: 'hardware'
     }));
     await expect(loadAppSettings()).resolves.toMatchObject({
       ttsPriority: 'offline-first',
