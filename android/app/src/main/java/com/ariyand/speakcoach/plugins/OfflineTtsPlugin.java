@@ -60,6 +60,7 @@ public class OfflineTtsPlugin extends Plugin {
     private static final long POCKET_MIN_BYTES = 120L * 1024L * 1024L;
     private static final long POCKET_MAX_BYTES = 200L * 1024L * 1024L;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final ExecutorService statusWorker = Executors.newSingleThreadExecutor();
     private final ExecutorService downloadWorker = Executors.newSingleThreadExecutor();
     private final Object engineLock = new Object();
     private final AtomicInteger pendingSynthesisRequests = new AtomicInteger(0);
@@ -71,7 +72,7 @@ public class OfflineTtsPlugin extends Plugin {
     private volatile boolean pocketVerifiedValid = false;
 
     @PluginMethod public void getStatus(PluginCall call) {
-        worker.execute(() -> {
+        statusWorker.execute(() -> {
             JSObject out = new JSObject();
             boolean supported = Build.VERSION.SDK_INT >= 28 && hasSupportedAbi();
             migrateLegacyPhononIfPresent();
@@ -660,6 +661,7 @@ public class OfflineTtsPlugin extends Plugin {
         playbackGeneration++;
         synchronized (engineLock) { closeEngine(); }
         worker.shutdownNow();
+        statusWorker.shutdownNow();
         downloadWorker.shutdownNow();
         super.handleOnDestroy();
     }
