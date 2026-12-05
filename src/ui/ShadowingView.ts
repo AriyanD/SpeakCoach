@@ -231,13 +231,21 @@ function updateShadowingAudioGenerationProgress(container: HTMLElement, progress
   const failed = progress.failed > 0;
   const ratio = progress.total > 0 ? Math.max(0, Math.min(1, progress.completed / progress.total)) : 0;
   const offset = 100 * (1 - ratio);
-  const icon = `<svg class="sh-auto-audio-progress" viewBox="0 0 36 36" aria-hidden="true">
-    <circle class="sh-auto-audio-progress-track" cx="18" cy="18" r="15.9" pathLength="100"/>
-    <circle class="sh-auto-audio-progress-value" cx="18" cy="18" r="15.9" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="${offset}"/>
-    <path class="sh-auto-audio-wave" d="M11 18v-3m4 7V14m5 8v-8m5 5v-3"/>
+  const icon = `<svg class="sh-auto-audio-progress" xmlns="http://www.w3.org/2000/svg" viewBox="-48 -48 96 96" width="96" height="96" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <defs>
+      <mask id="sh-auto-audio-arrow-gap" maskUnits="userSpaceOnUse" x="-50" y="-50" width="100" height="100">
+        <rect x="-50" y="-50" width="100" height="100" fill="white" stroke="none"/>
+        <path d="M-5 -34 H5 V-19.8 H12.75 L0 0 L-12.75 -19.8 H-5 Z" fill="black" stroke="black" stroke-width="8"/>
+      </mask>
+    </defs>
+    <circle r="42" stroke-width="6" opacity="0.25"/>
+    <path class="sh-auto-audio-progress-value" d="M0 -42 A42 42 0 1 1 -42 0" pathLength="100" stroke-width="6" stroke-dasharray="100 100" stroke-dashoffset="${offset}"/>
+    <path d="M-33 -9 H-21 L4 -22 V22 L-21 9 H-33 Z" stroke-width="3.5" mask="url(#sh-auto-audio-arrow-gap)"/>
+    <path d="M15 -8 V8 M23.5 -15 V15 M32 -7 V7" stroke-width="4"/>
+    <path d="M-5 -34 H5 V-19.8 H12.75 L0 0 L-12.75 -19.8 H-5 Z" fill="currentColor" stroke-width="2"/>
   </svg>`;
   const count = progress.active ? `${progress.completed}/${progress.total}` : '';
-  button.innerHTML = `<span class="sh-auto-audio-icon">${icon}</span><span class="sh-auto-audio-meta"><span class="sh-auto-audio-count" aria-hidden="true">${count}</span><span class="sh-auto-audio-error-icon" aria-hidden="true">${failed ? '!' : ''}</span></span>`;
+  button.innerHTML = `<span class="sh-auto-audio-icon">${icon}</span><span class="sh-auto-audio-count" aria-hidden="true">${count}</span><span class="sh-auto-audio-error-icon" aria-hidden="true">${failed ? '!' : ''}</span>`;
   button.classList.toggle('is-processing', progress.active);
   button.classList.toggle('has-error', failed);
   button.setAttribute('aria-busy', progress.active ? 'true' : 'false');
@@ -847,8 +855,8 @@ export function renderShadowingView(
             ${state.isGeneratingAi ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span>Generating…</span>' : `${stitchIcon('sparkle')}<span>New set</span>`}
           </button>
           <button type="button" class="btn btn-secondary sh-translation-toggle sh-auto-download-toggle ${state.autoDownloadShadowingAudio ? 'is-on' : 'is-off'} ${activeAudioBuild?.active ? 'is-processing' : ''} ${activeAudioBuild?.failed ? 'has-error' : ''}" id="sh-auto-download-audio-toggle" aria-label="${escapeHtml(activeAudioBuild?.errorMessage || autoAudioTooltip)}" data-tooltip="${escapeHtml(activeAudioBuild?.errorMessage || autoAudioTooltip)}" title="${escapeHtml(activeAudioBuild?.errorMessage || autoAudioTooltip)}" aria-pressed="${state.autoDownloadShadowingAudio}" aria-busy="${activeAudioBuild?.active ? 'true' : 'false'}" ${isRec || isStopping || state.isGeneratingAi ? 'disabled' : ''}>
-            <span class="sh-auto-audio-icon"><svg class="sh-auto-audio-progress" viewBox="0 0 36 36" aria-hidden="true"><circle class="sh-auto-audio-progress-track" cx="18" cy="18" r="15.9" pathLength="100"/><circle class="sh-auto-audio-progress-value" cx="18" cy="18" r="15.9" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="${activeAudioProgressOffset}"/><path class="sh-auto-audio-wave" d="M11 18v-3m4 7V14m5 8v-8m5 5v-3"/></svg></span>
-            <span class="sh-auto-audio-meta"><span class="sh-auto-audio-count" aria-hidden="true">${activeAudioBuild?.active ? `${activeAudioBuild.completed}/${activeAudioBuild.total}` : ''}</span><span class="sh-auto-audio-error-icon" aria-hidden="true">${activeAudioBuild?.failed ? '!' : ''}</span></span>
+            <span class="sh-auto-audio-icon"><svg class="sh-auto-audio-progress" xmlns="http://www.w3.org/2000/svg" viewBox="-48 -48 96 96" width="96" height="96" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><mask id="sh-auto-audio-arrow-gap" maskUnits="userSpaceOnUse" x="-50" y="-50" width="100" height="100"><rect x="-50" y="-50" width="100" height="100" fill="white" stroke="none"/><path d="M-5 -34 H5 V-19.8 H12.75 L0 0 L-12.75 -19.8 H-5 Z" fill="black" stroke="black" stroke-width="8"/></mask></defs><circle r="42" stroke-width="6" opacity="0.25"/><path class="sh-auto-audio-progress-value" d="M0 -42 A42 42 0 1 1 -42 0" pathLength="100" stroke-width="6" stroke-dasharray="100 100" stroke-dashoffset="${activeAudioProgressOffset}"/><path d="M-33 -9 H-21 L4 -22 V22 L-21 9 H-33 Z" stroke-width="3.5" mask="url(#sh-auto-audio-arrow-gap)"/><path d="M15 -8 V8 M23.5 -15 V15 M32 -7 V7" stroke-width="4"/><path d="M-5 -34 H5 V-19.8 H12.75 L0 0 L-12.75 -19.8 H-5 Z" fill="currentColor" stroke-width="2"/></svg></span>
+            <span class="sh-auto-audio-count" aria-hidden="true">${activeAudioBuild?.active ? `${activeAudioBuild.completed}/${activeAudioBuild.total}` : ''}</span><span class="sh-auto-audio-error-icon" aria-hidden="true">${activeAudioBuild?.failed ? '!' : ''}</span>
           </button>
           <button type="button" class="btn btn-secondary sh-translation-toggle ${state.autoTranslateSentenceSets ? 'is-on' : 'is-off'}" id="sh-auto-translate-toggle" aria-label="Translate new sentence sets automatically" title="Translate new sentence sets automatically" aria-pressed="${state.autoTranslateSentenceSets}" ${isRec || isStopping || state.isGeneratingAi ? 'disabled' : ''}><svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h9M7.5 3.5V6"/><path d="M5.2 6c.5 2.9 2.2 5 5 6.3"/><path d="M10 6c-.6 3-2.4 5.3-5.6 6.7"/><path d="m12.2 20.5 3.8-9 3.8 9"/><path d="M13.6 17.5h4.8"/></svg></button>
         </div>
@@ -972,7 +980,9 @@ export function renderShadowingView(
 
   bindApiHealthLamps(container);
   void isBuiltInVoiceGeneratorAvailable(getShadowingLanguage(state.languageCode).locale).then(available => {
-    if (container.isConnected) setApiHealthLampFallbackAvailability(container, 'Exercise', available);
+    // Update even while this view is being attached; a detached render can be
+    // inserted after the async model-status lookup has already completed.
+    setApiHealthLampFallbackAvailability(container, 'Exercise', available);
   });
   const grammarChatScrollOnRender = container.querySelector<HTMLElement>('#sh-grammar-chat-messages');
   if (grammarChatScrollOnRender) grammarChatScrollOnRender.scrollTop = state.grammarChatScrollTop;

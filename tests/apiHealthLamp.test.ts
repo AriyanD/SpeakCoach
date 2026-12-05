@@ -32,6 +32,11 @@ describe('API health lamps', () => {
     expect(html).toContain('fallbackAvailable');
   });
 
+  it('does not bake localized fallback helper copy into the API lamp markup', () => {
+    const html = renderApiHealthLamp('Exercise', [{ name: 'Voice / TTS', connected: false, fallbackAvailable: false }]);
+    expect(html).not.toContain('برای تولید صدا');
+  });
+
   it('marks disconnected lamps for a short attention pulse', () => {
     const html = renderApiHealthLamp('Exercise', [{ name: 'TTS', connected: false }]);
     expect(html).toContain('api-health-lamp is-disconnected api-health-title-icon api-health-attention');

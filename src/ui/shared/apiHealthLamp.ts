@@ -62,17 +62,9 @@ export function bindApiHealthLamps(root: HTMLElement): void {
         ? 'API connected'
         : item.fallbackAvailable
           ? 'API unavailable · Built-in Voice Generator available'
-          : item.name === 'Voice / TTS'
-            ? 'برای تولید صدا به API قابل استفاده یا دانلود مدل آفلاین نیاز است.'
-            : 'API unavailable — configure and verify a provider';
+          : 'API unavailable — configure and verify a provider';
       row.append(name, status);
       popover.appendChild(row);
-      if (item.name === 'Voice / TTS') {
-        const help = document.createElement('small');
-        help.className = 'api-health-lamp-help';
-        help.textContent = 'برای تولید صدا به API قابل استفاده یا دانلود مدل آفلاین نیاز است.';
-        popover.appendChild(help);
-      }
     });
     (host ?? button.parentElement)?.appendChild(popover);
     button.setAttribute('aria-expanded', 'true');
