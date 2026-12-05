@@ -83,7 +83,7 @@ export function isOfflineTtsLocaleSupported(modelId: OfflineTtsModelId, locale: 
   return ['es', 'fr', 'hi', 'it', 'cmn', 'ja'].includes(language);
 }
 
-function resolveVoiceForLocale(modelId: OfflineTtsModelId, locale: string | undefined, requestedVoice: string | undefined): string {
+export function resolveOfflineVoice(modelId: OfflineTtsModelId, locale: string | undefined, requestedVoice: string | undefined): string {
   const cleanLocale = (locale ?? 'en-US').toLowerCase().replace('_', '-');
   if (modelId === 'phonon') return requestedVoice && ['freya', 'claire', 'lucas', 'lukas', 'sofia'].includes(requestedVoice) ? requestedVoice : 'freya';
   if (modelId === 'pocket') return requestedVoice && /^(alba|marius|javert|jean|fantine|cosette|eponine|azelma)$/.test(requestedVoice) ? requestedVoice : 'alba';
@@ -105,7 +105,21 @@ function resolveVoiceForLocale(modelId: OfflineTtsModelId, locale: string | unde
     : defaults[language] ?? 'af_heart';
 }
 
-export async function speakOfflineNeuralTts(text: string, options: {
+let foregroundPlaybackCount = 0;
+const foregroundIdleWaiters: Array<() => void> = [];
+function releaseForegroundPlayback(): void {
+  foregroundPlaybackCount = Math.max(0, foregroundPlaybackCount - 1);
+  if (foregroundPlaybackCount === 0) foregroundIdleWaiters.splice(0).forEach(resolve => resolve());
+}
+export function waitForOfflineForegroundIdle(): Promise<void> {
+  return foregroundPlaybackCount === 0 ? Promise.resolve() : new Promise(resolve => foregroundIdleWaiters.push(resolve));
+}
+function isSynthesisPreempted(error: unknown): boolean {
+  return (error as { code?: string } | null)?.code === 'PREEMPTED' ||
+    /paused so playback can start/i.test(error instanceof Error ? error.message : String(error));
+}
+
+async function speakOfflineNeuralTtsInner(text: string, options: {
   modelId?: OfflineTtsModelId;
   voiceId?: string;
   rate?: number;
@@ -122,7 +136,7 @@ export async function speakOfflineNeuralTts(text: string, options: {
     : modelId === 'kokoro' ? status.kokoroInstalled : Boolean(status.pocketInstalled);
   if (!installed) return null;
 
-  const voiceId = resolveVoiceForLocale(modelId, options.locale, options.voiceId);
+  const voiceId = resolveOfflineVoice(modelId, options.locale, options.voiceId);
 
   if (options.locale && !isOfflineTtsLocaleSupported(modelId, options.locale, voiceId)) return null;
 
@@ -148,6 +162,12 @@ export async function speakOfflineNeuralTts(text: string, options: {
   }
 }
 
+export async function speakOfflineNeuralTts(text: string, options?: Parameters<typeof speakOfflineNeuralTtsInner>[1]): Promise<{ modelId: OfflineTtsModelId; voiceId: string } | null> {
+  foregroundPlaybackCount++;
+  try { return await speakOfflineNeuralTtsInner(text, options); }
+  finally { releaseForegroundPlayback(); }
+}
+
 export async function synthesizeOfflineNeuralTtsAudio(text: string, options: {
   modelId?: OfflineTtsModelId;
   voiceId?: string;
@@ -163,13 +183,21 @@ export async function synthesizeOfflineNeuralTtsAudio(text: string, options: {
     ? status.phononInstalled
     : modelId === 'kokoro' ? status.kokoroInstalled : Boolean(status.pocketInstalled);
   if (!installed) return null;
-  const voiceId = resolveVoiceForLocale(modelId, options.locale, options.voiceId);
+  const voiceId = resolveOfflineVoice(modelId, options.locale, options.voiceId);
   if (options.locale && !isOfflineTtsLocaleSupported(modelId, options.locale, voiceId)) return null;
-  const result = await OfflineTts.synthesize({
-    text, modelId, voiceId, rate: options.rate ?? 1,
-    delegate: options.delegate ?? 'auto', locale: options.locale
-  });
-  return result.audioDataUrl || null;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await waitForOfflineForegroundIdle();
+    try {
+      const result = await OfflineTts.synthesize({
+        text, modelId, voiceId, rate: options.rate ?? 1,
+        delegate: options.delegate ?? 'auto', locale: options.locale
+      });
+      return result.audioDataUrl || null;
+    } catch (error) {
+      if (!isSynthesisPreempted(error)) throw error;
+    }
+  }
+  return null;
 }
 
 export async function exportOfflineTtsModel(modelId: OfflineTtsModelId): Promise<void> {
