@@ -1,3 +1,17 @@
+## 1.4.2 — 2026-12-05
+
+### Added
+- Five bundled IELTS starter tests can now be started and practised fully offline, without configuring an AI provider.
+
+### Improved
+- Added a compact, tappable API-health indicator to the active IELTS session header, with clear healthy, partial and disconnected states and access to the existing API details.
+- Tightened the IELTS question-set generator layout, removing unused vertical space and keeping the topic input and random-topic action together.
+- Refined IELTS and Shadowing mobile layouts and interaction details.
+
+### Fixed
+- Corrected the session-engine guard that prevented bundled offline IELTS starter plans from starting while keeping unsupported legacy plans blocked.
+- Added regression coverage for offline starter sessions, session API-health display and generator layout.
+
 ## 1.4.1 — 2026-12-02
 
 ### Improved
