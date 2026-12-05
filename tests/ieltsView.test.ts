@@ -275,6 +275,10 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     startQuestionSet(container, 'part1');
 
     await vi.waitFor(() => expect(ieltsSessionEngine.getState().status).toBe('recording'));
+    const sessionLamp = container.querySelector<HTMLButtonElement>('.ielts-session-health-indicator [data-api-health-lamp="IELTS test"]');
+    expect(sessionLamp).not.toBeNull();
+    expect(sessionLamp?.querySelector('path[d^="M2 8.5"]')).not.toBeNull();
+    expect(sessionLamp?.querySelector('circle')).toBeNull();
     await vi.waitFor(() => expect(container.querySelector('.ielts-question-text-disclosure')).not.toBeNull());
 
     const disclosure = container.querySelector<HTMLDetailsElement>('.ielts-question-text-disclosure');
