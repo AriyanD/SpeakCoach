@@ -21,6 +21,7 @@ export interface SpeakResult {
   fromCache: boolean;
   durationEstimateMs: number;
   storageWarning?: string;
+  cancelled?: boolean;
 }
 
 type TransportFn = (opts: HttpOptions) => Promise<HttpResponse>;
@@ -826,6 +827,30 @@ export async function speakSentenceWithTierFallback(
   const tryOfflineNeural = async (): Promise<ResolvedSlotTier | null> => {
     if (!isOfflineTtsLocaleSupported(ttsPreferences.offlineTtsModel, locale, ttsPreferences.offlineTtsVoice)) return null;
     try {
+      // IELTS preloading writes offline neural audio into the shared cache. Reuse
+      // it here so the examiner prompt does not synthesize the same text twice.
+      if (!options?.shadowingSetAudio &&
+          (ttsPreferences.ttsPriority === 'offline-first' || ttsPreferences.ttsPriority === 'offline-only')) {
+        const offlineHash = computeAudioCacheHash({
+          providerId: `offline_${ttsPreferences.offlineTtsModel}_tts`,
+          voiceOrModel: `${ttsPreferences.offlineTtsVoice}|${locale}`,
+          rate: synthesisRate,
+          text
+        });
+        const cachedOfflineAudio = await getCachedTtsAudio(offlineHash);
+        if (cachedOfflineAudio) {
+          await playAudioDataUrl(cachedOfflineAudio, playbackRate, 30000, options?.onPlaybackStart);
+          const modelName = ttsPreferences.offlineTtsModel === 'kokoro' ? 'Kokoro 82M'
+            : ttsPreferences.offlineTtsModel === 'pocket' ? 'PocketTTS 100M' : 'Phonon 31M';
+          const cachedTier: ResolvedSlotTier = {
+            slotId: 'voice_tts', providerId: `offline_${ttsPreferences.offlineTtsModel}_tts`,
+            providerName: modelName, tier: 3, label: 'Basic offline',
+            detailLabel: `Offline neural · ${modelName} · cached`, isFallback: false
+          };
+          usedOfflineTier.current = cachedTier;
+          return cachedTier;
+        }
+      }
       const result = await speakOfflineNeuralTts(text, {
         modelId: ttsPreferences.offlineTtsModel,
         voiceId: ttsPreferences.offlineTtsVoice,
@@ -858,7 +883,7 @@ export async function speakSentenceWithTierFallback(
     const offlineTier = await tryOfflineNeural();
     if (offlineTier) return { activeTier: offlineTier, fromCache: false, durationEstimateMs };
     if (offlinePlaybackCancelled || playbackGeneration !== activePlaybackGeneration) {
-      return { activeTier: { ...androidTier, reason: 'Offline playback was cancelled.' }, fromCache: false, durationEstimateMs };
+      return { activeTier: { ...androidTier, reason: 'Offline playback was cancelled.' }, fromCache: false, durationEstimateMs, cancelled: true };
     }
     if (ttsPreferences.ttsPriority === 'offline-only') {
       await speakOfflineNativeTts(text, locale, playbackRate, 30000, options?.onPlaybackStart);
