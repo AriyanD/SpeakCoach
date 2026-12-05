@@ -161,6 +161,11 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     expect(topicInput?.placeholder).toBe('Leave blank for fully random topics.');
     expect(container.querySelector('#ielts-random-topic-btn')?.textContent).toContain('Random topic');
     expect(container.querySelector('#ielts-refresh-sets-btn')?.textContent).toContain('Get new question sets');
+    const generatorBody = container.querySelector<HTMLElement>('#ielts-generate-body');
+    const generatorNotice = container.querySelector<HTMLElement>('#ielts-set-notice');
+    expect(generatorBody?.hidden).toBe(true);
+    expect(generatorNotice?.parentElement).toBe(generatorBody);
+    expect(generatorNotice?.hidden).toBe(true);
     expect(container.querySelector('#ielts-random-topic-btn')?.parentElement?.classList.contains('ielts-topic-input-row')).toBe(true);
     expect(container.querySelector('#ielts-set-mode')).not.toBeNull();
     const modeRow = container.querySelector('.ielts-set-mode-row');
@@ -277,8 +282,15 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     await vi.waitFor(() => expect(ieltsSessionEngine.getState().status).toBe('recording'));
     const sessionLamp = container.querySelector<HTMLButtonElement>('.ielts-session-health-indicator [data-api-health-lamp="IELTS test"]');
     expect(sessionLamp).not.toBeNull();
-    expect(sessionLamp?.querySelector('path[d^="M2 8.5"]')).not.toBeNull();
-    expect(sessionLamp?.querySelector('circle')).toBeNull();
+    expect(sessionLamp?.querySelector('.ielts-api-status-dot')).not.toBeNull();
+    expect(sessionLamp?.classList.contains('is-connected')).toBe(true);
+    sessionLamp?.click();
+    const sessionApiPopup = container.querySelector<HTMLElement>('.ielts-session-health-indicator .api-health-lamp-popover');
+    expect(sessionApiPopup).not.toBeNull();
+    expect(sessionApiPopup?.textContent).toContain('Voice / TTS');
+    expect(sessionApiPopup?.textContent).toContain('IELTS Speech Recognition / STT');
+    expect(sessionApiPopup?.textContent).toContain('IELTS Evaluator');
+    expect(sessionApiPopup?.querySelectorAll('.api-health-lamp-row')).toHaveLength(3);
     await vi.waitFor(() => expect(container.querySelector('.ielts-question-text-disclosure')).not.toBeNull());
 
     const disclosure = container.querySelector<HTMLDetailsElement>('.ielts-question-text-disclosure');
