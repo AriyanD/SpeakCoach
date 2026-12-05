@@ -110,7 +110,12 @@ async function readFile(path: string): Promise<string | null> {
 async function writeFile(path: string, data: string): Promise<void> {
   if (Capacitor.isNativePlatform()) {
     const folder = path.slice(0, path.lastIndexOf('/'));
-    await Filesystem.mkdir({ path: folder, directory: Directory.Data, recursive: true });
+    try {
+      await Filesystem.mkdir({ path: folder, directory: Directory.Data, recursive: true });
+    } catch {
+      // Android may reject mkdir when the set directory already exists.
+      // writeFile({ recursive: true }) still creates any missing parent directories.
+    }
     await Filesystem.writeFile({ path, data, directory: Directory.Data, encoding: Encoding.UTF8, recursive: true });
   } else {
     localStorage.setItem(`speakcoach.shadowing.audio.${path}`, data);
