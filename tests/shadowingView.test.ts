@@ -152,6 +152,11 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     await expect(loadAppSettings()).resolves.toMatchObject({ autoDownloadShadowingAudio: true });
     root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.click();
     await new Promise(resolve => setTimeout(resolve, 30));
+    // Restore the shared in-memory history cursor so later view tests still
+    // begin with the default first sentence set.
+    root.querySelector<HTMLButtonElement>('#sh-history-prev-btn')?.click();
+    await new Promise(resolve => setTimeout(resolve, 30));
+    expect(root.querySelector('#sh-history-position')?.textContent).toContain('Set 1 of');
     root.remove();
     prepareSpy.mockRestore();
   });
