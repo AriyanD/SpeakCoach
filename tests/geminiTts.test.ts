@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAllProviderAccountHealth, createProviderVerificationFingerprint } from '../src/services/providerHealth';
 import { testSlotConnection } from '../src/services/connectionTester';
@@ -52,6 +53,8 @@ class ImmediateAudioMock {
 
 describe('Gemini TTS Adapter & PCM-to-WAV Conversion (Task F6)', () => {
   beforeEach(async () => {
+    vi.restoreAllMocks();
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(false);
     localStorage.clear();
     await clearAllProviderAccountHealth();
     clearAllRuntimeFailures();
