@@ -1,4 +1,3 @@
-import { Capacitor } from '@capacitor/core';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderIeltsView } from '../src/ui/IeltsView';
 import { ieltsSessionEngine } from '../src/services/ieltsSessionEngine';
@@ -60,7 +59,6 @@ describe('IeltsView UI Component (Question Set Library)', () => {
   });
 
   beforeEach(async () => {
-    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(false);
     container = document.createElement('div');
     document.body.appendChild(container);
     localStorage.clear();
