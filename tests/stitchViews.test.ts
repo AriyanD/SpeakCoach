@@ -9,6 +9,7 @@ import { generateIeltsSessionPlan } from './fixtures/legacyIeltsQuestionBank';
 import type { GlobalTierSummary } from '../src/services/tierManager';
 import { bootstrapApp } from '../src/main';
 import { networkMonitor } from '../src/services/networkMonitor';
+import * as ttsService from '../src/services/ttsService';
 import { clearLastShadowingAttempt } from '../src/services/shadowingTelemetry';
 import { clearAllRuntimeFailures } from '../src/services/tierManager';
 import { saveSelectedShadowingLanguage } from '../src/services/shadowingLanguageHistory';
@@ -104,6 +105,10 @@ describe('IELTS library and live session after the Stitch redesign', () => {
   });
 
   it('shows state-aware badge and progress while preserving Skip and Quit in Part 1', async () => {
+    vi.spyOn(ttsService, 'speakSentenceWithTierFallback').mockResolvedValue({
+  activeTier: { slotId: 'voice_tts', providerId: 'native_tts', providerName: 'Native TTS', tier: 3, label: 'Basic offline', detailLabel: 'Native offline', isFallback: false },
+  fromCache: false, durationEstimateMs: 1000
+});
     const cleanup = renderIeltsView(container, summary, { onComplete: vi.fn(), onViewHistory: vi.fn() });
     startSet(container, 'part1');
     await vi.waitFor(() => expect(ieltsSessionEngine.getState().status).toBe('recording'));
