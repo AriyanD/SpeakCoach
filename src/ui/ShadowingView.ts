@@ -614,8 +614,8 @@ export function renderShadowingView(
     ? shadowingAudioGenerationProgress
     : null;
   const autoAudioTooltip = state.autoDownloadShadowingAudio
-    ? 'ON: Prepare audio for this set now. New sets will also be prepared automatically while this is on.'
-    : 'OFF: Turn on to prepare this set immediately and automatically prepare every new set.';
+    ? 'ON: Prepare the selected set now, and prepare new or previously saved sets whenever you select them.'
+    : 'OFF: Turn on to prepare the selected set immediately and prepare new or previously saved sets whenever you select them.';
   const audioSetContextPromise = activeAudioSetId
     ? activateShadowingAudioSet(activeAudioSetId, { createdAt: activeSet?.createdAt }).then(generation => ({ setId: activeAudioSetId, generation }))
     : Promise.resolve(null);
