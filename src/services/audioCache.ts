@@ -121,11 +121,16 @@ async function writeCacheIndex(index: AudioCacheIndexEntry[]): Promise<void> {
 }
 
 async function writeNativeAudioFile(hash: string, value: string): Promise<void> {
-  await Filesystem.mkdir({
-    path: AUDIO_CACHE_DIRECTORY,
-    directory: Directory.Cache,
-    recursive: true
-  });
+  try {
+    await Filesystem.mkdir({
+      path: AUDIO_CACHE_DIRECTORY,
+      directory: Directory.Cache,
+      recursive: true
+    });
+  } catch {
+    // Android may reject mkdir when the cache directory already exists.
+    // writeFile({ recursive: true }) still creates any missing parent directories.
+  }
   await Filesystem.writeFile({
     path: cacheFilePath(hash),
     data: value,
