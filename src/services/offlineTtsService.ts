@@ -60,19 +60,38 @@ export async function addOfflineTtsDownloadListener(listener: (event: { modelId:
 }
 
 export function isOfflineTtsLocaleSupported(modelId: OfflineTtsModelId, locale: string, voiceId: string): boolean {
-  const cleanLocale = locale.toLowerCase();
-  if (modelId === 'phonon') return cleanLocale === 'en-us';
+  const cleanLocale = locale.toLowerCase().replace('_', '-');
+  if (modelId === 'phonon') return cleanLocale === 'en-us' || cleanLocale === 'en';
   if (modelId === 'pocket') {
-    return cleanLocale === 'en-us' && /^(alba|marius|javert|jean|fantine|cosette|eponine|azelma)$/.test(voiceId);
+    return (cleanLocale === 'en-us' || cleanLocale === 'en') && /^(alba|marius|javert|jean|fantine|cosette|eponine|azelma)$/.test(voiceId);
   }
-  const normalized = cleanLocale === 'zh-cn' ? 'cmn' : cleanLocale;
-  const prefixByLocale: Record<string, string[]> = {
-    'en-us': ['af_', 'am_'], 'en-gb': ['bf_', 'bm_'], es: ['ef_', 'em_'],
-    'fr-fr': ['ff_'], it: ['if_', 'im_'], 'pt-br': ['pf_', 'pm_'],
-    hi: ['hf_', 'hm_'], cmn: ['zf_', 'zm_'], ja: ['jf_', 'jm_']
+  const normalized = cleanLocale === 'zh-cn' || cleanLocale === 'zh' ? 'cmn' : cleanLocale;
+  const language = normalized.split('-')[0];
+  if (language === 'en') return ['en', 'en-us', 'en-gb'].includes(normalized);
+  if (language === 'pt') return ['pt', 'pt-br'].includes(normalized);
+  return ['es', 'fr', 'hi', 'it', 'cmn', 'ja'].includes(language);
+}
+
+function resolveVoiceForLocale(modelId: OfflineTtsModelId, locale: string | undefined, requestedVoice: string | undefined): string {
+  const cleanLocale = (locale ?? 'en-US').toLowerCase().replace('_', '-');
+  if (modelId === 'phonon') return requestedVoice && ['freya', 'claire', 'lucas', 'lukas', 'sofia'].includes(requestedVoice) ? requestedVoice : 'freya';
+  if (modelId === 'pocket') return requestedVoice && /^(alba|marius|javert|jean|fantine|cosette|eponine|azelma)$/.test(requestedVoice) ? requestedVoice : 'alba';
+  const normalized = cleanLocale === 'zh-cn' || cleanLocale === 'zh' ? 'cmn' : cleanLocale;
+  const language = normalized.split('-')[0];
+  const prefixes: Record<string, string[]> = {
+    en: normalized === 'en-gb' ? ['bf_', 'bm_'] : ['af_', 'am_'],
+    es: ['ef_', 'em_'], fr: ['ff_'], hi: ['hf_', 'hm_'], it: ['if_', 'im_'],
+    pt: ['pf_', 'pm_'], cmn: ['zf_', 'zm_'], ja: ['jf_', 'jm_']
   };
-  const supportedPrefixes = prefixByLocale[normalized] ?? prefixByLocale[normalized.split('-')[0]];
-  return Boolean(supportedPrefixes?.some(prefix => voiceId.startsWith(prefix)));
+  const defaults: Record<string, string> = {
+    en: normalized === 'en-gb' ? 'bf_emma' : 'af_heart',
+    es: 'ef_dora', fr: 'ff_siwis', hi: 'hf_alpha', it: 'if_sara',
+    pt: 'pf_dora', cmn: 'zf_xiaobei', ja: 'jf_alpha'
+  };
+  const allowed = prefixes[language] ?? prefixes.en;
+  return requestedVoice && allowed.some(prefix => requestedVoice.startsWith(prefix))
+    ? requestedVoice
+    : defaults[language] ?? 'af_heart';
 }
 
 export async function speakOfflineNeuralTts(text: string, options: {
@@ -92,23 +111,26 @@ export async function speakOfflineNeuralTts(text: string, options: {
     : modelId === 'kokoro' ? status.kokoroInstalled : Boolean(status.pocketInstalled);
   if (!installed) return null;
 
-  const requestedVoice = options.voiceId?.trim();
-  const voiceId = modelId === 'phonon'
-    ? (requestedVoice && ['freya', 'claire', 'lucas', 'lukas', 'sofia'].includes(requestedVoice) ? requestedVoice : 'freya')
-    : modelId === 'pocket'
-      ? (requestedVoice && /^(alba|marius|javert|jean|fantine|cosette|eponine|azelma)$/.test(requestedVoice) ? requestedVoice : 'alba')
-      : (requestedVoice || 'af_heart');
+  const voiceId = resolveVoiceForLocale(modelId, options.locale, options.voiceId);
 
   if (options.locale && !isOfflineTtsLocaleSupported(modelId, options.locale, voiceId)) return null;
 
   let listener: { remove: () => Promise<void> } | null = null;
-  if (options.onPlaybackStart) listener = await OfflineTts.addListener('playbackStarted', () => options.onPlaybackStart?.());
+  let playbackStarted = false;
+  const notifyPlaybackStart = (): void => {
+    if (playbackStarted) return;
+    playbackStarted = true;
+    options.onPlaybackStart?.();
+  };
+  if (options.onPlaybackStart) listener = await OfflineTts.addListener('playbackStarted', notifyPlaybackStart);
   try {
     const result = await OfflineTts.speak({
       text, modelId, voiceId, rate: options.rate ?? 1,
       delegate: options.delegate ?? 'auto', locale: options.locale
     });
     if (result.cancelled) throw new OfflineTtsCancelledError();
+    // Some runtime versions omit playbackStarted; successful native completion means it played.
+    notifyPlaybackStart();
     return { modelId, voiceId };
   } finally {
     if (listener) await listener.remove().catch(() => {});
@@ -130,7 +152,7 @@ export async function synthesizeOfflineNeuralTtsAudio(text: string, options: {
     ? status.phononInstalled
     : modelId === 'kokoro' ? status.kokoroInstalled : Boolean(status.pocketInstalled);
   if (!installed) return null;
-  const voiceId = options.voiceId ?? (modelId === 'phonon' ? 'freya' : modelId === 'kokoro' ? 'af_heart' : 'alba');
+  const voiceId = resolveVoiceForLocale(modelId, options.locale, options.voiceId);
   if (options.locale && !isOfflineTtsLocaleSupported(modelId, options.locale, voiceId)) return null;
   const result = await OfflineTts.synthesize({
     text, modelId, voiceId, rate: options.rate ?? 1,

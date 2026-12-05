@@ -40,18 +40,9 @@ const POCKET_VOICES = [
   ['eponine','Eponine · English'],
   ['azelma','Azelma · English']
 ] as const;
-const LANGUAGE_OPTIONS = [
-  ['en-US','English (US)'],['en-GB','English (UK)'],['es','Spanish'],['fr-FR','French'],
-  ['it','Italian'],['pt-BR','Portuguese (Brazil)'],['hi','Hindi'],['cmn','Chinese (Mandarin)'],['ja','Japanese']
-] as const;
 type OfflineModel = 'phonon' | 'kokoro' | 'pocket';
-function modelLanguages(model: OfflineModel): Array<[string,string]> {
-  if (model === 'kokoro') return LANGUAGE_OPTIONS.map(([code, label]) => [code, label] as [string, string]);
-  if (model === 'pocket') return [['en-US','English (US)']];
-  return [['en-US','English (US)']];
-}
-function voicesFor(model: OfflineModel, language: string): Array<[string,string]> {
-  if (model === 'kokoro') return KOKORO_VOICES[language] ?? KOKORO_VOICES['en-US'];
+function voicesFor(model: OfflineModel): Array<[string,string]> {
+  if (model === 'kokoro') return KOKORO_VOICES['en-US'];
   if (model === 'pocket') return POCKET_VOICES as unknown as Array<[string,string]>;
   return PHONON_VOICES as unknown as Array<[string,string]>;
 }
@@ -78,26 +69,23 @@ function formatBytes(bytes: number): string {
 
 export function renderOfflineTtsSettingsHtml(settings: AppSettings, status: OfflineTtsStatus): string {
   const model = settings.offlineTtsModel as OfflineModel;
-  const installed = status.supported && (model === 'phonon' ? status.phononInstalled : model === 'kokoro' ? status.kokoroInstalled : status.pocketInstalled);
-  const optionalInstalled = model === 'kokoro' ? status.kokoroInstalled : model === 'pocket' ? status.pocketInstalled : true;
-  const languages = modelLanguages(model);
-  const language = languages.some(([id]) => id === settings.offlineTtsLanguage) ? settings.offlineTtsLanguage : 'en-US';
-  const voices = voicesFor(model, language);
+  const installed = status.supported && (model === 'phonon' ? status.phononInstalled : model === 'kokoro' ? status.kokoroInstalled : Boolean(status.pocketInstalled));
+  const voices = voicesFor(model);
   const voice = voices.some(([id]) => id === settings.offlineTtsVoice) ? settings.offlineTtsVoice : voices[0]?.[0] ?? 'freya';
   const initialStatus = !status.supported
     ? 'Offline neural TTS requires Android 9+ (API 28) on a supported 64-bit device. Older devices keep the existing API and Android system TTS paths.'
     : model === 'phonon'
-      ? (status.phononInstalled ? `Phonon is included with the app (${formatBytes(status.phononBytes)}). It supports English (US) only.` : 'The bundled Phonon model is not available in this build.')
+      ? (status.phononInstalled ? `Phonon is downloaded (${formatBytes(status.phononBytes)}). It supports English (US) only.` : 'Phonon English is not downloaded yet (about 84 MiB).')
       : model === 'kokoro'
         ? (status.kokoroInstalled ? `Kokoro is installed (${formatBytes(status.kokoroBytes)}). It supports nine locales and is intended for higher-end phones.` : 'Kokoro is an optional download (about 295 MB). It supports nine locales but may be too slow on mid-range phones.')
-        : (status.pocketInstalled ? `PocketTTS English is installed (${formatBytes(status.pocketBytes ?? 0)}). CPU-only; actual speed varies by device.` : 'PocketTTS English is an optional download (about 156 MB). It runs on CPU and has not been validated on mid-range phones.');
+        : (status.pocketInstalled ? `PocketTTS English is installed (${formatBytes(status.pocketBytes ?? 0)}). CPU-only; actual speed varies by device.` : 'PocketTTS English is an optional download (about 156 MB). It runs on CPU.');
   return `
     <section class="card offline-tts-card" aria-labelledby="offline-tts-title">
       <div class="card-header stitch-card-header">
         <span class="stitch-head-icon"><svg class="stitch-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 4V6l-5 4H3Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a9 9 0 0 1 0 11"/></svg></span>
         <h2 class="card-title" id="offline-tts-title">Offline voice setting</h2>
       </div>
-      <p class="card-subtitle">Choose how SpeakCoach generates speech when offline. Phonon is the lightweight English voice included with the app.</p>
+      <p class="card-subtitle">Choose how SpeakCoach generates speech when offline. Phonon and PocketTTS are English-only downloads; Kokoro automatically selects a matching voice for its supported languages.</p>
       <div class="form-grid offline-tts-grid">
         ${renderPicker('offline-tts-priority','Speech source priority',settings.ttsPriority,[
           ['offline-first','Offline voice → API → Android'],
@@ -106,34 +94,32 @@ export function renderOfflineTtsSettingsHtml(settings: AppSettings, status: Offl
           ['android-only','Android system voice only']
         ])}
         ${renderPicker('offline-tts-model','Offline voice model',model,[
-          ['phonon','Phonon 31M · included'],
-          ['kokoro','Kokoro 82M · download'],
-          ['pocket','PocketTTS 100M · download']
+          ['phonon','Phonon 31M'],
+          ['kokoro','Kokoro 82M'],
+          ['pocket','PocketTTS 100M']
         ])}
-        ${renderPicker('offline-tts-language','Language',language,languages)}
-        ${renderPicker('offline-tts-voice','Voice',voice,voices)}
+        ${renderPicker('offline-tts-voice',model === 'kokoro' ? 'Preferred English voice' : 'Voice',voice,voices)}
         ${model === 'kokoro' ? renderPicker('offline-tts-delegate','Kokoro processing',settings.offlineTtsDelegate,[
           ['auto','Automatic (GPU if available)'],['cpu','CPU only']
         ]) : ''}
       </div>
       <p class="card-subtitle offline-tts-language-note">${model === 'kokoro'
-        ? 'One Kokoro download includes all nine supported languages; changing language only selects the matching voice and does not require another model download.'
+        ? 'Kokoro automatically selects a matching voice from the current Shadowing practice language. It supports English (US and UK), Spanish, French, Hindi, Italian, Brazilian Portuguese, Mandarin Chinese and Japanese.'
         : model === 'phonon'
-          ? 'The bundled Phonon model supports English (US) only. No non-English Phonon package is published for this model.'
-          : 'This PocketTTS download contains the English (US) bundle. Other PocketTTS languages are separate model files and are not exposed in this version.'}</p>
+          ? 'Phonon supports English (US) only. For other languages, use an online API; Android system voice is the final device fallback.'
+          : 'PocketTTS supports English (US) only. For other languages, use an online API; Android system voice is the final device fallback.'}</p>
       ${model === 'kokoro' ? '<aside class="offline-quality-notice offline-tts-performance-note" role="note"><strong>For higher-end phones</strong><p>Kokoro was noticeably slow on mid-range devices in testing, including short previews. Choose Phonon for a lighter default experience; use Kokoro only on a powerful phone and allow time for its first model load.</p></aside>' : ''}
-      ${model === 'pocket' ? '<aside class="offline-quality-notice offline-tts-performance-note" role="note"><strong>Experimental on Android</strong><p>PocketTTS runs on CPU. It may offer a different voice character, but its speed on mid-range phones is not yet verified. Model file: pocket_tts_en_int8.litertlm. Keep Phonon selected if responsiveness matters most.</p></aside>' : ''}
       <div class="offline-tts-model-status status-box info" id="offline-tts-status" role="status" aria-live="polite">${initialStatus}</div>
       <div class="offline-tts-primary-actions">
-        ${model !== 'phonon' && !optionalInstalled ? `<button type="button" class="btn btn-primary offline-tts-wide-action" id="offline-tts-download-model" ${!status.supported ? 'disabled' : ''}>Download ${model === 'kokoro' ? 'Kokoro · about 295 MB (all 9 languages)' : 'PocketTTS · about 156 MB'}</button>` : ''}
-        ${model !== 'phonon' && optionalInstalled ? '<button type="button" class="btn btn-secondary offline-tts-wide-action" id="offline-tts-delete-model">Remove downloaded model</button>' : ''}
+        ${!installed ? `<button type="button" class="btn btn-primary offline-tts-wide-action" id="offline-tts-download-model" ${!status.supported ? 'disabled' : ''}>Download ${model === 'phonon' ? 'Phonon · about 84 MiB' : model === 'kokoro' ? 'Kokoro · about 295 MB (all 9 languages)' : 'PocketTTS · about 156 MB'}</button>` : ''}
+        ${installed ? '<button type="button" class="btn btn-secondary offline-tts-wide-action" id="offline-tts-delete-model">Remove downloaded model</button>' : ''}
         <button type="button" class="btn btn-secondary offline-tts-wide-action" id="offline-tts-preview" ${!status.supported || !installed ? 'disabled' : ''}>Preview selected offline voice</button>
       </div>
       <div class="btn-row offline-tts-backup-actions">
-        <button type="button" class="btn btn-secondary" id="offline-tts-import-model" ${model === 'phonon' ? 'disabled' : ''}>Import model file</button>
-        <button type="button" class="btn btn-secondary" id="offline-tts-export-model" ${model === 'phonon' || !installed ? 'disabled' : ''}>Export model file</button>
+        <button type="button" class="btn btn-secondary" id="offline-tts-import-model" ${!status.supported ? 'disabled' : ''}>Import model</button>
+        <button type="button" class="btn btn-secondary" id="offline-tts-export-model" ${!installed ? 'disabled' : ''}>Export model</button>
       </div>
-      <p class="card-subtitle offline-tts-model-note">Model files are stored in private app storage. Import/export lets you move optional downloaded models between your own devices. All voices in a model bundle are already packaged together; downloading only two voice IDs does not meaningfully reduce its size. Android system fallback voices may require their own offline voice package.</p>
+      <p class="card-subtitle offline-tts-model-note">Downloaded model files are stored in private app storage. Import/export lets you move a model between your own devices. Voice choices are part of each model package and are not separate downloads. Android system fallback voices may require their own offline voice package.</p>
       <p class="card-subtitle offline-tts-license-links"><a href="/licenses/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener noreferrer">Third-party notices</a> · <a href="/licenses/APACHE-2.0.txt" target="_blank" rel="noopener noreferrer">Apache 2.0 license</a> · <a href="/licenses/CC-BY-4.0.txt" target="_blank" rel="noopener noreferrer">PocketTTS CC BY 4.0</a></p>
     </section>
   `;
@@ -195,9 +181,9 @@ export function bindOfflineTtsSettings(root: HTMLElement, settings: AppSettings,
     const preview = currentSection.querySelector<HTMLButtonElement>('#offline-tts-preview');
     const exportButton = currentSection.querySelector<HTMLButtonElement>('#offline-tts-export-model');
     if (preview) preview.disabled = !status.supported || !installed;
-    if (exportButton) exportButton.disabled = model === 'phonon' || !installed;
+    if (exportButton) exportButton.disabled = !installed;
     setStatus(model === 'phonon'
-      ? `Phonon is included (${formatBytes(status.phononBytes)}) and supports English (US).`
+      ? status.phononInstalled ? `Phonon is downloaded (${formatBytes(status.phononBytes)}).` : 'Phonon is not downloaded yet.'
       : model === 'kokoro'
         ? status.kokoroInstalled ? `Kokoro is installed (${formatBytes(status.kokoroBytes)}).` : 'Kokoro is not downloaded yet.'
         : status.pocketInstalled ? `PocketTTS is installed (${formatBytes(status.pocketBytes ?? 0)}).` : 'PocketTTS is not downloaded yet.',
@@ -216,16 +202,9 @@ export function bindOfflineTtsSettings(root: HTMLElement, settings: AppSettings,
         rerender();
       } else if (id === 'offline-tts-model') {
         const nextModel = value === 'kokoro' ? 'kokoro' : value === 'pocket' ? 'pocket' : 'phonon';
-        const language = nextModel === 'kokoro' ? 'en-US' : 'en-US';
+        const language = 'en-US';
         const nextVoice = nextModel === 'kokoro' ? 'af_heart' : nextModel === 'pocket' ? 'alba' : 'freya';
         await save({ offlineTtsModel: nextModel, offlineTtsLanguage: language, offlineTtsVoice: nextVoice });
-        rerender();
-      } else if (id === 'offline-tts-language') {
-        const model = settings.offlineTtsModel;
-        const nextVoice = model === 'kokoro'
-          ? (KOKORO_VOICES[value]?.[0]?.[0] ?? 'af_heart')
-          : model === 'pocket' ? 'alba' : 'freya';
-        await save({ offlineTtsLanguage: value, offlineTtsVoice: nextVoice });
         rerender();
       } else if (id === 'offline-tts-voice') {
         await save({ offlineTtsVoice: value });
@@ -247,18 +226,19 @@ export function bindOfflineTtsSettings(root: HTMLElement, settings: AppSettings,
   });
   section.querySelector<HTMLButtonElement>('#offline-tts-download-model')?.addEventListener('click', async event => {
     const button = event.currentTarget as HTMLButtonElement;
-    const modelId = settings.offlineTtsModel === 'kokoro' ? 'kokoro' : 'pocket';
+    const modelId = settings.offlineTtsModel;
+    const modelLabel = modelId === 'phonon' ? 'Phonon' : modelId === 'kokoro' ? 'Kokoro' : 'PocketTTS';
     button.disabled = true;
-    setStatus(`Downloading ${modelId === 'kokoro' ? 'Kokoro' : 'PocketTTS'} model. Keep SpeakCoach open until it finishes.`);
+    setStatus(`Downloading ${modelLabel} model. Keep SpeakCoach open until it finishes.`);
     const progressListener = await addOfflineTtsDownloadListener(progress => {
       if (progress.modelId !== modelId) return;
       const ratio = progress.progress >= 0 ? ` · ${progress.progress}%` : '';
-      setStatus(`Downloading ${modelId === 'kokoro' ? 'Kokoro' : 'PocketTTS'}: ${formatBytes(progress.downloadedBytes)} of ${formatBytes(progress.totalBytes)}${ratio}`);
+      setStatus(`Downloading ${modelLabel}: ${formatBytes(progress.downloadedBytes)} of ${formatBytes(progress.totalBytes)}${ratio}`);
     });
     try {
       const result = await downloadOfflineTtsModel(modelId);
       lastStatus = await getOfflineTtsStatus();
-      setStatus(`${modelId === 'kokoro' ? 'Kokoro' : 'PocketTTS'} installed (${formatBytes(result.bytes)}).`, 'pass');
+      setStatus(`${modelLabel} installed (${formatBytes(result.bytes)}).`, 'pass');
       rerender();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : String(error), 'fail');
@@ -267,12 +247,14 @@ export function bindOfflineTtsSettings(root: HTMLElement, settings: AppSettings,
   });
   section.querySelector<HTMLButtonElement>('#offline-tts-delete-model')?.addEventListener('click', async event => {
     const button = event.currentTarget as HTMLButtonElement;
-    if (!window.confirm(`Remove the downloaded ${settings.offlineTtsModel === 'kokoro' ? 'Kokoro' : 'PocketTTS'} model?`)) return;
+    const modelId = settings.offlineTtsModel;
+    const modelLabel = modelId === 'phonon' ? 'Phonon' : modelId === 'kokoro' ? 'Kokoro' : 'PocketTTS';
+    if (!window.confirm(`Remove the downloaded ${modelLabel} model?`)) return;
     button.disabled = true;
     try {
-      await deleteOfflineTtsModel(settings.offlineTtsModel === 'kokoro' ? 'kokoro' : 'pocket');
+      await deleteOfflineTtsModel(modelId);
       lastStatus = await getOfflineTtsStatus();
-      setStatus('Downloaded model removed. Phonon remains available.', 'pass');
+      setStatus('Downloaded model removed.', 'pass');
       rerender();
     } catch (error) { setStatus(error instanceof Error ? error.message : String(error), 'fail'); button.disabled = false; }
   });
@@ -294,13 +276,13 @@ export function bindOfflineTtsSettings(root: HTMLElement, settings: AppSettings,
   });
   section.querySelector<HTMLButtonElement>('#offline-tts-export-model')?.addEventListener('click', async event => {
     const button = event.currentTarget as HTMLButtonElement; button.disabled = true;
-    try { await exportOfflineTtsModel(settings.offlineTtsModel === 'phonon' ? 'phonon' : settings.offlineTtsModel); setStatus('Model exported successfully.', 'pass'); }
+    try { await exportOfflineTtsModel(settings.offlineTtsModel); setStatus('Model exported successfully.', 'pass'); }
     catch (error) { setStatus(error instanceof Error ? error.message : String(error), 'fail'); }
     finally { button.disabled = false; }
   });
   section.querySelector<HTMLButtonElement>('#offline-tts-import-model')?.addEventListener('click', async event => {
     const button = event.currentTarget as HTMLButtonElement; button.disabled = true;
-    try { await importOfflineTtsModel(settings.offlineTtsModel === 'phonon' ? 'phonon' : settings.offlineTtsModel); lastStatus = await getOfflineTtsStatus(); setStatus('Model imported and verified successfully.', 'pass'); rerender(); }
+    try { await importOfflineTtsModel(settings.offlineTtsModel); lastStatus = await getOfflineTtsStatus(); setStatus('Model imported and verified successfully.', 'pass'); rerender(); }
     catch (error) { setStatus(error instanceof Error ? error.message : String(error), 'fail'); button.disabled = false; }
   });
 }

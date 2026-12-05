@@ -58,43 +58,4 @@ try {
 }
 
 
-def phononModelFile = new File(projectDir, "src/main/assets/phonon_int8.litertlm")
-def phononModelUrl = "https://huggingface.co/litert-community/phonon-31m-en/resolve/63a6170895a34600560f80dce4c70f7c90e32956/phonon_int8.litertlm"
-def phononModelSha256 = "b33a9a0d65acec36762db38a2bff6d899f4aab34b196bb56d89fab5665eabebe"
 
-def sha256File = { File input ->
-    def digest = java.security.MessageDigest.getInstance("SHA-256")
-    input.withInputStream { stream ->
-        byte[] buffer = new byte[65536]
-        int read
-        while ((read = stream.read(buffer)) != -1) digest.update(buffer, 0, read)
-    }
-    digest.digest().collect { String.format("%02x", it & 0xff) }.join()
-}
-
-tasks.register("downloadPhononModel") {
-    outputs.file(phononModelFile)
-    doLast {
-        if (phononModelFile.isFile() && sha256File(phononModelFile) == phononModelSha256) {
-            logger.lifecycle("Verified bundled Phonon TTS model is already available.")
-            return
-        }
-        phononModelFile.parentFile.mkdirs()
-        File temporary = new File(phononModelFile.parentFile, phononModelFile.name + ".tmp")
-        try {
-            def connection = new URL(phononModelUrl).openConnection()
-            connection.setConnectTimeout(20000)
-            connection.setReadTimeout(120000)
-            connection.setRequestProperty("User-Agent", "SpeakCoach-Android-Build")
-            connection.getInputStream().withCloseable { input ->
-                temporary.withOutputStream { output -> output << input }
-            }
-            def actual = sha256File(temporary)
-            if (actual != phononModelSha256) throw new GradleException("Phonon model checksum mismatch: expected " + phononModelSha256 + ", got " + actual)
-            java.nio.file.Files.move(temporary.toPath(), phononModelFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-            logger.lifecycle("Downloaded and verified Phonon English TTS model (" + phononModelFile.length() + " bytes).")
-        } finally { temporary.delete() }
-    }
-}
-
-tasks.named("preBuild").configure { dependsOn("downloadPhononModel") }

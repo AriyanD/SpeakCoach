@@ -26,26 +26,30 @@ describe('Settings visual refresh (Stitch)', () => {
     expect(api).not.toBeNull();
     expect(quickSetup?.closest('.settings-api-card')).toBe(api);
     expect(quickSetup?.parentElement?.classList.contains('settings-api-card')).toBe(true);
+    expect(api?.classList.contains('settings-intro-card')).toBe(true);
+    expect(api?.querySelector('#ai-provider-settings-title')?.textContent).toBe('AI provider settings');
+    expect(container.querySelectorAll('.settings-intro-card')).toHaveLength(1);
+    expect(container.querySelector('.settings-intro-card')).toBe(api);
     expect(offline!.compareDocumentPosition(api!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(api?.querySelectorAll('.settings-api-subsection')).toHaveLength(2);
     expect(api?.querySelector('.settings-api-test-subsection #test-all-apis-btn')).not.toBeNull();
-    expect(api?.querySelector('.settings-api-backup-subsection #export-ai-backup')).not.toBeNull();
+    const exportRow = api?.querySelector('.api-backup-export-row');
+    expect(exportRow?.querySelector('#export-ai-backup')).not.toBeNull();
+    expect(exportRow?.querySelector('#export-ai-backup-no-keys')).not.toBeNull();
+    expect(api?.querySelector('.settings-api-backup-subsection > #import-ai-backup')).not.toBeNull();
     expect(container.querySelector('.test-all-api-card')).toBeNull();
   });
 
-  it('keeps generated content and IELTS test history in separate explained backup cards', async () => {
+  it('keeps generated questions, Shadowing sentences and IELTS results in one explained backup card', async () => {
     const container = await renderSettings();
-    const generated = container.querySelector('.generated-content-backup-card');
-    const history = container.querySelector('.ielts-history-backup-card');
-    expect(generated).not.toBeNull();
-    expect(history).not.toBeNull();
-    expect(generated?.querySelector('#export-generated-backup')).not.toBeNull();
-    expect(generated?.querySelector('#import-generated-backup')).not.toBeNull();
-    expect(generated?.textContent).toContain('saved Shadowing sentence sets');
-    expect(history?.querySelector('#export-ielts-history-backup')).not.toBeNull();
-    expect(history?.querySelector('#import-ielts-history-backup')).not.toBeNull();
-    expect(history?.textContent).toContain('completed IELTS practice-test records');
-    expect(container.querySelector('#export-test-backup')).toBeNull();
+    const backup = container.querySelector('.test-data-backup-card');
+    expect(backup).not.toBeNull();
+    expect(backup?.querySelector('#export-test-backup')).not.toBeNull();
+    expect(backup?.querySelector('#import-test-backup')).not.toBeNull();
+    expect(backup?.textContent).toContain('saved Shadowing sentence sets');
+    expect(backup?.textContent).toContain('completed IELTS test results');
+    expect(container.querySelector('.generated-content-backup-card')).toBeNull();
+    expect(container.querySelector('.ielts-history-backup-card')).toBeNull();
   });
 
   it('scopes the new look to the Settings screen only', async () => {

@@ -17,18 +17,26 @@ const status = {
 describe('Offline voice settings UI', () => {
   beforeEach(() => { localStorage.clear(); });
 
-  it('shows the bundled Phonon model and all source-priority modes without a Kokoro download button', async () => {
+  it('shows Phonon as a removable download and all source-priority modes without a Kokoro download button', async () => {
     const settings = await loadAppSettings();
     const html = renderOfflineTtsSettingsHtml(settings, status);
     expect(html).toContain('Offline voice setting');
-    expect(html).toContain('Phonon 31M · included');
+    expect(html).toContain('Phonon is downloaded');
     expect(html).toContain('Offline voice → API → Android');
     expect(html).toContain('API → Offline voice → Android');
     expect(html).toContain('Offline voice → Android (no API)');
     expect(html).toContain('Android system voice only');
     expect(html).not.toContain('Download Kokoro');
     expect(html).toContain('Freya · English US');
-    expect(html).toContain('offline-tts-language');
+    expect(html).not.toContain('data-offline-picker="offline-tts-language"');
+  });
+
+  it('offers Phonon as an optional English download when it is not installed', async () => {
+    const settings = await loadAppSettings();
+    const html = renderOfflineTtsSettingsHtml(settings, { ...status, phononInstalled: false, phononBytes: 0 });
+    expect(html).toContain('Download Phonon');
+    expect(html).toContain('offline-tts-import-model');
+    expect(html).toContain('offline-tts-export-model');
   });
 
   it('offers the Kokoro download only when Kokoro is the selected model and explains its performance limits', async () => {
@@ -37,7 +45,8 @@ describe('Offline voice settings UI', () => {
     expect(html).toContain('Download Kokoro');
     expect(html).toContain('higher-end phones');
     expect(html).toContain('nine locales');
-    expect(html).toContain('offline-tts-language');
+    expect(html).toContain('automatically selects a matching voice');
+    expect(html).not.toContain('data-offline-picker="offline-tts-language"');
     expect(html).toContain('offline-tts-import-model');
     expect(html).toContain('offline-tts-export-model');
   });
@@ -46,8 +55,8 @@ describe('Offline voice settings UI', () => {
     const settings = { ...(await loadAppSettings()), offlineTtsModel: 'pocket' as const, offlineTtsVoice: 'alba' };
     const html = renderOfflineTtsSettingsHtml(settings, status);
     expect(html).toContain('Download PocketTTS');
-    expect(html).toContain('Experimental on Android');
-    expect(html).toContain('pocket_tts_en_int8');
+    expect(html).toContain('PocketTTS supports English (US) only');
+    expect(html).not.toContain('Experimental on Android');
     expect(html).not.toContain('Download Kokoro');
   });
 
@@ -76,13 +85,18 @@ describe('Offline TTS model locale compatibility', () => {
     expect(isOfflineTtsLocaleSupported('pocket', 'es', 'alba')).toBe(false);
   });
 
-  it('matches Kokoro voice prefixes to supported locale families', () => {
+  it('detects Kokoro language support independently of the saved English voice', () => {
     expect(isOfflineTtsLocaleSupported('kokoro', 'en-US', 'af_heart')).toBe(true);
     expect(isOfflineTtsLocaleSupported('kokoro', 'en-GB', 'bf_emma')).toBe(true);
     expect(isOfflineTtsLocaleSupported('kokoro', 'es', 'ef_dora')).toBe(true);
     expect(isOfflineTtsLocaleSupported('kokoro', 'fr-FR', 'ff_siwis')).toBe(true);
     expect(isOfflineTtsLocaleSupported('kokoro', 'zh-CN', 'zf_xiaobei')).toBe(true);
     expect(isOfflineTtsLocaleSupported('kokoro', 'ja', 'jm_kumo')).toBe(true);
-    expect(isOfflineTtsLocaleSupported('kokoro', 'fr-FR', 'af_heart')).toBe(false);
+    expect(isOfflineTtsLocaleSupported('kokoro', 'fr-FR', 'af_heart')).toBe(true);
+    expect(isOfflineTtsLocaleSupported('kokoro', 'ja', 'af_heart')).toBe(true);
+    expect(isOfflineTtsLocaleSupported('kokoro', 'pt-BR', 'af_heart')).toBe(true);
+    expect(isOfflineTtsLocaleSupported('kokoro', 'de-DE', 'af_heart')).toBe(false);
+    expect(isOfflineTtsLocaleSupported('kokoro', 'en-AU', 'af_heart')).toBe(false);
+    expect(isOfflineTtsLocaleSupported('kokoro', 'pt-PT', 'pf_dora')).toBe(false);
   });
 });

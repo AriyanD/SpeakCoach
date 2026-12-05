@@ -773,10 +773,12 @@ export async function renderSettingsView(
     requiredCoreSlots.some((slotId) => !isRequiredCoreSlotReady(slotId));
 
   container.innerHTML = `<div class="stitch-scope settings-stitch" id="settings-screen">
-    <section class="card settings-intro-card" aria-labelledby="ai-provider-settings-title">
+    ${offlineTtsSettingsHtml}
+    <section class="card settings-api-card settings-intro-card" aria-labelledby="ai-provider-settings-title">
       <div class="card-header stitch-card-header">
         <span class="stitch-head-icon">${STITCH_ICON.tune}</span>
-        <h1 class="card-title" id="ai-provider-settings-title">AI provider settings</h1>
+        <h2 class="card-title" id="ai-provider-settings-title">AI provider settings</h2>
+        <span class="settings-api-required-label">Required</span>
       </div>
       <p class="card-subtitle settings-provider-intro">
         An API connection is required for core AI features, including generating IELTS questions, evaluating answers, and creating new Shadowing sentences. Basic device-based speech tools may still work without an API, but connecting providers improves voice generation and speech-to-text quality and reliability. Requests are sent directly from your device.
@@ -784,15 +786,7 @@ export async function renderSettingsView(
       ${recoveryNoticeHtml}
       ${apiKeyRecoveryNoticeHtml}
       ${browserKeyStorageNoticeHtml}
-
-    </section>
-    ${offlineTtsSettingsHtml}
-    <section class="card settings-api-card">
       <div class="settings-api-group-heading">
-        <div class="settings-api-group-title">
-          <h2 class="card-title">API Settings</h2>
-          <span class="settings-api-required-label">Required</span>
-        </div>
         <span id="required-api-status" class="settings-required-badge ${hasMissingRequiredApi() ? 'missing' : 'configured'}" role="status" aria-live="polite">${hasMissingRequiredApi() ? 'Core APIs need setup / test' : 'Core APIs configured'}</span>
       </div>
       ${quickSetup}
@@ -814,38 +808,26 @@ export async function renderSettingsView(
         <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.backup}</span><h3 class="card-title">API settings backup</h3></div>
         <p class="card-subtitle backup-intro">Move your provider choices and connection settings to another device. You can include API keys for a private device transfer or export settings without keys for safer sharing. An import without keys keeps keys already saved on this device.</p>
         <aside class="backup-security-warning" role="note" aria-label="Security warning"><strong class="backup-security-title">Security warning</strong><p><strong>Export with API keys</strong> contains credentials that can be used to spend your provider quota. Keep that file private. Use the no-key export for sharing or cloud storage.</p></aside>
-        <div class="btn-row">
+        <div class="api-backup-export-row">
           <button type="button" class="btn btn-secondary" id="export-ai-backup">Export settings (with keys)</button>
           <button type="button" class="btn btn-secondary" id="export-ai-backup-no-keys">Export settings (no keys)</button>
-          <button type="button" class="btn btn-secondary" id="import-ai-backup">Import API settings</button>
-          <input type="file" id="import-ai-file" accept="application/json,.json" hidden />
         </div>
+        <button type="button" class="btn btn-secondary api-backup-import" id="import-ai-backup">Import API settings</button>
+        <input type="file" id="import-ai-file" accept="application/json,.json" hidden />
         <div id="backup-status" class="status-box info" role="status" aria-live="polite"></div>
       </div>
     </section>
-    <section class="card backup-card generated-content-backup-card">
-      <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.backup}</span><h2 class="card-title">Generated questions &amp; Shadowing sentences</h2></div>
-      <p class="card-subtitle">Export or restore AI-generated IELTS question sets, saved Shadowing sentence sets, used-topic history, and generation-variety memory. Generated audio clips remain on this device and are not included; they can be regenerated whenever needed.</p>
+    <section class="card backup-card test-data-backup-card">
+      <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.backup}</span><h2 class="card-title">Practice data backup</h2></div>
+      <p class="card-subtitle">One backup contains all generated IELTS questions, saved Shadowing sentence sets, generation and variety history, completed IELTS test results, answers, scores, dates, and the latest Shadowing attempt. Import restores these practice records together. Generated audio files are not included and can be created again on the device.</p>
       <div class="backup-section">
         <div class="btn-row">
-          <button type="button" class="btn btn-secondary" id="export-generated-backup">Export generated content</button>
-          <button type="button" class="btn btn-secondary" id="import-generated-backup">Import generated content</button>
-          <input type="file" id="import-generated-file" accept="application/json,.json" hidden />
+          <button type="button" class="btn btn-secondary" id="export-test-backup">Export practice data</button>
+          <button type="button" class="btn btn-secondary" id="import-test-backup">Import practice data</button>
+          <input type="file" id="import-test-file" accept="application/json,.json" hidden />
         </div>
       </div>
-      <div id="generated-data-backup-status" class="status-box info" role="status" aria-live="polite" hidden></div>
-    </section>
-    <section class="card backup-card ielts-history-backup-card">
-      <div class="card-header stitch-card-header"><span class="stitch-head-icon">${STITCH_ICON.backup}</span><h2 class="card-title">IELTS test history &amp; dates</h2></div>
-      <p class="card-subtitle">This file contains completed IELTS practice-test records, their saved dates, answers, scores, and the most recent Shadowing attempt record. Use it separately from the generated-content backup when moving test history between devices.</p>
-      <div class="backup-section">
-        <div class="btn-row">
-          <button type="button" class="btn btn-secondary" id="export-ielts-history-backup">Export IELTS test history</button>
-          <button type="button" class="btn btn-secondary" id="import-ielts-history-backup">Import IELTS test history</button>
-          <input type="file" id="import-ielts-history-file" accept="application/json,.json" hidden />
-        </div>
-      </div>
-      <div id="ielts-history-backup-status" class="status-box info" role="status" aria-live="polite" hidden></div>
+      <div id="test-data-backup-status" class="status-box info" role="status" aria-live="polite" hidden></div>
     </section>
     <section class="card settings-preferences-card" aria-label="Appearance and language">
       <div class="appearance-setting settings-pref-group">
@@ -1714,7 +1696,7 @@ export async function renderSettingsView(
     );
     if (importButton) importButton.disabled = true;
     if (testAllApisButton) testAllApisButton.disabled = true;
-    const operationStatus = kind === 'ai-settings' ? backupStatus : kind === 'generated-content' ? container.querySelector<HTMLElement>('#generated-data-backup-status') : kind === 'ielts-history' ? container.querySelector<HTMLElement>('#ielts-history-backup-status') : testDataBackupStatus;
+    const operationStatus = kind === 'ai-settings' ? backupStatus : testDataBackupStatus;
     if (operationStatus) {
       operationStatus.hidden = false;
       operationStatus.className = 'status-box info';
@@ -1728,9 +1710,8 @@ export async function renderSettingsView(
         operationStatus.className = 'status-box pass';
         operationStatus.textContent = kind === 'ai-settings'
           ? 'AI provider settings and API keys restored and verified in storage. Keep the backup file private. Run the test for each provider.'
-          : kind === 'generated-content' ? 'Generated questions, sentences and their variety history were restored.'
-            : kind === 'ielts-history' ? 'IELTS test history and saved dates were restored.'
-              : 'Test history and practice data restored.';
+          : kind === 'test-data' ? 'Generated questions, Shadowing sentences and IELTS test history were restored.'
+            : 'Practice data restored.';
       }
       await _onSettingsUpdated();
       if (kind === 'ai-settings') shouldFocusTestAllAfterImport = true;
@@ -1762,11 +1743,11 @@ export async function renderSettingsView(
   };
 
   const wireBackup = (kind: BackupKind): void => {
-    const suffix = kind === 'ai-settings' ? 'ai' : kind === 'generated-content' ? 'generated' : kind === 'ielts-history' ? 'ielts-history' : 'test';
+    const suffix = kind === 'ai-settings' ? 'ai' : 'test';
     const exportButton = container.querySelector<HTMLButtonElement>(`#export-${suffix}-backup`);
     const importButton = container.querySelector<HTMLButtonElement>(`#import-${suffix}-backup`);
     const fileInput = container.querySelector<HTMLInputElement>(`#import-${suffix}-file`);
-    const operationStatus = kind === 'ai-settings' ? backupStatus : kind === 'generated-content' ? container.querySelector<HTMLElement>('#generated-data-backup-status') : kind === 'ielts-history' ? container.querySelector<HTMLElement>('#ielts-history-backup-status') : testDataBackupStatus;
+    const operationStatus = kind === 'ai-settings' ? backupStatus : testDataBackupStatus;
     exportButton?.addEventListener('click', async () => {
       if (exportButton) exportButton.disabled = true;
       try {
@@ -1808,7 +1789,7 @@ export async function renderSettingsView(
               : `AI settings backup created. Saved API keys included for all ${includedCount} configured provider accounts. Keep this file private and secure.`;
           } else {
             operationStatus.className = 'status-box pass';
-            operationStatus.textContent = kind === 'generated-content' ? 'Generated content backup created.' : kind === 'ielts-history' ? 'IELTS test-history backup created.' : 'Test data backup created.';
+            operationStatus.textContent = 'Practice data backup created. It includes generated questions, Shadowing sentences and IELTS test history.';
           }
         }
       } catch (error) {
@@ -1841,8 +1822,7 @@ export async function renderSettingsView(
     });
   };
   wireBackup('ai-settings');
-  wireBackup('generated-content');
-  wireBackup('ielts-history');
+  wireBackup('test-data');
 
   const testAllButton = container.querySelector<HTMLButtonElement>('#test-all-apis-btn');
   testAllApisButton = testAllButton;

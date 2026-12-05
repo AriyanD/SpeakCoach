@@ -277,11 +277,16 @@ describe('backup restore safety', () => {
     expect(normalizeBackupPayload(history, 'ielts-history').type).toBe('ielts-history');
   });
 
-  it('keeps the original combined test-data backup format available for older exports', async () => {
+  it('exports one combined practice-data backup and still accepts older separate exports', async () => {
     const backup = await createBackup('test-data');
     expect(backup).toHaveProperty('ielts');
     expect(backup).toHaveProperty('ieltsQuestionSets');
+    expect(backup).toHaveProperty('shadowingHistory');
     expect(normalizeBackupPayload(backup, 'test-data').type).toBe('test-data');
+    const oldGenerated = await createBackup('generated-content');
+    const oldHistory = await createBackup('ielts-history');
+    expect(normalizeBackupPayload(oldGenerated, 'test-data').type).toBe('test-data');
+    expect(normalizeBackupPayload(oldHistory, 'test-data').type).toBe('test-data');
   });
 
   it('includes generated question sets in test-data backups', async () => {

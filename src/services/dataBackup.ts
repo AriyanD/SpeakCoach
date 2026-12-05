@@ -116,7 +116,8 @@ export function normalizeBackupPayload(payload: unknown, kind: BackupKind): Reco
   if (raw.app !== undefined && !acceptedAppIds.has(String(raw.app))) {
     throw new Error('This backup belongs to a different app.');
   }
-  if (inferredType !== kind) {
+  const matchesRequestedKind = inferredType === kind || (kind === 'test-data' && (inferredType === 'generated-content' || inferredType === 'ielts-history'));
+  if (!matchesRequestedKind) {
     throw new Error(`This is not a SpeakCoach ${kind === 'ai-settings' ? 'AI settings' : 'test data'} backup.`);
   }
   const version = raw.version === undefined || raw.version === null ? 0 : Number(raw.version);

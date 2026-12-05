@@ -589,47 +589,29 @@ export async function playAudioDataUrl(
   safetyTimeoutMs = 30000,
   onPlaybackStart?: () => void
 ): Promise<void> {
-  if (typeof Audio === 'undefined') return;
+  if (typeof Audio === 'undefined') throw new Error('Audio playback is not available on this device.');
   stopAllTts();
   const currentGen = activePlaybackGeneration;
-  await new Promise<void>((resolve) => {
+  await new Promise<void>((resolve, reject) => {
     let settled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const finish = () => {
+    let audio: HTMLAudioElement | null = null;
+    const finish = (error?: Error) => {
       if (settled) return;
       settled = true;
-      if (timer) {
-        clearTimeout(timer);
-        timer = null;
-      }
-      if (activeHtmlAudioFinish === finish) {
-        activeHtmlAudioFinish = null;
-      }
-      if (activeHtmlAudio === audio) {
-        activeHtmlAudio = null;
-      }
-      resolve();
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (activeHtmlAudioFinish === finish) activeHtmlAudioFinish = null;
+      if (activeHtmlAudio === audio) activeHtmlAudio = null;
+      if (error) reject(error); else resolve();
     };
-
-    if (activePlaybackGeneration !== currentGen) {
-      resolve();
-      return;
-    }
-
-    let audio: HTMLAudioElement;
-    try {
-      audio = new Audio(dataUrl);
-    } catch {
-      resolve();
-      return;
-    }
-
+    if (activePlaybackGeneration !== currentGen) { resolve(); return; }
+    try { audio = new Audio(dataUrl); }
+    catch (error) { finish(new Error(error instanceof Error ? error.message : 'Could not open the generated audio.')); return; }
     activeHtmlAudio = audio;
     activeHtmlAudioFinish = finish;
     audio.playbackRate = playbackRate;
-
     const onEnded = () => finish();
-    const onError = () => finish();
+    const onError = () => finish(new Error('The audio player could not play the generated voice file.'));
     const onPlaying = () => onPlaybackStart?.();
     audio.onended = onEnded;
     audio.onerror = onError;
@@ -638,18 +620,14 @@ export async function playAudioDataUrl(
       audio.addEventListener('error', onError, { once: true });
       audio.addEventListener('playing', onPlaying, { once: true });
     }
-
-    timer = setTimeout(finish, safetyTimeoutMs);
-
+    timer = setTimeout(() => finish(new Error('Audio playback timed out before the utterance finished.')), safetyTimeoutMs);
     try {
       const playRes = audio.play();
       if (playRes && typeof playRes.then === 'function') {
-        playRes.catch(() => finish());
-      } else {
-        finish();
+        playRes.catch(error => finish(new Error(error instanceof Error ? error.message : 'Audio playback could not start.')));
       }
-    } catch {
-      finish();
+    } catch (error) {
+      finish(new Error(error instanceof Error ? error.message : 'Audio playback could not start.'));
     }
   });
 }
@@ -696,34 +674,31 @@ export async function speakOfflineNativeTts(
     return;
   }
 
+  let started = false;
+  let startListener: { remove: () => Promise<void> } | null = null;
   try {
-    let started = false;
-    let startListener: { remove: () => Promise<void> } | null = null;
     try {
       startListener = await TextToSpeech.addListener('onRangeStart', () => {
-        if (!started) {
-          started = true;
-          onPlaybackStart?.();
-        }
+        if (!started) { started = true; onPlaybackStart?.(); }
       });
     } catch {
-      // Older native plugin implementations may not expose range-start events.
+      // Some plugin versions do not expose range-start events.
     }
-    try {
-      await TextToSpeech.speak({
-        text,
-        lang: cleanLang,
-        rate,
-        pitch: 1.0,
-        volume: 1.0,
-        category: 'ambient'
-      });
-    } finally {
-      if (startListener) await startListener.remove().catch(() => {});
-    }
+    await TextToSpeech.speak({
+      text,
+      lang: cleanLang,
+      rate,
+      pitch: 1.0,
+      volume: 1.0,
+      category: 'ambient'
+    });
+    if (!started) onPlaybackStart?.();
     return;
-  } catch {
-    // Fallback to browser speechSynthesis when running in desktop browser preview
+  } catch (error) {
+    if (Capacitor.isNativePlatform()) throw error;
+    // Browser preview may fall back to Web Speech below.
+  } finally {
+    if (startListener) await startListener.remove().catch(() => {});
   }
 
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -998,7 +973,13 @@ export async function previewTtsVoice(
  * Pre-synthesize one sentence into the bounded RAM layer and, when it belongs
  * to the active Shadowing set, the durable set-specific audio store.
  */
-export async function preloadSentenceAudio(text: string, options?: { locale?: string; transport?: TransportFn; shadowingSetAudio?: { setId: string; generation: number; kind: 'sentence' | 'extra' } }): Promise<boolean> {
+export async function preloadSentenceAudio(text: string, options?: {
+  locale?: string;
+  transport?: TransportFn;
+  preferOfflineModel?: boolean;
+  onError?: (error: unknown) => void;
+  shadowingSetAudio?: { setId: string; generation: number; kind: 'sentence' | 'extra' };
+}): Promise<boolean> {
   const normalizedText = text.trim();
   if (!normalizedText) return false;
   const locale = normalizeSpeechLocale(options?.locale);
@@ -1009,12 +990,12 @@ export async function preloadSentenceAudio(text: string, options?: { locale?: st
   const generation = temporaryCacheGeneration;
   const task = Promise.resolve().then(async (): Promise<boolean> => {
     try {
-      if (generation !== temporaryCacheGeneration || userInitiatedSynthesisInFlight > 0) return false;
+      if (!options?.preferOfflineModel && (generation !== temporaryCacheGeneration || userInitiatedSynthesisInFlight > 0)) return false;
       const appPreferences = await loadAppSettings();
       // Avoid API quota use when a compatible local model is installed. In browser previews
       // or on unsupported Android versions, retain the existing API prefetch behavior.
       if (appPreferences.ttsPriority === 'android-only') return false;
-      if (appPreferences.ttsPriority === 'offline-first' || appPreferences.ttsPriority === 'offline-only') {
+      if (appPreferences.ttsPriority === 'offline-first' || appPreferences.ttsPriority === 'offline-only' || options?.preferOfflineModel) {
         const localStatus = await getOfflineTtsStatus();
         const modelReady = appPreferences.offlineTtsModel === 'kokoro'
           ? localStatus.kokoroInstalled
@@ -1064,7 +1045,8 @@ export async function preloadSentenceAudio(text: string, options?: { locale?: st
         return synthesizeOnlineNeuralAudio(normalizedText, apiConfig, apiKey, 1, options?.transport, locale, true, generation, false, 15000, options?.shadowingSetAudio);
       });
       return attempt.result.persistedToActiveSet !== false;
-    } catch {
+    } catch (error) {
+      options?.onError?.(error);
       // The caller stops the current batch on failure; playback can retry online.
       return false;
     } finally {

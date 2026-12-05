@@ -318,16 +318,20 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
       await playPromise;
       expect(resolved).toBe(true);
 
-      // 2. Also resolves cleanly on onerror
+      // 2. Playback errors reject instead of being mistaken for a completed question.
       let errorResolved = false;
-      const errPromise = playAudioDataUrl('data:audio/mp3;base64,BBBB', 1.0).then(() => {
-        errorResolved = true;
-      });
+      let errorRejected = false;
+      const errPromise = playAudioDataUrl('data:audio/mp3;base64,BBBB', 1.0).then(
+        () => { errorResolved = true; },
+        () => { errorRejected = true; }
+      );
       await new Promise((r) => setTimeout(r, 10));
       expect(errorResolved).toBe(false);
+      expect(errorRejected).toBe(false);
       triggerError!();
       await errPromise;
-      expect(errorResolved).toBe(true);
+      expect(errorResolved).toBe(false);
+      expect(errorRejected).toBe(true);
 
       // 3. IELTS examiner prompt: cue_tone and recording do NOT start until TTS audio finishes
       await saveSlotConfig({

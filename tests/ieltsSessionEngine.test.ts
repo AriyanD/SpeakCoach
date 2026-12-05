@@ -125,22 +125,22 @@ describe('IELTS Test Session State Machine Engine (Stage 3.5 & Bugfix)', () => {
     ctrl.clearAllTimers();
   });
 
-  it('survives TTS synthesis error gracefully without exiting session or resetting to idle', async () => {
+  it('does not start candidate recording when examiner audio fails', async () => {
     const ctrl = new IeltsSessionController({ mode: 'part1', plan: createAiPlan() });
-
+    const startSpy = vi.spyOn(audioRecorder, 'start');
     vi.spyOn(ttsService, 'speakSentenceWithTierFallback').mockRejectedValue(
       new Error('TTS synthesis timeout')
     );
 
     await ctrl.startStepExaminerPrompt();
 
-    // Visual prompt remains and recording still engages!
     const snap = ctrl.getSnapshot();
-    expect(snap.status).toBe('recording');
-    expect(snap.status).not.toBe('idle');
+    expect(snap.status).toBe('error');
+    expect(snap.errorMessage?.toLowerCase()).toContain('examiner audio could not be played');
+    expect(startSpy).not.toHaveBeenCalled();
 
     const logs = getIeltsSessionLogs();
-    expect(logs.some((l) => l.event === 'examiner_tts_warning')).toBe(true);
+    expect(logs.some((l) => l.event === 'examiner_tts_warning' && l.status === 'error')).toBe(true);
 
     ctrl.clearAllTimers();
   });

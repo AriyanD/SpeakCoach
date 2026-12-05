@@ -10,7 +10,7 @@ SpeakCoach includes or can download the following third-party components for loc
 - Project: https://github.com/google-ai-edge/mediapipe
 - License text: https://www.apache.org/licenses/LICENSE-2.0
 
-## Phonon 31M English model (bundled with Android builds)
+## Phonon 31M English model (optional in-app download)
 
 - File: `phonon_int8.litertlm`
 - Publisher: Gradium / LiteRT Community
@@ -18,7 +18,7 @@ SpeakCoach includes or can download the following third-party components for loc
 - License: Apache License 2.0
 - Pinned model revision: `63a6170895a34600560f80dce4c70f7c90e32956`
 - SHA-256: `b33a9a0d65acec36762db38a2bff6d899f4aab34b196bb56d89fab5665eabebe`
-- The build downloads this model and verifies its checksum before packaging it.
+- The app downloads this model only when selected in Settings, verifies the pinned revision with SHA-256, and stores it in private app storage. It is not bundled in the APK.
 
 ## Kokoro 82M model (optional in-app download)
 
@@ -44,7 +44,7 @@ The Apache 2.0 license permits commercial use and redistribution subject to its 
 - Approximate download size: 156 MB
 - Bundled English voices: `alba`, `marius`, `javert`, `jean`, `fantine`, `cosette`, `eponine`, and `azelma`
 - The app downloads this model only when selected. The runtime validates that the file can be loaded and stores a SHA-256 digest after installation so later corruption can be detected. The source revision is pinned; unlike Phonon and Kokoro, no upstream SHA-256 was published in the model card.
-- PocketTTS uses CPU inference and is experimental in SpeakCoach; mid-range device performance has not been validated.
+- PocketTTS uses CPU inference; its speed varies by device and has not been validated on mid-range phones.
 
 CC BY 4.0 requires appropriate credit, a link to the license, and an indication of changes where applicable. SpeakCoach's conversion and packaging are not a claim of endorsement by Kyutai.
 

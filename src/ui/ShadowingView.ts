@@ -214,6 +214,7 @@ interface ShadowingAudioGenerationProgress {
   completed: number;
   total: number;
   failed: number;
+  errorMessage: string;
   active: boolean;
 }
 let shadowingAudioGenerationProgress: ShadowingAudioGenerationProgress | null = null;
@@ -221,23 +222,25 @@ let shadowingAudioGenerationToken = 0;
 
 function updateShadowingAudioGenerationProgress(container: HTMLElement, progress: ShadowingAudioGenerationProgress): void {
   if (!container.isConnected) return;
-  const status = container.querySelector<HTMLElement>('#sh-auto-download-audio-status');
   const button = container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
-  if (status) {
-    status.hidden = !progress.active && progress.completed === 0 && progress.failed === 0;
-    status.textContent = progress.active
-      ? `Preparing sentence audio: ${progress.completed}/${progress.total}${progress.failed ? ` · ${progress.failed} unavailable` : ''}. Completed clips are ready to play immediately.`
-      : progress.failed
-        ? `Saved ${progress.completed}/${progress.total} audio files. ${progress.failed} could not be generated.`
-        : `All ${progress.completed} sentence audio files are saved for offline practice.`;
-  }
-  if (button) {
-    button.classList.toggle('is-processing', progress.active);
-    button.setAttribute('aria-busy', progress.active ? 'true' : 'false');
-    button.title = progress.active
-      ? `Saving sentence audio: ${progress.completed}/${progress.total}`
-      : 'Automatically download audio for each newly generated set';
-  }
+  if (!button) return;
+  const failed = progress.failed > 0;
+  const icon = failed
+    ? '<span class="sh-auto-audio-error-icon" aria-hidden="true">!</span>'
+    : '<svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>';
+  const count = progress.active ? `<span class="sh-auto-audio-count" aria-hidden="true">${progress.completed}of${progress.total}</span>` : '';
+  button.innerHTML = icon + count;
+  button.classList.toggle('is-processing', progress.active);
+  button.classList.toggle('has-error', failed);
+  button.setAttribute('aria-busy', progress.active ? 'true' : 'false');
+  const message = failed
+    ? `Could not prepare ${progress.failed} of ${progress.total} sentence audio files. ${progress.errorMessage || 'Check that the selected offline model is installed and supports this language.'}`
+    : progress.active
+      ? `Saving sentence audio: ${progress.completed} of ${progress.total}. Completed clips are ready to play immediately.`
+      : 'Automatically create and save audio for all 20 sentences in every new Shadowing set.';
+  button.dataset.tooltip = message;
+  button.title = message;
+  button.setAttribute('aria-label', message);
 }
 
 function startShadowingAudioSetGeneration(
@@ -250,7 +253,7 @@ function startShadowingAudioSetGeneration(
   const setId = `${languageCode}:${difficulty}:${set.id}`;
   const locale = getShadowingLanguage(languageCode).locale;
   const progress: ShadowingAudioGenerationProgress = {
-    setId, completed: 0, total: set.sentences.length, failed: 0, active: true
+    setId, completed: 0, total: set.sentences.length, failed: 0, errorMessage: '', active: true
   };
   shadowingAudioGenerationProgress = progress;
   updateShadowingAudioGenerationProgress(container, progress);
@@ -262,18 +265,25 @@ function startShadowingAudioSetGeneration(
         try {
           const saved = await preloadSentenceAudio(sentence.text, {
             locale,
+            preferOfflineModel: true,
+            onError: error => { progress.errorMessage = error instanceof Error ? error.message : String(error); },
             shadowingSetAudio: { setId, generation, kind: 'sentence' }
           });
           if (saved) progress.completed++;
-          else progress.failed++;
+          else {
+            progress.failed++;
+            if (!progress.errorMessage) progress.errorMessage = 'Check that the selected offline model is downloaded and supports this language, or that an online TTS API is configured.';
+          }
         } catch (error) {
           progress.failed++;
+          progress.errorMessage = error instanceof Error ? error.message : String(error);
           console.warn('[Shadowing] Could not prepare generated sentence audio.', error);
         }
         updateShadowingAudioGenerationProgress(container, progress);
       }
     } catch (error) {
       progress.failed += Math.max(0, progress.total - progress.completed - progress.failed);
+      progress.errorMessage = error instanceof Error ? error.message : String(error);
       console.warn('[Shadowing] Automatic sentence-audio preparation failed.', error);
     } finally {
       if (token === shadowingAudioGenerationToken) {
@@ -771,12 +781,12 @@ export function renderShadowingView(
           <button type="button" class="btn ${hasLanguageSentenceSet ? 'btn-secondary' : 'btn-primary'} ${state.navigationNotice?.includes('Generate a new set') ? 'settings-test-attention' : ''}" id="sh-generate-ai-btn" ${state.isGeneratingAi || isRec || isStopping ? 'disabled' : ''} aria-busy="${state.isGeneratingAi}">
             ${state.isGeneratingAi ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span>Generating…</span>' : `${stitchIcon('sparkle')}<span>New set</span>`}
           </button>
-          <button type="button" class="btn btn-secondary sh-translation-toggle sh-auto-download-toggle ${state.autoDownloadShadowingAudio ? 'is-on' : 'is-off'} ${activeAudioBuild?.active ? 'is-processing' : ''}" id="sh-auto-download-audio-toggle" aria-label="Automatically download audio for new sentence sets" title="Automatically download audio for new sentence sets" aria-pressed="${state.autoDownloadShadowingAudio}" aria-busy="${activeAudioBuild?.active ? 'true' : 'false'}" ${isRec || isStopping || state.isGeneratingAi ? 'disabled' : ''}>
-            <svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>
+          <button type="button" class="btn btn-secondary sh-translation-toggle sh-auto-download-toggle ${state.autoDownloadShadowingAudio ? 'is-on' : 'is-off'} ${activeAudioBuild?.active ? 'is-processing' : ''} ${activeAudioBuild?.failed ? 'has-error' : ''}" id="sh-auto-download-audio-toggle" aria-label="${escapeHtml(activeAudioBuild?.errorMessage || 'Automatically create and save audio for all 20 sentences in every new Shadowing set.')}" data-tooltip="${escapeHtml(activeAudioBuild?.errorMessage || 'Automatically create and save audio for all 20 sentences in every new Shadowing set.')}" title="${escapeHtml(activeAudioBuild?.errorMessage || 'Automatically create and save audio for all 20 sentences in every new Shadowing set.')}" aria-pressed="${state.autoDownloadShadowingAudio}" aria-busy="${activeAudioBuild?.active ? 'true' : 'false'}" ${isRec || isStopping || state.isGeneratingAi ? 'disabled' : ''}>
+            ${activeAudioBuild?.failed ? '<span class="sh-auto-audio-error-icon" aria-hidden="true">!</span>' : '<svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>'}
+            ${activeAudioBuild?.active ? `<span class="sh-auto-audio-count" aria-hidden="true">${activeAudioBuild.completed}of${activeAudioBuild.total}</span>` : ''}
           </button>
           <button type="button" class="btn btn-secondary sh-translation-toggle ${state.autoTranslateSentenceSets ? 'is-on' : 'is-off'}" id="sh-auto-translate-toggle" aria-label="Translate new sentence sets automatically" title="Translate new sentence sets automatically" aria-pressed="${state.autoTranslateSentenceSets}" ${isRec || isStopping || state.isGeneratingAi ? 'disabled' : ''}><svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h9M7.5 3.5V6"/><path d="M5.2 6c.5 2.9 2.2 5 5 6.3"/><path d="M10 6c-.6 3-2.4 5.3-5.6 6.7"/><path d="m12.2 20.5 3.8-9 3.8 9"/><path d="M13.6 17.5h4.8"/></svg></button>
         </div>
-        <div id="sh-auto-download-audio-status" class="sh-auto-audio-status card-subtitle" role="status" aria-live="polite" ${activeAudioBuild ? '' : 'hidden'}>${activeAudioBuild?.active ? `Preparing sentence audio: ${activeAudioBuild.completed}/${activeAudioBuild.total}. Completed clips are ready to play immediately.` : activeAudioBuild ? `All ${activeAudioBuild.completed} sentence audio files are saved for offline practice.` : ''}</div>
         <div class="sh-history-controls" aria-label="Sentence set history">
           <span class="sh-history-caption">From history</span>
           <span id="sh-history-position" class="card-subtitle sh-history-position"><span class="sc-sr">Set </span><span>${activeSet ? activeHistory.sets.findIndex(set => set.id === activeSet.id) + 1 : 0}</span><span class="sc-sr"> of </span><span>${activeHistory.sets.length}</span></span>
