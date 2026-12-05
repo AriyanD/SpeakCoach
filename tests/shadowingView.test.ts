@@ -117,6 +117,8 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     const root = document.createElement('div');
     document.body.appendChild(root);
     await bootstrapApp(root, 'shadowing');
+    // Wait for the first asynchronous offline sentence-history render before interacting.
+    await new Promise(resolve => setTimeout(resolve, 40));
     const toggle = root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
     expect(toggle?.getAttribute('aria-pressed')).toBe('false');
     toggle?.click();
