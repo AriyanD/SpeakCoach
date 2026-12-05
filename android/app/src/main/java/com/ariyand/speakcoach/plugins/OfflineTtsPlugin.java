@@ -88,6 +88,12 @@ public class OfflineTtsPlugin extends Plugin {
     private final ExecutorService downloadWorker = Executors.newSingleThreadExecutor();
     private final Object engineLock = new Object();
     private final AtomicInteger pendingSynthesisRequests = new AtomicInteger(0);
+    private final AtomicBoolean downloadCancelRequested = new AtomicBoolean(false);
+    private final AtomicBoolean downloadRunning = new AtomicBoolean(false);
+    private volatile HttpURLConnection activeDownloadConnection;
+    private static final class DownloadCancelledException extends RuntimeException {
+        DownloadCancelledException() { super("Download cancelled."); }
+    }
     private volatile TextToSpeech engine;
     private volatile AudioTrack track;
     private volatile int playbackGeneration = 0;
@@ -120,6 +126,8 @@ public class OfflineTtsPlugin extends Plugin {
         if (!isKnownModel(model)) { call.reject("Unknown offline TTS model."); return; }
         if (Build.VERSION.SDK_INT < 28 || !hasSupportedAbi()) { call.reject("Offline neural TTS requires Android 9.0+ (API 28) and a supported 64-bit Android processor."); return; }
         if (pendingSynthesisRequests.get() > 0) { call.reject("Wait until sentence-audio preparation finishes before downloading or replacing an offline model."); return; }
+        if (!downloadRunning.compareAndSet(false, true)) { call.reject("Another model download is already running."); return; }
+        downloadCancelRequested.set(false);
         downloadWorker.execute(() -> {
             File dest = modelFile(model);
             File tmp = new File(dest.getParentFile(), model + "-download.litertlm");
@@ -139,6 +147,7 @@ public class OfflineTtsPlugin extends Plugin {
                 tmp.delete();
                 String source = "kokoro".equals(model) ? KOKORO_URL : "phonon".equals(model) ? PHONON_URL : POCKET_URL;
                 connection = (HttpURLConnection) new URL(source).openConnection();
+                activeDownloadConnection = connection;
                 connection.setInstanceFollowRedirects(true);
                 connection.setConnectTimeout(20000);
                 connection.setReadTimeout(180000);
@@ -153,6 +162,7 @@ public class OfflineTtsPlugin extends Plugin {
                 try (InputStream in = connection.getInputStream(); FileOutputStream out = new FileOutputStream(tmp)) {
                     int n;
                     while ((n = in.read(buffer)) != -1) {
+                        if (downloadCancelRequested.get()) throw new DownloadCancelledException();
                         out.write(buffer, 0, n); downloaded += n;
                         JSObject progress = new JSObject();
                         progress.put("modelId", model); progress.put("downloadedBytes", downloaded);
@@ -161,6 +171,7 @@ public class OfflineTtsPlugin extends Plugin {
                     }
                     out.getFD().sync();
                 }
+                if (downloadCancelRequested.get()) throw new DownloadCancelledException();
                 if (total > 0 && downloaded != total) throw new IllegalStateException("The model download ended before all expected bytes arrived.");
                 if ("kokoro".equals(model) && !KOKORO_SHA.equals(sha256(tmp))) throw new IllegalStateException("Kokoro checksum verification failed; the downloaded file was discarded.");
                 if ("phonon".equals(model) && !PHONON_SHA.equals(sha256(tmp))) throw new IllegalStateException("Phonon checksum verification failed; the downloaded file was discarded.");
@@ -173,9 +184,23 @@ public class OfflineTtsPlugin extends Plugin {
                 markModelVerified(model, dest);
                 call.resolve(new JSObject().put("installed", true).put("bytes", dest.length()).put("sha256", sha256(dest)));
             } catch (Exception e) {
-                tmp.delete(); call.reject(e.getMessage() == null ? model + " download failed." : e.getMessage(), e);
-            } finally { if (connection != null) connection.disconnect(); }
+                tmp.delete();
+                if (downloadCancelRequested.get() || e instanceof DownloadCancelledException) call.reject("Download cancelled.", "CANCELLED");
+                else call.reject(e.getMessage() == null ? model + " download failed." : e.getMessage(), e);
+            } finally {
+                activeDownloadConnection = null;
+                if (connection != null) connection.disconnect();
+                downloadRunning.set(false);
+            }
         });
+    }
+
+    @PluginMethod public void cancelDownload(PluginCall call) {
+        boolean running = downloadRunning.get();
+        downloadCancelRequested.set(true);
+        HttpURLConnection connection = activeDownloadConnection;
+        if (connection != null) try { connection.disconnect(); } catch (Exception ignored) {}
+        call.resolve(new JSObject().put("cancelled", running));
     }
 
     @PluginMethod public void deleteModel(PluginCall call) {
@@ -259,23 +284,26 @@ public class OfflineTtsPlugin extends Plugin {
         float rate = (float)Math.max(0.65, Math.min(1.5, call.getDouble("rate", 1.0)));
         String delegate = call.getString("delegate", "auto");
         String locale = call.getString("locale", "en-US");
+        final boolean foreground = "foreground".equals(call.getString("priority", "background"));
         if (text.isEmpty()) { call.reject("Text is empty."); return; }
         if (!isKnownModel(model)) { call.reject("Unknown offline TTS model."); return; }
         if (Build.VERSION.SDK_INT < 28 || !hasSupportedAbi()) { call.reject("Offline neural TTS requires Android 9.0+ (API 28) and a supported 64-bit Android processor."); return; }
         pendingSynthesisRequests.incrementAndGet();
-        worker.execute(new PriorityTask(PRIORITY_SYNTHESIS, () -> {
+        if (foreground) pendingPlaybackRequests.incrementAndGet();
+        worker.execute(new PriorityTask(foreground ? PRIORITY_PLAYBACK : PRIORITY_SYNTHESIS, () -> {
+            if (foreground) pendingPlaybackRequests.decrementAndGet();
             try {
                 synchronized (engineLock) {
-                File modelFile = resolveModel(model);
-                if (modelFile == null || !modelFile.isFile() || modelFile.length() == 0) throw new IllegalStateException("Selected offline voice model is not installed.");
-                TextToSpeech tts = getEngine(model, modelFile, voice, locale, rate, delegate);
-                TtsStream stream = tts.openStream(text, null, true);
-                try {
-                    WavData audio = collectStreamAsWav(stream);
-                    if (audio.samples == 0) throw new IllegalStateException("Offline TTS returned empty audio.");
-                    String encoded = Base64.encodeToString(audio.bytes, Base64.NO_WRAP);
-                    call.resolve(new JSObject().put("audioDataUrl", "data:audio/wav;base64," + encoded).put("sampleRateHz", audio.sampleRateHz));
-                } finally { stream.close(); }
+                    File modelFile = resolveModel(model);
+                    if (modelFile == null || !modelFile.isFile() || modelFile.length() == 0) throw new IllegalStateException("Selected offline voice model is not installed.");
+                    TextToSpeech tts = getEngine(model, modelFile, voice, locale, 1.0f, delegate);
+                    TtsStream stream = tts.openStream(text, null, true);
+                    try {
+                        WavData audio = collectStreamAsWav(stream, !foreground);
+                        if (audio.samples == 0) throw new IllegalStateException("Offline TTS returned empty audio.");
+                        String encoded = Base64.encodeToString(audio.bytes, Base64.NO_WRAP);
+                        call.resolve(new JSObject().put("audioDataUrl", "data:audio/wav;base64," + encoded).put("sampleRateHz", audio.sampleRateHz));
+                    } finally { stream.close(); }
                 }
             } catch (SynthesisPreemptedException e) {
                 call.reject(e.getMessage(), "PREEMPTED");
@@ -594,10 +622,13 @@ public class OfflineTtsPlugin extends Plugin {
             output = new AudioTrack.Builder()
                     .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
                     .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(sampleRate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-                    .setBufferSizeInBytes(Math.max(min * 4, sampleRate * 12))
+                    .setBufferSizeInBytes(Math.max(min * 2, sampleRate * 4))
                     .setTransferMode(AudioTrack.MODE_STREAM)
                     .build();
             if (output.getState() != AudioTrack.STATE_INITIALIZED) throw new IllegalStateException("Could not initialize Android audio playback.");
+            if (Build.VERSION.SDK_INT >= 31) {
+                try { output.setStartThresholdInFrames(Math.max(1, sampleRate / 5)); } catch (Exception ignored) {}
+            }
             try {
                 float speed = Math.max(0.65f, Math.min(1.5f, playbackRate));
                 if (Math.abs(speed - 1.0f) > 0.01f) output.setPlaybackParams(new PlaybackParams().setSpeed(speed).setPitch(1.0f));
@@ -638,8 +669,7 @@ public class OfflineTtsPlugin extends Plugin {
                 }
             }
             if (requestGeneration == playbackGeneration) {
-                drainTrack(output, framesWritten, sampleRate, playbackRate, requestGeneration);
-                if (requestGeneration == playbackGeneration) output.stop();
+                finishPlayback(output, framesWritten, sampleRate, playbackRate, requestGeneration);
             }
         } finally {
             // Stop the producer on every consumer exit, including AudioTrack failures.
@@ -671,17 +701,16 @@ public class OfflineTtsPlugin extends Plugin {
         return offset;
     }
 
-    private void drainTrack(AudioTrack output, long totalFrames, int sampleRate, float playbackRate, int requestGeneration) throws InterruptedException {
+    private void finishPlayback(AudioTrack output, long totalFrames, int sampleRate, float playbackRate, int requestGeneration) throws InterruptedException {
         if (sampleRate <= 0 || totalFrames <= 0) return;
-        long deadline = SystemClock.elapsedRealtime() + (long)(totalFrames * 1000.0 / sampleRate / Math.max(0.5f, playbackRate)) + 10000L;
-        while (requestGeneration == playbackGeneration && SystemClock.elapsedRealtime() < deadline) {
-            if ((output.getPlaybackHeadPosition() & 0xffffffffL) >= totalFrames) return;
-            Thread.sleep(20L);
-        }
-        if (requestGeneration == playbackGeneration &&
-                (output.getPlaybackHeadPosition() & 0xffffffffL) < totalFrames) {
-            throw new IllegalStateException("Android audio output did not advance through the queued speech before the playback timeout (head=" + (output.getPlaybackHeadPosition() & 0xffffffffL) + ", frames=" + totalFrames + ", state=" + output.getPlayState() + ").");
-        }
+        // Read the head BEFORE stop(): stop() may reset it. stop() makes AudioFlinger
+        // play out a buffer that was never filled completely (short utterances).
+        long head = output.getPlaybackHeadPosition() & 0xffffffffL;
+        long remainingFrames = Math.max(0L, totalFrames - head);
+        output.stop();
+        long waitMs = (long) (remainingFrames * 1000.0 / sampleRate / Math.max(0.5f, playbackRate)) + 200L;
+        long deadline = SystemClock.elapsedRealtime() + waitMs;
+        while (requestGeneration == playbackGeneration && SystemClock.elapsedRealtime() < deadline) Thread.sleep(20L);
     }
 
     private static final class WavData {
@@ -689,13 +718,15 @@ public class OfflineTtsPlugin extends Plugin {
         WavData(byte[] bytes, int sampleRateHz, int samples) { this.bytes = bytes; this.sampleRateHz = sampleRateHz; this.samples = samples; }
     }
 
-    private WavData collectStreamAsWav(TtsStream stream) throws Exception {
+    private WavData collectStreamAsWav(TtsStream stream, boolean preemptible) throws Exception {
         ByteArrayOutputStream pcm = new ByteArrayOutputStream();
         int sampleRate = 0;
         int sampleCount = 0;
         AudioChunk chunk;
-        while ((chunk = stream.readNext()) != null) {
-            if (pendingPlaybackRequests.get() > 0) throw new SynthesisPreemptedException();
+        while (true) {
+            if (preemptible && pendingPlaybackRequests.get() > 0) throw new SynthesisPreemptedException();
+            chunk = stream.readNext();
+            if (chunk == null) break;
             float[] samples = chunk.getSamples();
             if (samples == null || samples.length == 0) continue;
             if (sampleRate == 0) sampleRate = chunk.getSampleRateHz();
