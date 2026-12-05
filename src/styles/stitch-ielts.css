@@ -263,7 +263,7 @@
 /* The in-session indicator is a compact status LED, not a second API icon. */
 .sc-ui.sc-ielts.sc-session .ielts-session-health-indicator { position: absolute; }
 .sc-ui.sc-ielts.sc-session .ielts-session-health-indicator .api-health-title-icon {
-  width: 32px !important; min-width: 32px !important; height: 32px !important; border: 0; background: transparent;
+  flex: 0 0 32px !important; width: 32px !important; min-width: 32px !important; height: 32px !important; border: 0; background: transparent;
   cursor: pointer; border-radius: 50%;
 }
 .sc-ui.sc-ielts.sc-session .ielts-session-health-indicator .ielts-api-status-dot {
@@ -273,7 +273,7 @@
 .sc-ui.sc-ielts.sc-session .ielts-session-health-indicator .api-health-title-icon.is-connected { color: var(--success, #22c55e) !important; }
 .sc-ui.sc-ielts.sc-session .ielts-session-health-indicator .api-health-title-icon.is-partial { color: var(--warning, #eab308) !important; }
 .sc-ui.sc-ielts.sc-session .ielts-session-health-indicator .api-health-title-icon.is-disconnected { color: var(--danger, #ef4444) !important; }
-.sc-ui.sc-ielts.sc-session .ielts-session-health-indicator { position: absolute; overflow: visible; }
+.sc-ui.sc-ielts.sc-session .ielts-session-health-indicator { position: absolute; width: 32px; height: 32px; overflow: visible; }
 .sc-ui.sc-ielts.sc-session .ielts-session-health-indicator .api-health-lamp-popover {
   position: absolute; z-index: 30; top: calc(100% + 6px); inset-inline-end: -42px;
   min-width: 190px; max-width: min(280px, calc(100vw - 48px)); padding: 10px 12px;
