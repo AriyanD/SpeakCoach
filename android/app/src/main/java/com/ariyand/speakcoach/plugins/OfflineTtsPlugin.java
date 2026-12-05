@@ -141,7 +141,10 @@ public class OfflineTtsPlugin extends Plugin {
                 if ("kokoro".equals(model) && !KOKORO_SHA.equals(sha256(tmp))) throw new IllegalStateException("Kokoro checksum verification failed; the downloaded file was discarded.");
                 if ("phonon".equals(model) && !PHONON_SHA.equals(sha256(tmp))) throw new IllegalStateException("Phonon checksum verification failed; the downloaded file was discarded.");
                 validateModelFile(model, tmp);
-                replaceFile(tmp, dest);
+                synchronized (engineLock) {
+                    if (engineKey.startsWith(model + "|")) closeEngine();
+                    replaceFile(tmp, dest);
+                }
                 if ("pocket".equals(model)) { writePocketDigest(dest); pocketVerifiedFingerprint = ""; pocketVerifiedValid = false; }
                 markModelVerified(model, dest);
                 call.resolve(new JSObject().put("installed", true).put("bytes", dest.length()).put("sha256", sha256(dest)));
@@ -156,9 +159,11 @@ public class OfflineTtsPlugin extends Plugin {
         if (!isKnownModel(model)) { call.reject("Unknown offline TTS model."); return; }
         if (pendingSynthesisRequests.get() > 0) { call.reject("Wait until sentence-audio preparation finishes before removing an offline model."); return; }
         worker.execute(() -> {
-            synchronized (engineLock) { if (engineKey.startsWith(model + "|")) closeEngine(); }
             File file = modelFile(model);
-            if (file.exists() && !file.delete()) { call.reject("Android could not remove the downloaded model."); return; }
+            synchronized (engineLock) {
+                if (engineKey.startsWith(model + "|")) closeEngine();
+                if (file.exists() && !file.delete()) { call.reject("Android could not remove the downloaded model."); return; }
+            }
             if ("pocket".equals(model)) { pocketDigestFile().delete(); pocketVerifiedFingerprint = ""; pocketVerifiedValid = false; }
             clearModelVerification(model);
             call.resolve(new JSObject().put("deleted", true));
@@ -305,8 +310,10 @@ public class OfflineTtsPlugin extends Plugin {
                 if ("phonon".equals(model) && !PHONON_SHA.equals(sha256(temp))) throw new IllegalStateException("This file is not the verified Phonon English model bundle.");
                 validateModelFile(model, temp);
                 File destination = modelFile(model);
-                synchronized (engineLock) { if (engineKey.startsWith(model + "|")) closeEngine(); }
-                replaceFile(temp, destination);
+                synchronized (engineLock) {
+                    if (engineKey.startsWith(model + "|")) closeEngine();
+                    replaceFile(temp, destination);
+                }
                 if ("pocket".equals(model)) { writePocketDigest(destination); pocketVerifiedFingerprint = ""; pocketVerifiedValid = false; }
                 markModelVerified(model, destination);
                 call.resolve(new JSObject().put("imported", true).put("bytes", destination.length()).put("sha256", sha256(destination)));
