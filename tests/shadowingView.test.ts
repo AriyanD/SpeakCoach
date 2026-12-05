@@ -83,7 +83,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(grammarLanguageToggle?.getAttribute('aria-pressed')).toBe('false');
     expect(root.querySelector('#sh-auto-download-audio-toggle')?.classList.contains('is-off')).toBe(true);
     expect(root.querySelector('#sh-auto-download-audio-toggle')?.nextElementSibling?.id).toBe('sh-auto-translate-toggle');
-    expect(root.querySelector('#sh-auto-download-audio-status')?.hidden).toBe(true);
+    expect(root.querySelector<HTMLElement>('#sh-auto-download-audio-status')?.hidden).toBe(true);
     expect(transcript).toBeNull();
     expect(root.querySelector('#sh-record-btn')?.classList.contains('btn-record')).toBe(true);
     expect(root.querySelector('#sh-translate-btn')?.classList.contains('btn-secondary')).toBe(true);

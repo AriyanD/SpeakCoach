@@ -195,12 +195,12 @@ export function bindOfflineTtsSettings(root: HTMLElement, settings: AppSettings,
     const preview = currentSection.querySelector<HTMLButtonElement>('#offline-tts-preview');
     const exportButton = currentSection.querySelector<HTMLButtonElement>('#offline-tts-export-model');
     if (preview) preview.disabled = !status.supported || !installed;
-    if (exportButton) exportButton.disabled = !installed;
+    if (exportButton) exportButton.disabled = model === 'phonon' || !installed;
     setStatus(model === 'phonon'
       ? `Phonon is included (${formatBytes(status.phononBytes)}) and supports English (US).`
       : model === 'kokoro'
         ? status.kokoroInstalled ? `Kokoro is installed (${formatBytes(status.kokoroBytes)}).` : 'Kokoro is not downloaded yet.'
-        : status.pocketInstalled ? `PocketTTS is installed (${formatBytes(status.pocketBytes)}).` : 'PocketTTS is not downloaded yet.',
+        : status.pocketInstalled ? `PocketTTS is installed (${formatBytes(status.pocketBytes ?? 0)}).` : 'PocketTTS is not downloaded yet.',
       installed ? 'pass' : 'info');
   }).catch(() => {});
   section.querySelectorAll<HTMLButtonElement>('[data-offline-value]').forEach(option => {
