@@ -595,12 +595,13 @@ public class OfflineTtsPlugin extends Plugin {
             for (float[] samples : backlog) {
                 if (requestGeneration != playbackGeneration) break;
                 framesWritten += writeAudioChunk(output, samples, requestGeneration);
-                if (!playbackNotified && framesWritten > 0) {
-                    awaitTrackPlaybackStarted(output, requestGeneration);
-                    if (requestGeneration == playbackGeneration) {
-                        notifyListeners("playbackStarted", new JSObject());
-                        playbackNotified = true;
-                    }
+                if (!playbackNotified && framesWritten > 0 && output.getPlayState() == AudioTrack.PLAYSTATE_PLAYING
+                        && requestGeneration == playbackGeneration) {
+                    // AudioTrack is running and has accepted PCM. Do not gate playback
+                    // on getPlaybackHeadPosition(): some Android routes/devices report
+                    // a zero head during startup even while queued audio is being rendered.
+                    notifyListeners("playbackStarted", new JSObject());
+                    playbackNotified = true;
                 }
             }
             backlog.clear();
@@ -613,12 +614,13 @@ public class OfflineTtsPlugin extends Plugin {
                 if (packet.samples == null || packet.samples.length == 0) continue;
                 if (sampleRate != packet.sampleRateHz) throw new IllegalStateException("Offline TTS changed its sample rate during playback.");
                 framesWritten += writeAudioChunk(output, packet.samples, requestGeneration);
-                if (!playbackNotified && framesWritten > 0) {
-                    awaitTrackPlaybackStarted(output, requestGeneration);
-                    if (requestGeneration == playbackGeneration) {
-                        notifyListeners("playbackStarted", new JSObject());
-                        playbackNotified = true;
-                    }
+                if (!playbackNotified && framesWritten > 0 && output.getPlayState() == AudioTrack.PLAYSTATE_PLAYING
+                        && requestGeneration == playbackGeneration) {
+                    // AudioTrack is running and has accepted PCM. Do not gate playback
+                    // on getPlaybackHeadPosition(): some Android routes/devices report
+                    // a zero head during startup even while queued audio is being rendered.
+                    notifyListeners("playbackStarted", new JSObject());
+                    playbackNotified = true;
                 }
             }
             if (requestGeneration == playbackGeneration) {
@@ -638,21 +640,6 @@ public class OfflineTtsPlugin extends Plugin {
         }
     }
 
-    private void awaitTrackPlaybackStarted(AudioTrack output, int requestGeneration) throws Exception {
-        long deadline = SystemClock.elapsedRealtime() + 2000L;
-        while (requestGeneration == playbackGeneration && SystemClock.elapsedRealtime() < deadline) {
-            if ((output.getPlaybackHeadPosition() & 0xffffffffL) > 0) return;
-            if (output.getPlayState() != AudioTrack.PLAYSTATE_PLAYING) {
-                throw new IllegalStateException("Android audio output stopped before speech began.");
-            }
-            Thread.sleep(10L);
-        }
-        if (requestGeneration == playbackGeneration &&
-                (output.getPlaybackHeadPosition() & 0xffffffffL) == 0) {
-            throw new IllegalStateException("Android audio output accepted the voice data but did not begin playback.");
-        }
-    }
-
     private int writeAudioChunk(AudioTrack output, float[] samples, int requestGeneration) throws Exception {
         int offset = 0;
         while (offset < samples.length && requestGeneration == playbackGeneration) {
@@ -665,14 +652,14 @@ public class OfflineTtsPlugin extends Plugin {
 
     private void drainTrack(AudioTrack output, long totalFrames, int sampleRate, float playbackRate, int requestGeneration) throws InterruptedException {
         if (sampleRate <= 0 || totalFrames <= 0) return;
-        long deadline = SystemClock.elapsedRealtime() + (long)(totalFrames * 1000.0 / sampleRate / Math.max(0.5f, playbackRate)) + 5000L;
+        long deadline = SystemClock.elapsedRealtime() + (long)(totalFrames * 1000.0 / sampleRate / Math.max(0.5f, playbackRate)) + 10000L;
         while (requestGeneration == playbackGeneration && SystemClock.elapsedRealtime() < deadline) {
             if ((output.getPlaybackHeadPosition() & 0xffffffffL) >= totalFrames) return;
             Thread.sleep(20L);
         }
         if (requestGeneration == playbackGeneration &&
                 (output.getPlaybackHeadPosition() & 0xffffffffL) < totalFrames) {
-            throw new IllegalStateException("Android audio playback did not finish before the safety timeout.");
+            throw new IllegalStateException("Android audio output did not advance through the queued speech before the playback timeout (head=" + (output.getPlaybackHeadPosition() & 0xffffffffL) + ", frames=" + totalFrames + ", state=" + output.getPlayState() + ").");
         }
     }
 
