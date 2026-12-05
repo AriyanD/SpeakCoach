@@ -1288,7 +1288,10 @@ export class IeltsSessionController {
     // Synchronous decision when options.plan or ready preparedPlan exists
     if (options?.plan) {
       const isAiPlan = options.plan.id.includes('llm');
-      if (!isAiPlan && !options.allowHistoricalPlan) {
+      // The five bundled starter plans are intentionally supported offline.
+      // Other historical built-in plans remain blocked unless explicitly restored.
+      const isOfflineStarterPlan = options.plan.id.startsWith('offline-starter-');
+      if (!isAiPlan && !isOfflineStarterPlan && !options.allowHistoricalPlan) {
         this.isSessionActive = false;
         this.setStatus(
           'error',

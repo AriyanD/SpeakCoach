@@ -4674,3 +4674,74 @@ body {
 .shadowing-page .sh-result-actions .sh-report-playback-actions { display:flex; flex-direction:column; gap:8px; }
 .sh-recognizer-output-notice { margin:7px 0 0; color:var(--text-secondary); font-size:.76rem; line-height:1.4; overflow-wrap:anywhere; }
 
+
+/* IELTS focus mode: hide the bottom tabs while a test is running. */
+html.sc-session-focus .bottom-nav { display: none !important; }
+
+
+/* Shared API health indicator: consistent across Shadowing and IELTS. */
+.api-health-title-icon {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 16px !important;
+  width: 16px !important;
+  min-width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
+  margin-inline-start: 0 !important;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  cursor: pointer;
+  vertical-align: middle;
+  -webkit-tap-highlight-color: transparent;
+}
+.api-health-title-icon.is-connected { color: var(--accent) !important; }
+.api-health-title-icon.is-partial { color: var(--warning) !important; }
+.api-health-title-icon.is-disconnected { color: var(--danger) !important; }
+.api-health-title-icon > svg {
+  display: block;
+  color: inherit !important;
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 2.5px currentColor);
+}
+.api-health-title-icon > svg * {
+  fill: none !important;
+  stroke: currentColor !important;
+}
+.api-health-title-icon:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.api-health-title-icon.is-disconnected.api-health-attention > svg {
+  animation: api-health-red-attention 850ms ease-in-out 4;
+}
+@keyframes api-health-red-attention {
+  0%, 100% { opacity: 1; filter: drop-shadow(0 0 3px currentColor); }
+  45%, 55% { opacity: .28; filter: drop-shadow(0 0 1px currentColor); }
+}
+.ielts-library-heading .card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: visible;
+}
+.ielts-library-heading { position: relative; overflow: visible; }
+.ielts-library-heading .api-health-title-icon { flex: 0 0 18px !important; width: 18px !important; min-width: 18px !important; height: 18px !important; }
+.ielts-library-heading .api-health-title-icon > svg { width: 18px !important; height: 18px !important; }
+@media (prefers-reduced-motion: reduce) {
+  .api-health-title-icon.is-disconnected.api-health-attention > svg { animation: none; }
+}

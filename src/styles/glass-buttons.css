@@ -64,7 +64,7 @@ html[data-theme="dark"] {
   :is(.btn-primary, .btn-danger, .btn-record, #sh-generate-ai-btn, #sh-play-normal-btn, #ielts-skip-question-btn,
       .sh-play-main-btn, #sh-record-btn, .sh-translate-btn, .sh-grammar-btn,
       .settings-save-button, .ielts-set-start, .ielts-refresh-btn,
-      .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle,
+      .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle, .api-health-lamp,
       [data-variant="primary"], [data-tone="danger"])
 ) svg {
   color: #fff;
@@ -91,7 +91,7 @@ html[data-theme="dark"] {
 ) {
   border-color: var(--gl-on-border);
 }
-:where(button, [role="button"]):is(
+:where(button, [role="button"]):not(.api-health-lamp):is(
   [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], [aria-expanded="true"], [aria-checked="true"],
   .is-on, .active, .is-playing
 ) svg {
@@ -102,7 +102,7 @@ html[data-theme="dark"] {
   :is(.btn-primary, .btn-danger, .btn-record, #sh-generate-ai-btn, #sh-play-normal-btn, #ielts-skip-question-btn,
       .sh-play-main-btn, #sh-record-btn, .sh-translate-btn, .sh-grammar-btn,
       .settings-save-button, .ielts-set-start, .ielts-refresh-btn,
-      .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle,
+      .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle, .api-health-lamp,
       [data-variant="primary"], [data-tone="danger"])
 ):is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"], [aria-expanded="true"], [aria-checked="true"], .is-on, .active, .is-playing) {
   background: linear-gradient(to bottom right,
@@ -117,7 +117,7 @@ html[data-theme="dark"] {
   :is(.btn-primary, .btn-danger, .btn-record, #sh-generate-ai-btn, #sh-play-normal-btn, #ielts-skip-question-btn,
       .sh-play-main-btn, #sh-record-btn, .sh-translate-btn, .sh-grammar-btn,
       .settings-save-button, .ielts-set-start, .ielts-refresh-btn,
-      .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle,
+      .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle, .api-health-lamp,
       [data-variant="primary"], [data-tone="danger"])
 ) {
   background: linear-gradient(to bottom right,
@@ -131,7 +131,7 @@ html[data-theme="dark"] {
   :is(.btn-primary, .btn-danger, .btn-record, #sh-generate-ai-btn, #sh-play-normal-btn, #ielts-skip-question-btn,
       .sh-play-main-btn, #sh-record-btn, .sh-translate-btn, .sh-grammar-btn,
       .settings-save-button, .ielts-set-start, .ielts-refresh-btn,
-      .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle,
+      .sh-grammar-chat-send, .sh-result-chip, .sh-api-notice-toggle, .api-health-lamp,
       [data-variant="primary"], [data-tone="danger"])
 ) svg {
   color: var(--gl-accent) !important;
@@ -181,8 +181,8 @@ html[data-theme="dark"] {
 }
 
 
-/* Follow-up polish: API health indicators are controls, but only the status
-   dot itself receives the glass treatment. Keep its clickable hit-area compact. */
+/* API health lamps use an SVG glyph, not the retired inner dot.
+   Keep the button surface neutral; the shared SVG glow is defined in main.css. */
 .sc-ui .api-health-lamp {
   background: transparent !important;
   background-image: none !important;
@@ -190,17 +190,6 @@ html[data-theme="dark"] {
   box-shadow: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-}
-.sc-ui .api-health-lamp > span {
-  box-sizing: border-box;
-  border: 1px solid rgba(255,255,255,.62);
-  box-shadow:
-    inset 0 1px 1px rgba(255,255,255,.78),
-    inset 0 -1px 2px rgba(18,19,22,.20),
-    0 1px 4px rgba(18,19,22,.14),
-    0 0 7px color-mix(in srgb, currentColor 20%, transparent);
-  -webkit-backdrop-filter: blur(8px) saturate(1.35);
-  backdrop-filter: blur(8px) saturate(1.35);
 }
 
 /* Floating navigation tray: keep the existing glass treatment while giving

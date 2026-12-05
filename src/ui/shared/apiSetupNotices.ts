@@ -5,6 +5,8 @@ export interface ApiSetupNotice {
   id: string;
   title: string;
   body: string;
+  /** The Settings card that fixes this notice; enables a one-tap deep link. */
+  slotId?: SlotId;
 }
 
 export function escapeNoticeHtml(value: string): string {
@@ -34,7 +36,7 @@ export function slotStatusDetail(summary: GlobalTierSummary, slotId: SlotId): st
 
 export function renderApiSetupNoticeSections(notices: ApiSetupNotice[]): string {
   return notices
-    .map((notice) => `<section data-notice="${escapeNoticeHtml(notice.id)}"><h3>${escapeNoticeHtml(notice.title)}</h3><p>${escapeNoticeHtml(notice.body)}</p></section>`)
+    .map((notice) => `<section data-notice="${escapeNoticeHtml(notice.id)}"><h3>${escapeNoticeHtml(notice.title)}</h3><p>${escapeNoticeHtml(notice.body)}</p>${notice.slotId ? `<button type="button" class="btn btn-secondary" data-open-settings-slot="${escapeNoticeHtml(notice.slotId)}">Fix in Settings</button>` : ''}</section>`)
     .join('');
 }
 

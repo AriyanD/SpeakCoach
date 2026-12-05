@@ -97,10 +97,30 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     const emptyState = container.querySelector<HTMLElement>('#ielts-library-empty');
     expect(notice?.textContent).toContain('AI is not connected');
     expect(notice?.hidden).toBe(false);
-    expect(notice?.parentElement?.classList.contains('ielts-topic-field')).toBe(true);
+    expect(notice?.parentElement?.id).toBe('ielts-generate-body');
     expect(notice?.getAttribute('role')).toBe('alert');
     expect(emptyState?.classList.contains('needs-ai-connection')).toBe(true);
 
+    cleanup();
+  });
+
+  it('shows all five bundled offline starter sets when no generated library exists', () => {
+    localStorage.removeItem('speakcoach_ielts_question_sets_v1');
+    localStorage.removeItem('speakcoach_ielts_previous_generations_v1');
+    localStorage.removeItem('speakcoach_ielts_selected_generation_v1');
+
+    const cleanup = renderIeltsView(container, mockGlobalTierSummary, {
+      onComplete: vi.fn(),
+      onViewHistory: vi.fn()
+    });
+
+    expect(container.querySelectorAll('.ielts-set-row')).toHaveLength(5);
+    expect(container.querySelectorAll('[data-start-set^="offline-starter-"]')).toHaveLength(5);
+    expect(container.textContent).toContain('Hometown and local community');
+    expect(container.textContent).toContain('Learning and education');
+    expect(container.textContent).toContain('Environment and daily choices');
+    expect(container.textContent).toContain('Work and changing careers');
+    expect(container.textContent).toContain('Culture, media and communication');
     cleanup();
   });
 
@@ -141,8 +161,20 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     expect(topicInput?.placeholder).toBe('Leave blank for fully random topics.');
     expect(container.querySelector('#ielts-random-topic-btn')?.textContent).toContain('Random topic');
     expect(container.querySelector('#ielts-refresh-sets-btn')?.textContent).toContain('Get new question sets');
+    const generatorBody = container.querySelector<HTMLElement>('#ielts-generate-body');
+    const generatorNotice = container.querySelector<HTMLElement>('#ielts-set-notice');
+    expect(generatorBody?.hidden).toBe(true);
+    expect(generatorNotice?.parentElement).toBe(generatorBody);
+    expect(generatorNotice?.hidden).toBe(true);
     expect(container.querySelector('#ielts-random-topic-btn')?.parentElement?.classList.contains('ielts-topic-input-row')).toBe(true);
     expect(container.querySelector('#ielts-set-mode')).not.toBeNull();
+    const modeRow = container.querySelector('.ielts-set-mode-row');
+    const listSection = container.querySelector('.ielts-list-section');
+    const listHeading = container.querySelector('.ielts-library-heading');
+    const setList = container.querySelector('#ielts-set-list');
+    expect(modeRow?.parentElement).toBe(listSection);
+    expect(listHeading && modeRow && (listHeading.compareDocumentPosition(modeRow) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
+    expect(modeRow && setList && (modeRow.compareDocumentPosition(setList) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
     container.querySelector<HTMLButtonElement>('[data-mode-choice="part2"]')?.click();
     expect(container.querySelector<HTMLSelectElement>('#ielts-set-mode')?.value).toBe('part2');
     expect(container.querySelector('.ielts-set-meta')).toBeNull();
@@ -248,6 +280,17 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     startQuestionSet(container, 'part1');
 
     await vi.waitFor(() => expect(ieltsSessionEngine.getState().status).toBe('recording'));
+    const sessionLamp = container.querySelector<HTMLButtonElement>('.ielts-session-health-indicator [data-api-health-lamp="IELTS test"]');
+    expect(sessionLamp).not.toBeNull();
+    expect(sessionLamp?.querySelector('.ielts-api-status-dot')).not.toBeNull();
+    expect(sessionLamp?.className).toMatch(/is-(connected|partial|disconnected)/);
+    sessionLamp?.click();
+    const sessionApiPopup = container.querySelector<HTMLElement>('.ielts-session-health-indicator .api-health-lamp-popover');
+    expect(sessionApiPopup).not.toBeNull();
+    expect(sessionApiPopup?.textContent).toContain('Voice / TTS');
+    expect(sessionApiPopup?.textContent).toContain('IELTS Speech Recognition / STT');
+    expect(sessionApiPopup?.textContent).toContain('IELTS Evaluator');
+    expect(sessionApiPopup?.querySelectorAll('.api-health-lamp-row')).toHaveLength(3);
     await vi.waitFor(() => expect(container.querySelector('.ielts-question-text-disclosure')).not.toBeNull());
 
     const disclosure = container.querySelector<HTMLDetailsElement>('.ielts-question-text-disclosure');
@@ -622,6 +665,21 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     container.querySelector<HTMLButtonElement>('[data-mode-choice="part1"]')?.click();
     expect(container.querySelector('.ielts-set-preview')?.textContent).toBe(first);
     expect(container.querySelector('#ielts-guidance-panel')).not.toBeNull();
+    cleanup();
+  });
+
+
+  it('places the API health lamp on the existing IELTS heading icon, not a separate clock', () => {
+    const cleanup = renderIeltsView(container, mockGlobalTierSummary, {
+      onComplete: vi.fn(),
+      onViewHistory: vi.fn()
+    });
+    const heading = container.querySelector<HTMLHeadingElement>('#ielts-sets-title');
+    const lamp = heading?.querySelector<HTMLButtonElement>('[data-api-health-lamp="IELTS test"]');
+    expect(lamp).not.toBeNull();
+    expect(lamp?.querySelector('svg.sc-icon')).not.toBeNull();
+    expect(container.querySelector('.ielts-library-heading > [data-api-health-lamp="IELTS test"]')).toBeNull();
+    expect(lamp?.querySelector('circle')).toBeNull();
     cleanup();
   });
 

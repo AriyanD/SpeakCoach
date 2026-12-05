@@ -17,7 +17,7 @@ export function buildShadowingTranslationPrompt(text: string, targetLanguage: st
   if (!source) throw new Error('Enter a word or sentence to translate.');
   if (source.length > 4000) throw new Error('Text is too long (maximum 4,000 characters).');
   if (mode === 'followup') return [
-    `You are a concise language tutor. Answer ONLY in ${language}. The learner asks about the given sentence and its existing grammar explanation. Stay strictly on grammar and usage, and keep the answer short.`,
+    `You are a concise language tutor. Answer ONLY in ${language}. The learner asks about the given sentence and its existing grammar explanation. Stay strictly on grammar and usage, and keep the answer short. Use plain text only; do not use Markdown, hashtags, asterisks, or bullet symbols.`,
     'Use the supplied conversation history only as context; do not repeat the full explanation.',
     '',
     'Context and question:',
@@ -26,7 +26,8 @@ export function buildShadowingTranslationPrompt(text: string, targetLanguage: st
   if (mode === 'grammar') return [
     `Explain the grammar of the following text entirely in ${language}. Do not translate the sentence itself.`,
     `Give a learner-friendly explanation in ${language}: explain sentence structure, tense and aspect, clauses, word order, and important grammatical patterns, including why they are used. Add short examples in ${language} when useful.`,
-    'For a single word or fragment, explain its grammatical role and common usage. Use concise headings and bullet points.',
+    'Use exactly these five section markers on their own lines, in this order: [[MEANING]], [[STRUCTURE]], [[TENSE]], [[PATTERNS]], [[EXAMPLES]]. Put the explanation for each section below its marker. Keep every section concise; for a single word or fragment, adapt the sections to its grammatical role and usage.',
+    'Write all explanatory text in the requested language. Do not use Markdown, heading symbols, asterisks, hashtags, bold markers, or bullet characters. Do not add any text before or after the five sections.',
     '',
     'Text:',
     source
@@ -113,11 +114,11 @@ export async function translateShadowingText(
           model,
           messages: [
             { role: 'system', content: mode === 'grammar'
-              ? `You are an expert language tutor. Explain grammar entirely in ${targetLanguage}. Do not translate the source sentence.`
+              ? `You are an expert language tutor. Explain grammar entirely in ${targetLanguage}. Do not translate the source sentence. Return exactly the five sections [[MEANING]], [[STRUCTURE]], [[TENSE]], [[PATTERNS]], [[EXAMPLES]] in that order, with each marker on its own line. No Markdown, hashtags, asterisks, or bullet symbols.`
               : mode === 'batch'
                 ? `You are a precise translator. Return only a valid JSON array of translated strings in ${targetLanguage}, preserving item count and order.`
                 : mode === 'followup'
-                  ? `You are a concise language tutor. Answer only in ${targetLanguage}; stay on grammar and usage and keep the answer short.`
+                  ? `You are a concise language tutor. Answer only in ${targetLanguage}; stay on grammar and usage and keep the answer short. Use plain text only, without Markdown, hashtags, asterisks, or bullet symbols.`
                   : 'You are a precise translator. Return only the translation, without labels or explanations.' },
             { role: 'user', content: prompt }
           ],

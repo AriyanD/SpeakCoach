@@ -55,11 +55,18 @@ describe('stylesheet integrity', () => {
     expect(withoutComments).toContain('[aria-pressed="true"]');
   });
 
-  it('limits API lamp glass styling to the status dot and preserves compact navigation geometry', () => {
+  it('keeps API health SVGs out of generic white-icon styling and preserves compact navigation geometry', () => {
     const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '');
+    const neutralIconRule = glassCss.match(/:where\(button, \[role="button"\]\):not\([\s\S]*?\) svg\s*\{[^}]*\}/);
+    const sharedLampCss = readFileSync(resolve(stylesDirectory, 'main.css'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
     expect(glassCss).toContain(':not(.api-health-lamp)');
-    expect(glassCss).toMatch(/\.sc-ui \.api-health-lamp > span\s*\{/);
+    expect(neutralIconRule?.[0]).toContain('.api-health-lamp');
+    expect(neutralIconRule?.[0]).toMatch(/color:\s*#fff/i);
+    expect(glassCss).not.toMatch(/\.sc-ui \.api-health-lamp > span\s*\{/);
+    expect(sharedLampCss).toMatch(/\.api-health-title-icon\.is-connected\s*\{[^}]*color:\s*var\(--accent\)\s*!important/i);
+    expect(sharedLampCss).toMatch(/\.api-health-title-icon\s*>\s*svg\s*\{[^}]*color:\s*inherit\s*!important/i);
     expect(glassCss).toMatch(/\.bottom-nav \.nav-btn\s*\{[^}]*border-bottom:\s*0/i);
     expect(glassCss).toMatch(/\.bottom-nav\s*\{[^}]*width:\s*calc\(100vw\s*-\s*20px\)\s*!important/i);
     expect(glassCss).toMatch(/html\[data-theme="light"\].*?svg\s*\{/s);

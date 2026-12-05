@@ -39,7 +39,7 @@ const IELTS_RANDOM_TOPICS = [
 export interface IeltsViewCallbacks {
   onComplete: (record: IeltsTestRecord) => void;
   onViewHistory: () => void;
-  onOpenSettings?: () => void;
+  onOpenSettings?: (slotId?: string) => void;
 }
 
 export function renderIeltsView(
@@ -56,12 +56,14 @@ export function renderIeltsView(
   let preTestCheckDone = false;
   let evaluatorWarningText: string | null = null;
   let lastRenderedViewKey: string | null = null;
+  let generatePanelOpen = false;
 
   function buildIeltsSetupNotices(): ApiSetupNotice[] {
     const notices: ApiSetupNotice[] = [];
     if (!isSlotConnected(summary, 'llm_generator')) {
       notices.push({
         id: 'generator',
+        slotId: 'llm_generator',
         title: 'Question generation',
         body: ['New question sets need an AI text API. Connect and test one in Settings → Question & Sentence Generator. Your saved and built-in sets stay available.', slotStatusDetail(summary, 'llm_generator')].filter(Boolean).join(' ')
       });
@@ -69,6 +71,7 @@ export function renderIeltsView(
     if (!isSlotConnected(summary, 'voice_tts')) {
       notices.push({
         id: 'tts',
+        slotId: 'voice_tts',
         title: 'Examiner voice (text-to-speech)',
         body: ['The examiner is read with the basic offline voice. For a more natural examiner, connect and test a text-to-speech API in Settings → Voice.', slotStatusDetail(summary, 'voice_tts')].filter(Boolean).join(' ')
       });
@@ -76,6 +79,7 @@ export function renderIeltsView(
     if (!isSlotConnected(summary, 'ielts_stt')) {
       notices.push({
         id: 'stt',
+        slotId: 'ielts_stt',
         title: 'Answer transcription (speech-to-text)',
         body: ['Answers are transcribed with your device\'s speech recognizer. Depending on your Android speech service it may use online services, and accuracy can vary with accents and background noise. A tested AI speech-to-text API usually gives more consistent results (Settings → Speech-to-Text for IELTS Answers).', slotStatusDetail(summary, 'ielts_stt')].filter(Boolean).join(' ')
       });
@@ -83,11 +87,12 @@ export function renderIeltsView(
     if (!isSlotConnected(summary, 'llm_evaluator')) {
       notices.push({
         id: 'evaluator',
+        slotId: 'llm_evaluator',
         title: 'AI evaluation',
         body: ['IELTS scoring and feedback need an AI text API. Connect and test one in Settings → LLM Evaluator. If evaluation cannot be completed, your answers are saved and you can retry from Test History.', slotStatusDetail(summary, 'llm_evaluator')].filter(Boolean).join(' ')
       });
     } else if (evaluatorWarningText) {
-      notices.push({ id: 'evaluator', title: 'AI evaluation', body: evaluatorWarningText });
+      notices.push({ id: 'evaluator', slotId: 'llm_evaluator', title: 'AI evaluation', body: evaluatorWarningText });
     }
     return notices;
   }
@@ -98,6 +103,9 @@ export function renderIeltsView(
 
   function bindIeltsSetupPanel(): void {
     container.querySelector<HTMLButtonElement>('#ielts-open-settings-btn')?.addEventListener('click', () => callbacks.onOpenSettings?.());
+    container.querySelectorAll<HTMLButtonElement>('[data-open-settings-slot]').forEach(button => {
+      button.addEventListener('click', () => callbacks.onOpenSettings?.(button.dataset.openSettingsSlot));
+    });
     container.querySelector<HTMLButtonElement>('#ielts-guidance-move-bottom-btn')?.addEventListener('click', () => {
       const panel = container.querySelector<HTMLDetailsElement>('#ielts-guidance-panel');
       const page = container.querySelector<HTMLElement>('.ielts-library-page');
@@ -275,6 +283,8 @@ export function renderIeltsView(
       const generationPosition = generations.length ? generationIndex + 1 : 0;
       const generationTotal = generations.length;
       const sets = (selectedGeneration?.sets ?? []).filter(set => set.plan.id.includes('llm') || set.id.startsWith('offline-starter-'));
+      // Generating is the secondary task: fold it away unless there is nothing to practise yet.
+      const generateOpen = generatePanelOpen || sets.length === 0 || isRegeneratingQuestions;
       const setRows = sets.map((set) => {
         const parts = set.partStatus ?? { part1: set.status === 'completed' ? 'completed' : 'not_started', part2: set.status === 'completed' ? 'completed' : 'not_started', part3: set.status === 'completed' ? 'completed' : 'not_started' };
         const completedParts = (['part1', 'part2', 'part3'] as const).filter(part => parts[part] === 'completed');
@@ -313,31 +323,13 @@ export function renderIeltsView(
             </div>
           </div>
 
-          <section class="sc-sets-card" aria-labelledby="ielts-sets-title">
+          <section class="ielts-list-section" aria-labelledby="ielts-sets-title">
           <div class="ielts-library-heading">
             <div>
-              <h2 class="card-title" id="ielts-sets-title">${stitchIcon('sparkle')}<span>Your question sets</span></h2>
+              <h2 class="card-title" id="ielts-sets-title">${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }], stitchIcon('sparkle'))}<span>Your question sets</span></h2>
               <p class="card-subtitle">Set ${generationPosition} of ${generationTotal} · ${sets.length}/5 question sets · ${allSets.filter((set) => set.status === 'completed').length} fully completed</p>
             </div>
-            ${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }])}
           </div>
-          <div class="form-field ielts-topic-field">
-            <label for="ielts-topic-input" class="form-label">Optional topic for Parts 2 &amp; 3</label>
-            <div class="btn-row ielts-topic-input-row">
-              <input type="text" class="form-input ielts-topic-input" id="ielts-topic-input" maxlength="100" placeholder="Leave blank for fully random topics." value="${escapeHtml(requestedTopicInput)}" />
-              <button type="button" class="btn btn-secondary" id="ielts-random-topic-btn">Random topic</button>
-            </div>
-            <div class="ielts-topic-generate-action">
-              <button type="button" class="btn btn-primary ielts-refresh-btn ${generationNavigationNotice ? 'settings-test-attention' : ''}" id="ielts-refresh-sets-btn" ${isRegeneratingQuestions ? 'disabled aria-busy="true"' : 'aria-busy="false"'}>${isRegeneratingQuestions ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>0 of 5 ready</span></span>' : 'Get new question sets'}</button>
-            </div>
-            <div class="ielts-library-actions ielts-generation-nav">
-              <button type="button" class="btn btn-secondary" id="ielts-generation-prev-btn" aria-label="Previous set" ${generationIndex <= 0 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronLeft')}</button>
-              <span class="ielts-generation-position"><span class="sc-sr">Set </span>${generationPosition}/${generationTotal}</span>
-              <button type="button" class="btn btn-secondary" id="ielts-generation-next-btn" aria-label="Next set" ${generations.length === 0 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronRight')}</button>
-            </div>
-            <div id="ielts-set-notice" class="ielts-library-notice" role="status" aria-live="polite" ${generationNavigationNotice ? '' : 'hidden'}>${escapeHtml(generationNavigationNotice || '')}</div>
-          </div>
-          </section>
           <div class="ielts-set-mode-row">
             <span class="form-label" id="ielts-mode-label">Test mode</span>
             <div class="ielts-mode-control">
@@ -358,11 +350,37 @@ export function renderIeltsView(
           <div id="ielts-set-list" class="ielts-set-list">
             ${setRows || '<div class="ielts-library-empty" id="ielts-library-empty" aria-live="polite"><strong>No saved question sets yet</strong><p>Connect and successfully test an AI Question &amp; Sentence Generator in Settings, then tap “Get new question sets” to create your first IELTS practice sets.</p><button type="button" class="btn btn-secondary ielts-empty-settings-btn" id="ielts-empty-settings-btn">Open AI settings</button></div>'}
           </div>
+          </section>
+          <section class="sc-sets-card ielts-generate-card" aria-label="Create new question sets">
+          <div class="form-field ielts-topic-field">
+            <button type="button" class="ielts-generate-toggle" id="ielts-generate-toggle" aria-expanded="${generateOpen}" aria-controls="ielts-generate-body"><span>New sets</span><svg class="ielts-generate-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="ielts-library-actions ielts-generation-nav">
+              <button type="button" class="btn btn-secondary" id="ielts-generation-prev-btn" aria-label="Previous set" ${generationIndex <= 0 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronLeft')}</button>
+              <span class="ielts-generation-position"><span class="sc-sr">Set </span>${generationPosition}/${generationTotal}</span>
+              <button type="button" class="btn btn-secondary" id="ielts-generation-next-btn" aria-label="Next set" ${generations.length === 0 || isRegeneratingQuestions ? 'disabled' : ''}>${stitchIcon('chevronRight')}</button>
+            </div>
+            <div class="ielts-generate-body" id="ielts-generate-body" ${generateOpen ? '' : 'hidden'}>
+            <label for="ielts-topic-input" class="form-label">Optional topic for Parts 2 &amp; 3</label>
+            <div class="btn-row ielts-topic-input-row">
+              <input type="text" class="form-input ielts-topic-input" id="ielts-topic-input" maxlength="100" placeholder="Leave blank for fully random topics." value="${escapeHtml(requestedTopicInput)}" />
+              <button type="button" class="btn btn-secondary" id="ielts-random-topic-btn">Random topic</button>
+            </div>
+            <div class="ielts-topic-generate-action">
+              <button type="button" class="btn btn-primary ielts-refresh-btn ${generationNavigationNotice ? 'settings-test-attention' : ''}" id="ielts-refresh-sets-btn" ${isRegeneratingQuestions ? 'disabled aria-busy="true"' : 'aria-busy="false"'}>${isRegeneratingQuestions ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>0 of 5 ready</span></span>' : 'Get new question sets'}</button>
+            </div>
+              <div id="ielts-set-notice" class="ielts-library-notice" role="status" aria-live="polite" ${generationNavigationNotice ? '' : 'hidden'}>${escapeHtml(generationNavigationNotice || '')}</div>
+            </div>
+          </div>
+          </section>
           <button type="button" class="btn btn-secondary ielts-history-link" id="ielts-history-btn">${stitchIcon('trendingUp')}<span>View past results &amp; trends</span></button>
         </div>
       `;
 
       bindApiHealthLamps(container);
+      container.querySelector<HTMLButtonElement>('#ielts-generate-toggle')?.addEventListener('click', () => {
+        generatePanelOpen = !generateOpen;
+        render(ieltsSessionEngine.getState());
+      });
       if (!preTestCheckDone && summary.slots.llm_evaluator.label === 'Online AI') {
         preTestCheckDone = true;
         loadAllSlotsConfig().then(async (allConfigs) => {
@@ -464,6 +482,7 @@ export function renderIeltsView(
         }
         if (direction === 1 && currentGenerations.length > 0 && index >= currentGenerations.length - 1) {
           generationNavigationNotice = "You've reached the end of your saved question sets. Generate a new set to continue.";
+          generatePanelOpen = true;
           render(ieltsSessionEngine.getState());
           const generate = container.querySelector<HTMLButtonElement>('#ielts-refresh-sets-btn');
           generate?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
@@ -520,6 +539,7 @@ export function renderIeltsView(
             }
           });
           if (notice) notice.textContent = `${added.length} set(s) generated. The current generation now contains ${getSelectedIeltsQuestionGeneration()?.sets.length ?? 0} of 5 sets.`;
+          generatePanelOpen = false;
         } catch (err: any) {
           if (notice) { notice.textContent = err?.message || 'Question generation failed.'; notice.classList.add('error'); }
         } finally {
@@ -774,7 +794,7 @@ export function renderIeltsView(
       <section class="card ielts-session-card sc-ui sc-ielts sc-session">
         <div class="ielts-session-topbar">
           <span class="ielts-badge-part sc-badge sc-badge-${badge.tone}">${badge.live ? '<span class="sc-live-dot" aria-hidden="true"></span>' : ''}<span>${badge.label}</span></span>
-          ${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }])}
+          <span class="ielts-session-health-indicator">${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }], '<span class="ielts-api-status-dot" aria-hidden="true"></span>')}</span>
           ${state.status !== 'evaluating' ? `<button type="button" class="ielts-session-close" id="ielts-cancel-test-btn" aria-label="Quit test" title="Quit test">${stitchIcon('close')}</button>` : '<span class="ielts-session-close-placeholder"></span>'}
         </div>
         ${state.status === 'evaluating' ? '' : progressHtml}

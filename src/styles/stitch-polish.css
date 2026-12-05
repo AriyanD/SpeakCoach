@@ -5,28 +5,16 @@
    tests/cssIntegrity.test.ts). */
 
 
-/* Compact, low-contrast API health lamps shared by Shadowing and IELTS. */
-.sc-ui .api-health-lamp {
-  position:relative; flex:none; width:28px; height:28px; min-width:28px; min-height:28px; margin-inline-start:auto;
-  display:inline-flex; align-items:center; justify-content:center; padding:0; border:0; border-radius:50%;
-  background:transparent; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent;
-}
-.sc-ui .api-health-lamp > span { width:10px; height:10px; display:block; border-radius:50%; background:#87909b; box-shadow:0 0 0 2px color-mix(in srgb, currentColor 8%, transparent), 0 0 7px color-mix(in srgb, currentColor 24%, transparent); }
-.sc-ui .api-health-lamp.is-connected > span { background:#5aaf7c; box-shadow:0 0 0 2px color-mix(in srgb, #5aaf7c 12%, transparent), 0 0 8px color-mix(in srgb, #5aaf7c 35%, transparent); }
-.sc-ui .api-health-lamp.is-partial > span { background:#c99a4b; box-shadow:0 0 0 2px color-mix(in srgb, #c99a4b 12%, transparent), 0 0 8px color-mix(in srgb, #c99a4b 34%, transparent); }
-.sc-ui .api-health-lamp.is-disconnected > span { background:#c46c70; box-shadow:0 0 0 2px color-mix(in srgb, #c46c70 12%, transparent), 0 0 8px color-mix(in srgb, #c46c70 30%, transparent); }
-.sc-ui .api-health-lamp:focus-visible { outline:2px solid var(--sc-accent, var(--accent)); outline-offset:2px; }
+/* API health popovers are positioned by their section headings.
+   Lamp geometry and SVG state colors are shared in main.css. */
 .sc-ui .api-health-lamp-popover { position:absolute; z-index:30; inset-inline-end:0; top:calc(100% + 6px); min-width:210px; max-width:min(280px, 78vw); padding:10px 12px; border:1px solid var(--sc-border, var(--border)); border-radius:12px; background:var(--sc-surface, var(--bg-elevated)); box-shadow:0 8px 24px #0003; color:var(--sc-text, var(--text-primary)); font-size:12px; line-height:1.45; }
 .sc-ui .api-health-lamp-popover > strong { display:block; margin-bottom:6px; font-size:13px; }
 .sc-ui .api-health-lamp-row { display:flex; justify-content:space-between; gap:12px; padding:4px 0; border-top:1px solid color-mix(in srgb, var(--sc-border, var(--border)) 65%, transparent); }
-.sc-ui .api-health-lamp-row .is-connected { color:var(--success, #5aaf7c); }
-.sc-ui .api-health-lamp-row .is-disconnected { color:var(--warning, #c99a4b); text-align:end; }
+.sc-ui .api-health-lamp-row .is-connected { color:var(--accent); }
+.sc-ui .api-health-lamp-row .is-disconnected { color:var(--danger); text-align:end; }
 .sc-ui.sc-shadowing .sh-sentence-set-heading, .sc-ui.sc-ielts .ielts-library-heading, .sc-ui.sc-ielts .ielts-session-topbar, #sh-translation-card.sc-ui.sc-shadowing .sh-translation-card-header { position:relative; }
 #sh-translation-card.sc-ui.sc-shadowing .sh-translation-card-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.sc-ui.sc-shadowing .sh-sentence-set-heading .api-health-lamp { margin-inline-start:auto; }
-.sc-ui.sc-shadowing .sh-exercise-heading .api-health-lamp { margin-inline-start:auto; }
 .sc-ui.sc-ielts.sc-home .ielts-library-heading { position:relative; display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.sc-ui.sc-ielts.sc-home .ielts-library-heading .api-health-lamp { margin-inline-start:auto; }
 .sc-ui.sc-ielts.sc-home .ielts-library-heading .api-health-lamp-popover { top:calc(100% + 8px); }
 /* Set stepper: visually identical to the Shadowing sentence-set stepper — [<  3/12  >], counter badge centred over the divider. */
 .sc-ui.sc-ielts.sc-home .ielts-library-actions.ielts-generation-nav {
@@ -102,7 +90,7 @@ html .stitch-scope .settings-test-attention,
       sets" use the wide left column, "Random topic" and "Restore previous sets"
       the same 144px right column, and both rows have the same height. The input
       row is flattened (display: contents) so all four sit in the parent grid. */
-.sc-ui.sc-ielts.sc-home .ielts-topic-field { grid-template-columns: minmax(0, 1fr) 144px; grid-template-rows: auto 1fr 1fr; }
+.sc-ui.sc-ielts.sc-home .ielts-topic-field { grid-template-columns: minmax(0, 1fr) 144px; grid-template-rows: auto; }
 .sc-ui.sc-ielts.sc-home .ielts-topic-input-row { display: contents; }
 .sc-ui.sc-ielts.sc-home .ielts-topic-input,
 .sc-ui.sc-ielts.sc-home #ielts-random-topic-btn { align-self: stretch; min-width: 0; min-height: 48px; margin: 0; }
@@ -165,4 +153,12 @@ html[dir="rtl"] #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-tog
   border-width: 0 1px 0 0;
   border-right-color: color-mix(in srgb, var(--sc-on-accent) 20%, transparent);
   border-left: 0;
+}
+
+/* IELTS generator body: topic input and "Random topic" share one row. */
+.sc-ui.sc-ielts.sc-home .ielts-generate-body > .ielts-topic-input-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin: 0;
 }

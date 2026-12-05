@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderIeltsResultView } from '../src/ui/IeltsResultView';
+import { formatEvaluationTime } from '../src/ui/ieltsResultHelpers';
 import type { IeltsEvaluationHistoryEntry, IeltsTestRecord } from '../src/storage/ieltsHistoryStore';
 import type { IeltsAnswerMetrics } from '../src/services/ieltsSpeechMetrics';
 import { getLastIeltsEvaluation, clearIeltsTelemetry } from '../src/services/ieltsTelemetry';
@@ -692,7 +693,7 @@ describe('IeltsResultView Component (Stage 4.3)', () => {
       expect(rows).toHaveLength(2);
       expect(rows[0].querySelector('.irv-history-name')?.textContent).toBe('Gemini 2.5 Flash (API 1)');
       expect(rows[0].querySelector('.irv-history-meta')?.textContent).toContain('Band 6.5');
-      expect(rows[0].querySelector('.irv-history-meta')?.textContent).toContain('Today');
+      expect(rows[0].querySelector('.irv-history-meta')?.textContent).toContain(formatEvaluationTime(first.evaluatedAt));
       expect(rows[1].querySelector('.irv-history-name')?.textContent).toBe('GPT-4o mini (API 2)');
       expect(container.querySelector('.irv-history-title')?.textContent).toBe('Evaluation history');
     });
