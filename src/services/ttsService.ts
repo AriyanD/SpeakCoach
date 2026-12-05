@@ -840,6 +840,10 @@ export async function speakSentenceWithTierFallback(
         const cachedOfflineAudio = await getCachedTtsAudio(offlineHash);
         if (cachedOfflineAudio) {
           await playAudioDataUrl(cachedOfflineAudio, playbackRate, 30000, options?.onPlaybackStart);
+          if (playbackGeneration !== activePlaybackGeneration) {
+            offlinePlaybackCancelled = true;
+            return null;
+          }
           const modelName = ttsPreferences.offlineTtsModel === 'kokoro' ? 'Kokoro 82M'
             : ttsPreferences.offlineTtsModel === 'pocket' ? 'PocketTTS 100M' : 'Phonon 31M';
           const cachedTier: ResolvedSlotTier = {
@@ -952,6 +956,10 @@ export async function speakSentenceWithTierFallback(
       return true;
     }
   );
+
+  if (offlinePlaybackCancelled || playbackGeneration !== activePlaybackGeneration) {
+    return { activeTier: { ...androidTier, reason: 'Offline playback was cancelled.' }, fromCache: false, durationEstimateMs, cancelled: true };
+  }
 
   const activeTier = usedProviderConfig.current && outcome.activeTier.tier !== 3
     ? {
