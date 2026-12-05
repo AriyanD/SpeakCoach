@@ -237,8 +237,16 @@ public class OfflineTtsPlugin extends Plugin {
                         .put("modelId", model).put("voiceId", voice));
                 }
             } catch (Exception e) {
-                if (requestGeneration != playbackGeneration) call.resolve(new JSObject().put("cancelled", true));
-                else call.reject(e.getMessage() == null ? "Offline TTS failed." : e.getMessage(), e);
+                if (requestGeneration != playbackGeneration) {
+                    call.resolve(new JSObject().put("cancelled", true));
+                } else {
+                    // A failed inference/playback can leave a model engine in a bad state.
+                    // Drop only the matching engine so the next attempt can initialize it cleanly.
+                    synchronized (engineLock) {
+                        if (engineKey.startsWith(model + "|")) closeEngine();
+                    }
+                    call.reject(e.getMessage() == null ? "Offline TTS failed." : e.getMessage(), e);
+                }
             }
         }));
     }
