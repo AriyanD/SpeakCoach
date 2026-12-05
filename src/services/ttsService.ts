@@ -746,6 +746,7 @@ export async function speakSentenceWithTierFallback(
     locale?: string;
     shadowingSetAudio?: { setId: string; generation: number; kind: 'sentence' | 'extra' };
     onSynthesisStart?: () => void;
+    useOfflineCache?: boolean;
   }
 ): Promise<SpeakResult> {
   const playbackGeneration = activePlaybackGeneration;
@@ -829,7 +830,7 @@ export async function speakSentenceWithTierFallback(
     try {
       // IELTS preloading writes offline neural audio into the shared cache. Reuse
       // it here so the examiner prompt does not synthesize the same text twice.
-      if (!options?.shadowingSetAudio &&
+      if (options?.useOfflineCache === true && !options?.shadowingSetAudio &&
           (ttsPreferences.ttsPriority === 'offline-first' || ttsPreferences.ttsPriority === 'offline-only')) {
         const offlineStatus = await getOfflineTtsStatus();
         const offlineModelInstalled = ttsPreferences.offlineTtsModel === 'kokoro'
