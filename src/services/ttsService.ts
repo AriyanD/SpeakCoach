@@ -1079,21 +1079,29 @@ export async function preloadSentenceAudio(text: string, options?: {
             const existing = await readActiveShadowingAudio(offlineHash, options.shadowingSetAudio.setId);
             if (existing) return true;
           }
-          const audioDataUrl = await synthesizeOfflineNeuralTtsAudio(normalizedText, {
-            modelId: appPreferences.offlineTtsModel,
-            voiceId: offlineVoiceId,
-            delegate: appPreferences.offlineTtsDelegate,
-            locale,
-            rate: 1
-          });
-          if (!audioDataUrl) return false;
-          if (options?.shadowingSetAudio) {
-            const persisted = await persistActiveShadowingAudio({ ...options.shadowingSetAudio, hash: offlineHash, dataUrl: audioDataUrl });
-            if (persisted) await setCachedTtsAudio(offlineHash, audioDataUrl);
-            return persisted;
+          let audioDataUrl: string | null = null;
+          try {
+            audioDataUrl = await synthesizeOfflineNeuralTtsAudio(normalizedText, {
+              modelId: appPreferences.offlineTtsModel,
+              voiceId: offlineVoiceId,
+              delegate: appPreferences.offlineTtsDelegate,
+              locale,
+              rate: 1
+            });
+          } catch (error) {
+            console.warn('[ttsService] Offline prefetch failed; checking the configured online fallback.', error);
+            if (appPreferences.ttsPriority === 'offline-only') throw error;
           }
-          await setCachedTtsAudio(offlineHash, audioDataUrl);
-          return true;
+          if (audioDataUrl) {
+            if (options?.shadowingSetAudio) {
+              const persisted = await persistActiveShadowingAudio({ ...options.shadowingSetAudio, hash: offlineHash, dataUrl: audioDataUrl });
+              if (persisted) await setCachedTtsAudio(offlineHash, audioDataUrl);
+              return persisted;
+            }
+            await setCachedTtsAudio(offlineHash, audioDataUrl);
+            return true;
+          }
+          if (appPreferences.ttsPriority === 'offline-only') return false;
         }
       }
       if (appPreferences.ttsPriority === 'offline-only') return false;
