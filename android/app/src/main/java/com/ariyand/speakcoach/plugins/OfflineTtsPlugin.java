@@ -586,8 +586,10 @@ public class OfflineTtsPlugin extends Plugin {
                 framesWritten += writeAudioChunk(output, samples, requestGeneration);
                 if (!playbackNotified && framesWritten > 0) {
                     awaitTrackPlaybackStarted(output, requestGeneration);
-                    notifyListeners("playbackStarted", new JSObject());
-                    playbackNotified = true;
+                    if (requestGeneration == playbackGeneration) {
+                        notifyListeners("playbackStarted", new JSObject());
+                        playbackNotified = true;
+                    }
                 }
             }
             backlog.clear();
@@ -602,8 +604,10 @@ public class OfflineTtsPlugin extends Plugin {
                 framesWritten += writeAudioChunk(output, packet.samples, requestGeneration);
                 if (!playbackNotified && framesWritten > 0) {
                     awaitTrackPlaybackStarted(output, requestGeneration);
-                    notifyListeners("playbackStarted", new JSObject());
-                    playbackNotified = true;
+                    if (requestGeneration == playbackGeneration) {
+                        notifyListeners("playbackStarted", new JSObject());
+                        playbackNotified = true;
+                    }
                 }
             }
             if (requestGeneration == playbackGeneration) {
