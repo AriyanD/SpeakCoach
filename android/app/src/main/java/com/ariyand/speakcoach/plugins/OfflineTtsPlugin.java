@@ -4,6 +4,7 @@ import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
 import android.os.Build;
+import android.os.StatFs;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -31,10 +32,11 @@ public class OfflineTtsPlugin extends Plugin {
     private static final String KOKORO_SHA = "e7b931ee5d4b7104012a838c9eee240d19ea69cb3ca269041a3274f83dbb7fa1";
     private static final String PHONON_SHA = "b33a9a0d65acec36762db38a2bff6d899f4aab34b196bb56d89fab5665eabebe";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final ExecutorService downloadWorker = Executors.newSingleThreadExecutor();
     private final Object engineLock = new Object();
     private volatile TextToSpeech engine;
     private volatile AudioTrack track;
-    private volatile boolean stopped;
+    private volatile int playbackGeneration = 0;
     private String engineKey = "";
 
     @PluginMethod public void getStatus(PluginCall call) {
@@ -53,7 +55,7 @@ public class OfflineTtsPlugin extends Plugin {
     @PluginMethod public void downloadModel(PluginCall call) {
         if (!"kokoro".equals(call.getString("modelId", ""))) { call.reject("Only Kokoro is an optional download."); return; }
         if (Build.VERSION.SDK_INT < 26 || !hasSupportedAbi()) { call.reject("Offline neural TTS requires Android 8.0+ and a supported 64-bit Android processor."); return; }
-        worker.execute(() -> {
+        downloadWorker.execute(() -> {
             File dest = kokoroFile();
             File tmp = new File(dest.getParentFile(), dest.getName() + ".download");
             HttpURLConnection connection = null;
@@ -62,6 +64,9 @@ public class OfflineTtsPlugin extends Plugin {
                 if (dest.isFile() && KOKORO_SHA.equals(sha256(dest))) {
                     call.resolve(new JSObject().put("installed", true).put("bytes", dest.length())); return;
                 }
+                if (dest.exists() && !dest.delete()) throw new IllegalStateException("Could not replace the existing incomplete Kokoro model.");
+                long freeBytes = new StatFs(getContext().getFilesDir().getAbsolutePath()).getAvailableBytes();
+                if (freeBytes < 330L * 1024L * 1024L) throw new IllegalStateException("Kokoro needs about 330 MB of free app storage. Free up space and try again.");
                 tmp.delete();
                 connection = (HttpURLConnection) new URL(KOKORO_URL).openConnection();
                 connection.setInstanceFollowRedirects(true);
@@ -116,22 +121,37 @@ public class OfflineTtsPlugin extends Plugin {
         if (previousEngine != null) try { previousEngine.cancel(); } catch (Exception ignored) {}
         AudioTrack previousTrack = track;
         if (previousTrack != null) try { previousTrack.pause(); previousTrack.flush(); } catch (Exception ignored) {}
+        final int requestGeneration = ++playbackGeneration;
+        TextToSpeech previousEngine = engine;
+        if (previousEngine != null) try { previousEngine.cancel(); } catch (Exception ignored) {}
+        AudioTrack previousTrack = track;
+        if (previousTrack != null) try { previousTrack.pause(); previousTrack.flush(); } catch (Exception ignored) {}
         worker.execute(() -> {
+            if (requestGeneration != playbackGeneration) {
+                call.resolve(new JSObject().put("cancelled", true));
+                return;
+            }
             try {
-                stopped = false;
                 File modelFile = resolveModel(model);
                 if (modelFile == null || !modelFile.isFile() || modelFile.length() == 0) throw new IllegalStateException("Selected offline voice model is not installed.");
                 TextToSpeech tts = getEngine(model, modelFile, voice, rate, delegate);
                 AudioResult result = tts.synthesize(text, null);
-                if (stopped) { call.resolve(new JSObject().put("cancelled", true)); return; }
-                play(result.getSamples(), result.getSampleRateHz());
-                call.resolve(new JSObject().put("cancelled", stopped).put("modelId", model).put("voiceId", voice));
-            } catch (Exception e) { call.reject(e.getMessage() == null ? "Offline TTS failed." : e.getMessage(), e); }
+                if (requestGeneration != playbackGeneration) {
+                    call.resolve(new JSObject().put("cancelled", true));
+                    return;
+                }
+                play(result.getSamples(), result.getSampleRateHz(), requestGeneration);
+                call.resolve(new JSObject().put("cancelled", requestGeneration != playbackGeneration)
+                        .put("modelId", model).put("voiceId", voice));
+            } catch (Exception e) {
+                if (requestGeneration != playbackGeneration) call.resolve(new JSObject().put("cancelled", true));
+                else call.reject(e.getMessage() == null ? "Offline TTS failed." : e.getMessage(), e);
+            }
         });
     }
 
     @PluginMethod public void stop(PluginCall call) {
-        stopped = true;
+        playbackGeneration++;
         TextToSpeech current = engine;
         if (current != null) try { current.cancel(); } catch (Exception ignored) {}
         AudioTrack currentTrack = track;
@@ -197,7 +217,7 @@ public class OfflineTtsPlugin extends Plugin {
         engine = null; engineKey = "";
     }
 
-    private void play(float[] samples, int sampleRate) throws Exception {
+    private void play(float[] samples, int sampleRate, int requestGeneration) throws Exception {
         if (samples == null || samples.length == 0 || sampleRate <= 0) throw new IllegalStateException("Offline TTS returned empty audio.");
         int min = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT);
         if (min <= 0) throw new IllegalStateException("Android audio output is unavailable.");
@@ -210,12 +230,12 @@ public class OfflineTtsPlugin extends Plugin {
         try {
             output.play(); notifyListeners("playbackStarted", new JSObject());
             int offset = 0;
-            while (offset < samples.length && !stopped) {
+            while (offset < samples.length && requestGeneration == playbackGeneration) {
                 int written = output.write(samples, offset, Math.min(4096, samples.length - offset), AudioTrack.WRITE_BLOCKING);
                 if (written < 0) throw new IllegalStateException("Android audio playback failed (" + written + ").");
                 if (written > 0) offset += written;
             }
-            if (!stopped) output.stop();
+            if (requestGeneration == playbackGeneration) output.stop();
         } finally { track = null; try { output.release(); } catch (Exception ignored) {} }
     }
 
@@ -244,9 +264,10 @@ public class OfflineTtsPlugin extends Plugin {
     }
 
     @Override protected void handleOnDestroy() {
-        stopped = true;
+        playbackGeneration++;
         synchronized (engineLock) { closeEngine(); }
         worker.shutdownNow();
+        downloadWorker.shutdownNow();
         super.handleOnDestroy();
     }
 }

@@ -47,7 +47,7 @@ export function renderOfflineTtsSettingsHtml(settings: AppSettings, status: Offl
   const model = settings.offlineTtsModel;
   const installed = status.supported && (model === 'phonon' ? status.phononInstalled : status.kokoroInstalled);
   const initialStatus = !status.supported
-    ? 'Offline neural TTS is available in supported Android installs. Browser preview continues to use the browser voice.'
+    ? 'Offline neural TTS is available on supported Android devices. Existing API and Android system TTS paths remain available.'
     : status.phononInstalled
       ? `Phonon is included with the app (${formatBytes(status.phononBytes)}). ${status.kokoroInstalled ? 'Kokoro is also installed.' : 'Kokoro can be downloaded optionally (about 295 MB).'}`
       : 'The bundled Phonon model is not available in this build.';
@@ -57,15 +57,15 @@ export function renderOfflineTtsSettingsHtml(settings: AppSettings, status: Offl
         <span class="stitch-head-icon">${'<svg class="stitch-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 4V6l-5 4H3Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a9 9 0 0 1 0 11"/></svg>'}</span>
         <h2 class="card-title" id="offline-tts-title">Offline neural voice</h2>
       </div>
-      <p class="card-subtitle">Generate English speech directly on this device. Phonon is bundled with the Android app; Kokoro is an optional higher-quality model download.</p>
+      <p class="card-subtitle">Generate English speech directly on this device. Phonon is bundled with the Android app; Kokoro is an optional download with more voice choices and broader language support.</p>
       <div class="form-grid offline-tts-grid">
         <div class="form-field">
           <label class="form-label" for="offline-tts-priority">TTS source priority</label>
           <select class="form-select" id="offline-tts-priority">
             <option value="offline-first" ${settings.ttsPriority === 'offline-first' ? 'selected' : ''}>Offline neural → API → Android</option>
             <option value="api-first" ${settings.ttsPriority === 'api-first' ? 'selected' : ''}>API → Offline neural → Android</option>
-            <option value="offline-only" ${settings.ttsPriority === 'offline-only' ? 'selected' : ''}>Offline neural → Android only</option>
-            <option value="android-only" ${settings.ttsPriority === 'android-only' ? 'selected' : ''}>Android TTS only</option>
+            <option value="offline-only" ${settings.ttsPriority === 'offline-only' ? 'selected' : ''}>Offline neural → Android system TTS (no API)</option>
+            <option value="android-only" ${settings.ttsPriority === 'android-only' ? 'selected' : ''}>Android system TTS only</option>
           </select>
         </div>
         <div class="form-field">
@@ -93,7 +93,7 @@ export function renderOfflineTtsSettingsHtml(settings: AppSettings, status: Offl
         <button type="button" class="btn btn-secondary" id="offline-tts-delete-kokoro" ${!status.kokoroInstalled ? 'hidden' : ''}>Remove Kokoro</button>
         <button type="button" class="btn btn-secondary" id="offline-tts-preview" ${!status.supported || !installed ? 'disabled' : ''}>Preview selected offline voice</button>
       </div>
-      <p class="card-subtitle">The model download is stored in private app storage and can be removed at any time. Speech text is processed on-device and is not sent to an API by this engine.</p>
+      <p class="card-subtitle">The model download is stored in private app storage and can be removed at any time. Neural speech is generated on-device. Android system fallback voices may require a separate offline voice download or network access.</p>
       <p class="card-subtitle offline-tts-license-links"><a href="/licenses/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener noreferrer">Third-party notices</a> · <a href="/licenses/APACHE-2.0.txt" target="_blank" rel="noopener noreferrer">Apache 2.0 license</a></p>
     </section>
   `;

@@ -20,11 +20,11 @@ Kokoro is downloaded to the app's private files directory, checksum-verified, an
 - **Offline only:** selected local model, then Android system TTS; no API request is made.
 - **Android only:** Android system TTS is used directly.
 
-The default is Offline neural first. If Kokoro is selected but not installed, the bundled Phonon model is used as the offline fallback. Non-English text falls through to the configured API or Android TTS because the bundled Phonon model is English-only.
+The default is Offline neural first. If Kokoro is selected but not installed, the bundled Phonon model is used as the offline fallback. Non-English text falls through to the configured API or Android TTS because the bundled Phonon model is English-only. Android system TTS may use a network-backed voice unless the user has installed an offline voice package.
 
 ## Android compatibility and performance
 
-MediaPipe neural TTS is enabled on Android API 26 and newer. SpeakCoach retains its existing minimum Android API level; older devices continue to use API TTS or Android system TTS. Phonon runs on CPU. Kokoro tries GPU when Auto is selected and falls back to CPU if GPU initialization fails. CPU performance and peak memory vary substantially by device; users can select CPU-only mode for Kokoro.
+MediaPipe neural TTS is enabled on Android API 26 and newer. SpeakCoach retains its existing minimum Android API level; older devices continue to use API TTS or Android system TTS. Phonon runs on CPU and has an approximately 120 MB peak runtime memory footprint in the upstream model card. Kokoro tries GPU when Auto is selected and falls back to CPU if GPU initialization fails. Current playback uses full-utterance synthesis; streaming playback can be added later to reduce first-audio latency for long passages. CPU performance and peak memory vary substantially by device; users can select CPU-only mode for Kokoro.
 
 The model is copied from APK assets into app-private storage on first use. Kokoro is stored in app-private storage and does not require shared-storage permissions.
 
