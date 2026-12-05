@@ -149,10 +149,23 @@ async function speakOfflineNeuralTtsInner(text: string, options: {
   };
   if (options.onPlaybackStart) listener = await OfflineTts.addListener('playbackStarted', notifyPlaybackStart);
   try {
-    const result = await OfflineTts.speak({
-      text, modelId, voiceId, rate: options.rate ?? 1,
-      delegate: options.delegate ?? 'auto', locale: options.locale
-    });
+    let result: Awaited<ReturnType<typeof OfflineTts.speak>> | null = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        result = await OfflineTts.speak({
+          text, modelId, voiceId, rate: options.rate ?? 1,
+          delegate: options.delegate ?? 'auto', locale: options.locale
+        });
+        break;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        const deterministicFailure = /not installed|unknown offline|not included|requires Android|unsupported|text is empty/i.test(message);
+        if (attempt > 0 || playbackStarted || deterministicFailure) throw error;
+        console.warn('[offlineTtsService] Offline voice failed before playback began; retrying once with a fresh native engine.', message);
+        await new Promise(resolve => setTimeout(resolve, 120));
+      }
+    }
+    if (!result) throw new Error('Offline TTS did not return a playback result.');
     if (result.cancelled) throw new OfflineTtsCancelledError();
     // Some runtime versions omit playbackStarted; successful native completion means it played.
     notifyPlaybackStart();
