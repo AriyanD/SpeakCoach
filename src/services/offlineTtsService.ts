@@ -1,7 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 export type OfflineTtsModelId = 'phonon' | 'kokoro' | 'pocket';
-export type OfflineTtsDelegate = 'auto' | 'cpu';
+export type OfflineTtsDelegate = 'auto' | 'cpu' | 'gpu';
 
 export interface OfflineTtsStatus {
   supported: boolean;
