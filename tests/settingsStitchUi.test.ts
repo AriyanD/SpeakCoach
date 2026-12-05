@@ -25,7 +25,7 @@ describe('Settings visual refresh (Stitch)', () => {
     expect(offline).not.toBeNull();
     expect(api).not.toBeNull();
     expect(quickSetup?.closest('.settings-api-card')).toBe(api);
-    expect(quickSetup?.parentElement?.classList.contains('settings-api-card')).toBe(false);
+    expect(quickSetup?.parentElement?.classList.contains('settings-api-card')).toBe(true);
     expect(offline!.compareDocumentPosition(api!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(api?.querySelectorAll('.settings-api-subsection')).toHaveLength(2);
     expect(api?.querySelector('.settings-api-test-subsection #test-all-apis-btn')).not.toBeNull();
