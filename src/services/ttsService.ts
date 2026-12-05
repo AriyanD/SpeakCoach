@@ -14,7 +14,7 @@ import { convertPcmBase64ToWavDataUrl } from './pcmWavHelper';
 import { countShadowingLanguageUnits } from '../data/shadowingLanguages';
 import { getActiveShadowingAudioSet, readActiveShadowingAudio, persistActiveShadowingAudio, markActiveSetAudioPlaying, releaseActiveSetAudioPlaying } from './shadowingAudioStore';
 import { getElevenLabsLanguageCode, normalizeSpeechLocale } from './shadowingSpeechLanguage';
-import { getOfflineTtsStatus, OfflineTtsCancelledError, speakOfflineNeuralTts, stopOfflineNeuralTts, synthesizeOfflineNeuralTtsAudio, isOfflineTtsLocaleSupported } from './offlineTtsService';
+import { getOfflineTtsStatus, OfflineTtsCancelledError, speakOfflineNeuralTts, stopOfflineNeuralTts, synthesizeOfflineNeuralTtsAudio, isOfflineTtsLocaleSupported, resolveOfflineVoice } from './offlineTtsService';
 
 export interface SpeakResult {
   activeTier: ResolvedSlotTier;
@@ -169,10 +169,11 @@ async function findCachedOfflineActiveSetAudio(
   setAudio: { setId: string; generation: number; kind: 'sentence' | 'extra' },
   preferences: Awaited<ReturnType<typeof loadAppSettings>>
 ): Promise<{ dataUrl: string; hash: string } | null> {
-  if (!isOfflineTtsLocaleSupported(preferences.offlineTtsModel, locale, preferences.offlineTtsVoice)) return null;
+  const voiceId = resolveOfflineVoice(preferences.offlineTtsModel, locale, preferences.offlineTtsVoice);
+  if (!isOfflineTtsLocaleSupported(preferences.offlineTtsModel, locale, voiceId)) return null;
   const hash = computeAudioCacheHash({
     providerId: `offline_${preferences.offlineTtsModel}_tts`,
-    voiceOrModel: `${preferences.offlineTtsVoice}|${locale}`,
+    voiceOrModel: `${voiceId}|${locale}`,
     rate,
     text
   });
@@ -639,10 +640,11 @@ export async function speakOfflineNativeTts(
   locale = 'en-US',
   rate = 1.0,
   safetyTimeoutMs = 30000,
-  onPlaybackStart?: () => void
+  onPlaybackStart?: () => void,
+  stopPrevious = true
 ): Promise<void> {
   const cleanLang = normalizeSpeechLocale(locale);
-  stopAllTts();
+  if (stopPrevious) stopAllTts();
 
   // In browser preview, use SpeechSynthesis directly so its real onstart event
   // can dismiss the waiting-for-audio message.
@@ -770,7 +772,7 @@ export async function speakSentenceWithTierFallback(
     label: 'Basic offline', detailLabel: 'Android Native TTS', isFallback: true
   };
   if (ttsPreferences.ttsPriority === 'android-only') {
-    await speakOfflineNativeTts(text, locale, playbackRate, 30000, options?.onPlaybackStart);
+    await speakOfflineNativeTts(text, locale, playbackRate, 30000, options?.onPlaybackStart, false);
     return { activeTier: androidTier, fromCache: false, durationEstimateMs };
   }
 
@@ -903,7 +905,7 @@ export async function speakSentenceWithTierFallback(
       return { activeTier: { ...androidTier, reason: 'Offline playback was cancelled.' }, fromCache: false, durationEstimateMs, cancelled: true };
     }
     if (ttsPreferences.ttsPriority === 'offline-only') {
-      await speakOfflineNativeTts(text, locale, playbackRate, 30000, options?.onPlaybackStart);
+      await speakOfflineNativeTts(text, locale, playbackRate, 30000, options?.onPlaybackStart, false);
       return { activeTier: { ...androidTier, reason: 'No compatible installed neural model was available.' }, fromCache: false, durationEstimateMs };
     }
   }
@@ -965,7 +967,7 @@ export async function speakSentenceWithTierFallback(
         if (offlineTier) return true;
         if (offlinePlaybackCancelled || playbackGeneration !== activePlaybackGeneration) return true;
       }
-      await speakOfflineNativeTts(text, locale, playbackRate, 30000, options?.onPlaybackStart);
+      await speakOfflineNativeTts(text, locale, playbackRate, 30000, options?.onPlaybackStart, false);
       return true;
     }
   );
@@ -983,6 +985,15 @@ export async function speakSentenceWithTierFallback(
         isFallback: usedProviderConfig.current.account === 'secondary'
       }
     : usedOfflineTier.current ?? outcome.activeTier;
+  return { activeTier, fromCache: usedCache, durationEstimateMs, storageWarning };
+}
+    detailLabel: `Online AI (${usedProviderConfig.current.account === 'secondary' ? 'API 2 · ' : 'API 1 · '}Tier ${getPreset('voice_tts', usedProviderConfig.current.config.providerId).tier} · ${getPreset('voice_tts', usedProviderConfig.current.config.providerId).name})`,
+        isFallback: usedProviderConfig.current.account === 'secondary'
+      }
+    : usedOfflineTier.current ?? outcome.activeTier;
+  const activeTier = !usedOfflineTier.current && offlineFailureReason && resolvedTier.tier >= 3
+    ? { ...resolvedTier, reason: [resolvedTier.reason, `Offline neural voice failed: ${offlineFailureReason}`].filter(Boolean).join(' ') }
+    : resolvedTier;
   return { activeTier, fromCache: usedCache, durationEstimateMs, storageWarning };
 }
 
@@ -1046,11 +1057,12 @@ export async function preloadSentenceAudio(text: string, options?: {
         const modelReady = appPreferences.offlineTtsModel === 'kokoro'
           ? localStatus.kokoroInstalled
           : appPreferences.offlineTtsModel === 'pocket' ? localStatus.pocketInstalled : localStatus.phononInstalled;
-        const localeReady = isOfflineTtsLocaleSupported(appPreferences.offlineTtsModel, locale, appPreferences.offlineTtsVoice);
+        const offlineVoiceId = resolveOfflineVoice(appPreferences.offlineTtsModel, locale, appPreferences.offlineTtsVoice);
+        const localeReady = isOfflineTtsLocaleSupported(appPreferences.offlineTtsModel, locale, offlineVoiceId);
         if (localStatus.supported && modelReady && localeReady) {
           const offlineHash = computeAudioCacheHash({
             providerId: `offline_${appPreferences.offlineTtsModel}_tts`,
-            voiceOrModel: `${appPreferences.offlineTtsVoice}|${locale}`,
+            voiceOrModel: `${offlineVoiceId}|${locale}`,
             rate: 1,
             text: normalizedText
           });
@@ -1060,7 +1072,7 @@ export async function preloadSentenceAudio(text: string, options?: {
           }
           const audioDataUrl = await synthesizeOfflineNeuralTtsAudio(normalizedText, {
             modelId: appPreferences.offlineTtsModel,
-            voiceId: appPreferences.offlineTtsVoice,
+            voiceId: offlineVoiceId,
             delegate: appPreferences.offlineTtsDelegate,
             locale,
             rate: 1
