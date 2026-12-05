@@ -110,7 +110,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     root.querySelector<HTMLButtonElement>('#sh-autoplay-next-btn')?.click();
     await vi.waitFor(() => expect(prefetchSpy).toHaveBeenCalledTimes(4), { timeout: 3000 });
     expect(prefetchSpy.mock.calls[0][1]?.shadowingSetAudio).toBeDefined();
-    expect(prefetchSpy.mock.calls.every(([, options]) => options?.preferOfflineModel === true)).toBe(true);
+    expect(prefetchSpy.mock.calls.every(([, options]) => options?.offlineOnly === true)).toBe(true);
     const autoTranslateToggle = root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle');
     expect(autoTranslateToggle?.classList.contains('is-off')).toBe(true);
     root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.click();
