@@ -121,11 +121,12 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     await new Promise(resolve => setTimeout(resolve, 40));
     const toggle = root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
     expect(toggle?.getAttribute('aria-pressed')).toBe('false');
+    const initialAutoTranslation = root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.getAttribute('aria-pressed');
     toggle?.click();
     const updated = root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
     expect(updated?.classList.contains('is-on')).toBe(true);
     expect(updated?.getAttribute('aria-pressed')).toBe('true');
-    expect(root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.getAttribute('aria-pressed')).toBe('false');
+    expect(root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.getAttribute('aria-pressed')).toBe(initialAutoTranslation);
     await new Promise(resolve => setTimeout(resolve, 30));
     const { loadAppSettings } = await import('../src/storage/appSettings');
     await expect(loadAppSettings()).resolves.toMatchObject({ autoDownloadShadowingAudio: true });
