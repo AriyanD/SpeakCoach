@@ -29,6 +29,7 @@ type TransportFn = (opts: HttpOptions) => Promise<HttpResponse>;
 let activeHtmlAudio: HTMLAudioElement | null = null;
 let activeHtmlAudioFinish: (() => void) | null = null;
 let activePlaybackGeneration = 0;
+let pendingTtsStopPromise: Promise<void> = Promise.resolve();
 let temporaryCacheGeneration = 0;
 const temporaryCacheHashes = new Set<string>();
 const prefetchTasks = new Map<string, Promise<boolean>>();
@@ -76,9 +77,9 @@ async function storeGeneratedAudio(
   return persistedToActiveSet;
 }
 
-export function stopAllTts(): void {
+export function stopAllTts(): Promise<void> {
   activePlaybackGeneration++;
-  void stopOfflineNeuralTts();
+  const offlineStop = stopOfflineNeuralTts();
   if (activeHtmlAudio) {
     try {
       activeHtmlAudio.pause();
@@ -93,8 +94,9 @@ export function stopAllTts(): void {
     activeHtmlAudioFinish = null;
     finish();
   }
+  let nativeStop: Promise<unknown> = Promise.resolve();
   try {
-    void TextToSpeech.stop().catch(() => {});
+    nativeStop = TextToSpeech.stop().catch(() => undefined);
   } catch {
     // Ignore
   }
@@ -105,6 +107,10 @@ export function stopAllTts(): void {
       // Ignore
     }
   }
+  // Serialize all stop barriers. A delayed native stop must never arrive after
+  // a new OfflineTts.speak() and invalidate that newer playback generation.
+  pendingTtsStopPromise = Promise.all([pendingTtsStopPromise, offlineStop, nativeStop]).then(() => undefined);
+  return pendingTtsStopPromise;
 }
 
 export function normalizeAudioDataUrl(payload: unknown, mimeType = 'audio/mpeg'): string {
@@ -593,7 +599,8 @@ export async function playAudioDataUrl(
   stopPreviousPlayback = true
 ): Promise<void> {
   if (typeof Audio === 'undefined') throw new Error('Audio playback is not available on this device.');
-  if (stopPreviousPlayback) stopAllTts();
+  if (stopPreviousPlayback) await stopAllTts();
+  else await pendingTtsStopPromise;
   const currentGen = activePlaybackGeneration;
   await new Promise<void>((resolve, reject) => {
     let settled = false;
@@ -650,7 +657,8 @@ export async function speakOfflineNativeTts(
   stopPrevious = true
 ): Promise<void> {
   const cleanLang = normalizeSpeechLocale(locale);
-  if (stopPrevious) stopAllTts();
+  if (stopPrevious) await stopAllTts();
+  else await pendingTtsStopPromise;
 
   // In browser preview, use SpeechSynthesis directly so its real onstart event
   // can dismiss the waiting-for-audio message.
@@ -760,7 +768,7 @@ export async function speakSentenceWithTierFallback(
 ): Promise<SpeakResult> {
   // Stop the previous utterance once, before taking this request's generation token.
   // The internal player must not increment it again or this utterance looks cancelled.
-  stopAllTts();
+  await stopAllTts();
   const playbackGeneration = activePlaybackGeneration;
   const playbackRate = options?.rate ?? 1.0;
   const synthesisRate = 1.0;
