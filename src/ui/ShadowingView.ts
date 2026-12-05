@@ -1069,7 +1069,7 @@ export function renderShadowingView(
     try {
       const result = await askGrammarFollowUp({ sentence: sentenceText, practiceLanguage: selectedLanguage.label, explanationLanguage, explanation, history: state.grammarChatMessages.slice(-6), question });
       if (requestToken !== state.grammarChatToken || state.translationSourceText !== sentenceText) return;
-      state.grammarChatMessages = [...state.grammarChatMessages, { role: 'assistant', content: result.text }];
+      state.grammarChatMessages = [...state.grammarChatMessages, { role: 'assistant', content: stripGrammarMarkdown(result.text) }];
       appendMessage('assistant', result.text);
     } catch (error) {
       if (requestToken !== state.grammarChatToken || state.translationSourceText !== sentenceText) return;
