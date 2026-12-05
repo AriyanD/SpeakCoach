@@ -77,7 +77,6 @@ describe('Stitch stylesheets stay scoped to the IELTS and Shadowing views', () =
 describe('IELTS library and live session after the Stitch redesign', () => {
   let container: HTMLElement;
   beforeEach(async () => {
-    vi.restoreAllMocks();
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(false);
     container = document.createElement('div');
     document.body.appendChild(container);
