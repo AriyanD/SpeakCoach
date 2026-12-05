@@ -831,6 +831,13 @@ export async function speakSentenceWithTierFallback(
       // it here so the examiner prompt does not synthesize the same text twice.
       if (!options?.shadowingSetAudio &&
           (ttsPreferences.ttsPriority === 'offline-first' || ttsPreferences.ttsPriority === 'offline-only')) {
+        const offlineStatus = await getOfflineTtsStatus();
+        const offlineModelInstalled = ttsPreferences.offlineTtsModel === 'kokoro'
+          ? offlineStatus.kokoroInstalled
+          : ttsPreferences.offlineTtsModel === 'pocket'
+            ? Boolean(offlineStatus.pocketInstalled)
+            : offlineStatus.phononInstalled;
+        if (offlineStatus.supported && offlineModelInstalled) {
         const offlineHash = computeAudioCacheHash({
           providerId: `offline_${ttsPreferences.offlineTtsModel}_tts`,
           voiceOrModel: `${ttsPreferences.offlineTtsVoice}|${locale}`,
@@ -853,6 +860,7 @@ export async function speakSentenceWithTierFallback(
           };
           usedOfflineTier.current = cachedTier;
           return cachedTier;
+        }
         }
       }
       const result = await speakOfflineNeuralTts(text, {
