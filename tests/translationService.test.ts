@@ -36,8 +36,8 @@ describe('Shadowing translation helpers', () => {
 
   it('parses fixed grammar markers into localized static headings', () => {
     const parsed = parseGrammarExplanation('[[MEANING]]\nمعنی جمله\n[[STRUCTURE]]\nفاعل و فعل', 'fa');
-    expect(parsed.map(section => section.title)).toEqual(['معنی در این جمله', 'ساختار جمله']);
-    expect(parsed.map(section => section.content)).toEqual(['معنی جمله', 'فاعل و فعل']);
+    expect(parsed.map(section => section.title)).toEqual(['معنی در این جمله', 'ساختار جمله', 'زمان و شکل فعل', 'نکته‌های مهم گرامری', 'مثال‌ها']);
+    expect(parsed.map(section => section.content)).toEqual(['معنی جمله', 'فاعل و فعل', '', '', '']);
   });
 
   it('removes legacy Markdown markers when a provider ignores the plain-text format', () => {
