@@ -97,8 +97,8 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     const emptyState = container.querySelector<HTMLElement>('#ielts-library-empty');
     expect(notice?.textContent).toContain('AI is not connected');
     expect(notice?.hidden).toBe(false);
-    expect(notice?.parentElement?.classList.contains('ielts-topic-field')).toBe(true);
-    expect(notice?.getAttribute('role')).toBe('alert');
+    expect(notice?.parentElement?.id).toBe('ielts-generate-body');
+    expect(notice?.getAttribute('role')).toBe('status');
     expect(emptyState?.classList.contains('needs-ai-connection')).toBe(true);
 
     cleanup();
