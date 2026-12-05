@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
 
     <!-- MediaPipe Tasks Audio is loaded only on API 28+; keep the app installable on older devices. -->
-    <uses-sdk tools:overrideLibrary="com.google.mediapipe.tasks.audio" />
+    <uses-sdk tools:overrideLibrary="com.google.mediapipe.tasks.audio,com.google.mediapipe.tasks.core" />
 
     <queries>
         <intent>
