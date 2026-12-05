@@ -474,6 +474,12 @@ export class IeltsSessionController {
           this.notify();
         }
       });
+      if (voiceResult.cancelled) {
+        if (this.isSessionActive && this.stepRunToken === token) {
+          this.setStatus('error', 'The examiner audio was interrupted. Tap Retry to hear the question again.', 'examiner audio cancelled');
+        }
+        return;
+      }
       if (this.isSessionActive && this.stepRunToken === token) {
         // A successful TTS promise means playback completed, even when a native
         // engine does not emit its optional playback-start event.
