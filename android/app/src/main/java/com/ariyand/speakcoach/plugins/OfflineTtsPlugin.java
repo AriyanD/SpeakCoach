@@ -579,11 +579,16 @@ public class OfflineTtsPlugin extends Plugin {
             } catch (Exception ignored) { }
             track = output;
             output.play();
-            notifyListeners("playbackStarted", new JSObject());
+            boolean playbackNotified = false;
 
             for (float[] samples : backlog) {
                 if (requestGeneration != playbackGeneration) break;
                 framesWritten += writeAudioChunk(output, samples, requestGeneration);
+                if (!playbackNotified && framesWritten > 0) {
+                    awaitTrackPlaybackStarted(output, requestGeneration);
+                    notifyListeners("playbackStarted", new JSObject());
+                    playbackNotified = true;
+                }
             }
             backlog.clear();
 
@@ -595,6 +600,11 @@ public class OfflineTtsPlugin extends Plugin {
                 if (packet.samples == null || packet.samples.length == 0) continue;
                 if (sampleRate != packet.sampleRateHz) throw new IllegalStateException("Offline TTS changed its sample rate during playback.");
                 framesWritten += writeAudioChunk(output, packet.samples, requestGeneration);
+                if (!playbackNotified && framesWritten > 0) {
+                    awaitTrackPlaybackStarted(output, requestGeneration);
+                    notifyListeners("playbackStarted", new JSObject());
+                    playbackNotified = true;
+                }
             }
             if (requestGeneration == playbackGeneration) {
                 drainTrack(output, framesWritten, sampleRate, playbackRate, requestGeneration);
@@ -610,6 +620,21 @@ public class OfflineTtsPlugin extends Plugin {
             if (interrupted) Thread.currentThread().interrupt();
             track = null;
             if (output != null) try { output.release(); } catch (Exception ignored) {}
+        }
+    }
+
+    private void awaitTrackPlaybackStarted(AudioTrack output, int requestGeneration) throws Exception {
+        long deadline = SystemClock.elapsedRealtime() + 2000L;
+        while (requestGeneration == playbackGeneration && SystemClock.elapsedRealtime() < deadline) {
+            if ((output.getPlaybackHeadPosition() & 0xffffffffL) > 0) return;
+            if (output.getPlayState() != AudioTrack.PLAYSTATE_PLAYING) {
+                throw new IllegalStateException("Android audio output stopped before speech began.");
+            }
+            Thread.sleep(10L);
+        }
+        if (requestGeneration == playbackGeneration &&
+                (output.getPlaybackHeadPosition() & 0xffffffffL) == 0) {
+            throw new IllegalStateException("Android audio output accepted the voice data but did not begin playback.");
         }
     }
 
