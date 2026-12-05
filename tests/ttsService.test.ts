@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { saveAppSettings } from '../src/storage/appSettings';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAllProviderAccountHealth, markProviderAccountFailure } from '../src/services/providerHealth';
 import { clearMemoryAudioCache, computeAudioCacheHash, createAudioCacheAccountFingerprint } from '../src/services/audioCache';
@@ -57,6 +59,7 @@ class ImmediateAudioMock {
 
 describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', () => {
   beforeEach(async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(false);
     localStorage.clear();
     await clearAllProviderAccountHealth();
     clearMemoryAudioCache();
@@ -64,6 +67,7 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
     clearGeminiLanguageFailures();
     clearAllRuntimeFailures();
     networkMonitor.setOnline(true);
+    await saveAppSettings({ ttsPriority: 'api-first' });
   });
 
   it('uses Tier 3 Android Native TTS when no API key is configured', async () => {
