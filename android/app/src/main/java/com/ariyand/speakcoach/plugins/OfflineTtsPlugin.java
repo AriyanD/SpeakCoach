@@ -279,6 +279,9 @@ public class OfflineTtsPlugin extends Plugin {
             } catch (SynthesisPreemptedException e) {
                 call.reject(e.getMessage(), "PREEMPTED");
             } catch (Exception e) {
+                synchronized (engineLock) {
+                    if (engineKey.startsWith(model + "|")) closeEngine();
+                }
                 call.reject(e.getMessage() == null ? "Offline audio synthesis failed." : e.getMessage());
             } finally {
                 pendingSynthesisRequests.decrementAndGet();
