@@ -183,7 +183,8 @@ export function takeWeightedQuestionSeeds(part: 1 | 2 | 3, count: number, reques
   const result: IeltsFrequentQuestionSeed[] = [];
   while (result.length < count) {
     if (cursor >= deck.length) { deck = weightedOrder(candidates, lastUsed, clock + 1).map(item => item.id); cursor = 0; cycle++; }
-    const selected = candidates.find(item => item.id === deck[cursor++]);
+    const selectedId = deck[cursor++];
+    const selected = candidates.find(item => item.id === selectedId);
     if (!selected) continue;
     result.push(selected);
     lastUsed[selected.id] = ++clock;
