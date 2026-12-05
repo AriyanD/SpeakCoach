@@ -24,7 +24,7 @@ import { recordLastShadowingAttempt } from '../services/shadowingTelemetry';
 import { loadAppSettings, saveAppSettings, type AppSettings } from '../storage/appSettings';
 import type { GlobalTierSummary } from '../services/tierManager';
 import { clearPreloadedSentenceAudio, playAudioDataUrl, preloadSentenceAudio, speakSentenceWithTierFallback, stopAllTts } from '../services/ttsService';
-import { activateShadowingAudioSet } from '../services/shadowingAudioStore';
+import { activateShadowingAudioSet, getActiveShadowingAudioSet } from '../services/shadowingAudioStore';
 import type { WordMatchStatus } from '../services/wordAlignment';
 import { translateShadowingText, translateShadowingSentenceBatch, askGrammarFollowUp } from '../services/translationService';
 import { analyzeWavBase64Vad, type WavVadAnalysisResult } from '../services/wavVadAnalyzer';
@@ -259,26 +259,39 @@ function startShadowingAudioSetGeneration(
   updateShadowingAudioGenerationProgress(container, progress);
   void (async () => {
     try {
-      const generation = await activateShadowingAudioSet(setId, { createdAt: set.createdAt });
+      await activateShadowingAudioSet(setId, { createdAt: set.createdAt });
       for (const sentence of set.sentences) {
         if (token !== shadowingAudioGenerationToken) break;
-        try {
-          const saved = await preloadSentenceAudio(sentence.text, {
-            locale,
-            preferOfflineModel: true,
-            onError: error => { progress.errorMessage = error instanceof Error ? error.message : String(error); },
-            shadowingSetAudio: { setId, generation, kind: 'sentence' }
-          });
-          if (saved) progress.completed++;
-          else {
-            progress.failed++;
-            if (!progress.errorMessage) progress.errorMessage = 'Check that the selected offline model is downloaded and supports this language, or that an online TTS API is configured.';
+        let saved = false;
+        let setChanged = false;
+        for (let attempt = 0; attempt < 3 && !saved; attempt++) {
+          if (token !== shadowingAudioGenerationToken) break;
+          try {
+            // The active set generation can change while a sentence is being
+            // synthesized or played. Read it again for every retry so a valid
+            // completed clip is not discarded because an older generation token
+            // was captured before the set changed.
+            const activeAudioSet = await getActiveShadowingAudioSet();
+            if (activeAudioSet.setId !== setId) { setChanged = true; break; }
+            saved = await preloadSentenceAudio(sentence.text, {
+              locale,
+              preferOfflineModel: true,
+              onError: error => { progress.errorMessage = error instanceof Error ? error.message : String(error); },
+              shadowingSetAudio: { setId, generation: activeAudioSet.generation, kind: 'sentence' }
+            });
+            if (!saved && !progress.errorMessage) {
+              progress.errorMessage = 'Check that the selected offline model is downloaded and supports this language, or that an online TTS API is configured.';
+            }
+            if (!saved && attempt < 2) await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
+          } catch (error) {
+            progress.errorMessage = error instanceof Error ? error.message : String(error);
+            console.warn('[Shadowing] Could not prepare generated sentence audio.', progress.errorMessage);
+            if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
           }
-        } catch (error) {
-          progress.failed++;
-          progress.errorMessage = error instanceof Error ? error.message : String(error);
-          console.warn('[Shadowing] Could not prepare generated sentence audio.', error);
         }
+        if (setChanged) break;
+        if (saved) progress.completed++;
+        else progress.failed++;
         updateShadowingAudioGenerationProgress(container, progress);
       }
     } catch (error) {
