@@ -597,8 +597,14 @@ export async function playAudioDataUrl(
   const currentGen = activePlaybackGeneration;
   await new Promise<void>((resolve, reject) => {
     let settled = false;
+    let playbackStarted = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let audio: HTMLAudioElement | null = null;
+    const notifyPlaybackStart = () => {
+      if (playbackStarted) return;
+      playbackStarted = true;
+      onPlaybackStart?.();
+    };
     const finish = (error?: Error) => {
       if (settled) return;
       settled = true;
@@ -613,9 +619,9 @@ export async function playAudioDataUrl(
     activeHtmlAudio = audio;
     activeHtmlAudioFinish = finish;
     audio.playbackRate = playbackRate;
-    const onEnded = () => finish();
+    const onEnded = () => { notifyPlaybackStart(); finish(); };
     const onError = () => finish(new Error('The audio player could not play the generated voice file.'));
-    const onPlaying = () => onPlaybackStart?.();
+    const onPlaying = () => notifyPlaybackStart();
     audio.onended = onEnded;
     audio.onerror = onError;
     if (typeof audio.addEventListener === 'function') {
@@ -627,7 +633,7 @@ export async function playAudioDataUrl(
     try {
       const playRes = audio.play();
       if (playRes && typeof playRes.then === 'function') {
-        playRes.catch(error => finish(new Error(error instanceof Error ? error.message : 'Audio playback could not start.')));
+        playRes.then(notifyPlaybackStart).catch(error => finish(new Error(error instanceof Error ? error.message : 'Audio playback could not start.')));
       }
     } catch (error) {
       finish(new Error(error instanceof Error ? error.message : 'Audio playback could not start.'));
