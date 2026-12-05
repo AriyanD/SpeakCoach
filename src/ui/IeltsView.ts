@@ -731,7 +731,7 @@ export function renderIeltsView(
       }
 
       const examinerVoiceNoticeHtml = state.activeVoiceTier && state.activeVoiceTier.tier >= 3
-        ? `<div class="status-box info ielts-voice-tier-notice" role="status">Using the basic Android voice. Online TTS was unavailable for this question.${state.activeVoiceTier.reason ? `<p class="card-subtitle">Reason: ${escapeHtml(state.activeVoiceTier.reason)}</p>` : ''}</div>`
+        ? `<div class="status-box info ielts-voice-tier-notice" role="status">Examiner voice: ${escapeHtml(state.activeVoiceTier.providerName || 'offline voice')}.${state.activeVoiceTier.isFallback ? ' The preferred TTS source was unavailable.' : ''}${state.activeVoiceTier.reason ? `<p class="card-subtitle">Reason: ${escapeHtml(state.activeVoiceTier.reason)}</p>` : ''}</div>`
         : '';
 
       let mainHtml = examinerStatusHtml + examinerVoiceNoticeHtml + questionDisclosureHtml + cueCardHtml;
