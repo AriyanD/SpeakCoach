@@ -4745,3 +4745,11 @@ html.sc-session-focus .bottom-nav { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .api-health-title-icon.is-disconnected.api-health-attention > svg { animation: none; }
 }
+
+
+/* Offline neural TTS settings */
+.offline-tts-card { display: flex; flex-direction: column; gap: 12px; }
+.offline-tts-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.offline-tts-actions { align-items: center; }
+.offline-tts-model-status { overflow-wrap: anywhere; }
+.offline-tts-card .form-select { min-width: 0; }

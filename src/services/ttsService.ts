@@ -4,6 +4,7 @@ import { getPreset, normalizeBaseUrl } from '../config/providers';
 import type { ResolvedSlotTier, SlotConfig } from '../config/types';
 import { loadAllSlotsConfig } from '../storage/localStore';
 import { loadApiKey } from '../storage/keyStore';
+import { loadAppSettings } from '../storage/appSettings';
 import { createAudioCacheAccountFingerprint, computeAudioCacheHash, getCachedTtsAudio, setCachedTtsAudio, setMemoryOnlyTtsAudio, removeMemoryOnlyTtsAudio } from './audioCache';
 import { nativeHttpRequest, redactUrlForLog } from './httpClient';
 import { executeWithTierFallback, resolveSlotTier } from './tierManager';
@@ -13,6 +14,7 @@ import { convertPcmBase64ToWavDataUrl } from './pcmWavHelper';
 import { countShadowingLanguageUnits } from '../data/shadowingLanguages';
 import { getActiveShadowingAudioSet, readActiveShadowingAudio, persistActiveShadowingAudio, markActiveSetAudioPlaying, releaseActiveSetAudioPlaying } from './shadowingAudioStore';
 import { getElevenLabsLanguageCode, normalizeSpeechLocale } from './shadowingSpeechLanguage';
+import { getOfflineTtsStatus, speakOfflineNeuralTts, stopOfflineNeuralTts } from './offlineTtsService';
 
 export interface SpeakResult {
   activeTier: ResolvedSlotTier;
@@ -75,6 +77,7 @@ async function storeGeneratedAudio(
 
 export function stopAllTts(): void {
   activePlaybackGeneration++;
+  void stopOfflineNeuralTts();
   if (activeHtmlAudio) {
     try {
       activeHtmlAudio.pause();
@@ -759,8 +762,18 @@ export async function speakSentenceWithTierFallback(
   const wordCount = Math.max(1, countShadowingLanguageUnits(text, languageCode));
   const durationEstimateMs = Math.round(((wordCount * 380) / Math.max(0.5, playbackRate)));
 
+  const ttsPreferences = await loadAppSettings();
   const configs = await loadAllSlotsConfig();
   const voiceSlot = configs.voice_tts;
+  const androidTier: ResolvedSlotTier = {
+    slotId: 'voice_tts', providerId: 'android_native_tts',
+    providerName: 'Android Native Text-to-Speech', tier: 3,
+    label: 'Basic offline', detailLabel: 'Android Native TTS', isFallback: true
+  };
+  if (ttsPreferences.ttsPriority === 'android-only') {
+    await speakOfflineNativeTts(text, locale, playbackRate, 30000, options?.onPlaybackStart);
+    return { activeTier: androidTier, fromCache: false, durationEstimateMs };
+  }
 
   // Durable active-set audio is checked before tier resolution so it remains
   // playable offline and in Tier 3 without contacting a provider.
@@ -794,6 +807,42 @@ export async function speakSentenceWithTierFallback(
         durationEstimateMs,
         storageWarning: cachedSetAudio.persistedToActiveSet ? undefined : 'This generated audio could not be copied into durable active-set storage; replay may require an internet connection.'
       };
+    }
+  }
+
+  const usedOfflineTier: { current: ResolvedSlotTier | null } = { current: null };
+  const tryOfflineNeural = async (): Promise<ResolvedSlotTier | null> => {
+    if (!locale.toLowerCase().startsWith('en-')) return null;
+    try {
+      const result = await speakOfflineNeuralTts(text, {
+        modelId: ttsPreferences.offlineTtsModel,
+        voiceId: ttsPreferences.offlineTtsVoice,
+        rate: playbackRate,
+        delegate: ttsPreferences.offlineTtsDelegate,
+        onPlaybackStart: options?.onPlaybackStart
+      });
+      if (!result) return null;
+      const modelName = result.modelId === 'kokoro' ? 'Kokoro 82M' : 'Phonon 31M';
+      const tier: ResolvedSlotTier = {
+        slotId: 'voice_tts', providerId: `offline_${result.modelId}_tts`,
+        providerName: modelName, tier: 3, label: 'Basic offline',
+        detailLabel: `Offline neural · ${modelName} · ${result.voiceId}`,
+        isFallback: ttsPreferences.ttsPriority === 'api-first'
+      };
+      usedOfflineTier.current = tier;
+      return tier;
+    } catch (error) {
+      console.warn('[ttsService] Offline neural TTS failed; trying the next configured source.', error);
+      return null;
+    }
+  };
+
+  if (ttsPreferences.ttsPriority === 'offline-first' || ttsPreferences.ttsPriority === 'offline-only') {
+    const offlineTier = await tryOfflineNeural();
+    if (offlineTier) return { activeTier: offlineTier, fromCache: false, durationEstimateMs };
+    if (ttsPreferences.ttsPriority === 'offline-only') {
+      await speakOfflineNativeTts(text, locale, playbackRate, 30000, options?.onPlaybackStart);
+      return { activeTier: { ...androidTier, reason: 'No compatible installed neural model was available.' }, fromCache: false, durationEstimateMs };
     }
   }
 
@@ -849,6 +898,10 @@ export async function speakSentenceWithTierFallback(
         return true;
       }
       usedCache = false;
+      if (ttsPreferences.ttsPriority !== 'android-only') {
+        const offlineTier = await tryOfflineNeural();
+        if (offlineTier) return true;
+      }
       await speakOfflineNativeTts(text, locale, playbackRate, 30000, options?.onPlaybackStart);
       return true;
     }
@@ -862,7 +915,7 @@ export async function speakSentenceWithTierFallback(
         detailLabel: `Online AI (${usedProviderConfig.current.account === 'secondary' ? 'API 2 · ' : 'API 1 · '}Tier ${getPreset('voice_tts', usedProviderConfig.current.config.providerId).tier} · ${getPreset('voice_tts', usedProviderConfig.current.config.providerId).name})`,
         isFallback: usedProviderConfig.current.account === 'secondary'
       }
-    : outcome.activeTier;
+    : usedOfflineTier.current ?? outcome.activeTier;
   return { activeTier, fromCache: usedCache, durationEstimateMs, storageWarning };
 }
 
@@ -911,6 +964,17 @@ export async function preloadSentenceAudio(text: string, options?: { locale?: st
   const task = Promise.resolve().then(async (): Promise<boolean> => {
     try {
       if (generation !== temporaryCacheGeneration || userInitiatedSynthesisInFlight > 0) return false;
+      const appPreferences = await loadAppSettings();
+      // Avoid API quota use when a compatible local model is installed. In browser previews
+      // or on unsupported Android versions, retain the existing API prefetch behavior.
+      if (appPreferences.ttsPriority === 'offline-only' || appPreferences.ttsPriority === 'android-only') return false;
+      if (appPreferences.ttsPriority === 'offline-first') {
+        const localStatus = await getOfflineTtsStatus();
+        const localModelReady = appPreferences.offlineTtsModel === 'kokoro'
+          ? localStatus.kokoroInstalled || localStatus.phononInstalled
+          : localStatus.phononInstalled;
+        if (localStatus.supported && localModelReady) return false;
+      }
       const configs = await loadAllSlotsConfig();
       if (options?.shadowingSetAudio) {
         const cached = await findCachedActiveSetAudio(normalizedText, 1, locale, options.shadowingSetAudio, configs.voice_tts);

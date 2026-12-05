@@ -28,8 +28,12 @@ async function preserveCorruptAppSettings(raw: string): Promise<void> {
 export type AppThemePreference = 'system' | 'light' | 'dark';
 export type AppLanguage = 'en' | 'fa' | null;
 export type ShadowingDifficultyPreference = 'easy' | 'medium' | 'hard' | 'ielts';
+export type TtsPriorityPreference = 'offline-first' | 'api-first' | 'offline-only' | 'android-only';
+export type OfflineTtsModelPreference = 'phonon' | 'kokoro';
+export type OfflineTtsDelegatePreference = 'auto' | 'cpu';
 
 const SHADOWING_DIFFICULTIES = new Set<ShadowingDifficultyPreference>(['easy', 'medium', 'hard', 'ielts']);
+const TTS_PRIORITIES = new Set<TtsPriorityPreference>(['offline-first', 'api-first', 'offline-only', 'android-only']);
 const TRANSLATION_TARGET_LANGUAGES = new Set([
   'fa', 'ar', 'de', 'es', 'fr', 'it', 'nl', 'pt', 'ru', 'sv', 'tr', 'zh', 'ja', 'ko'
 ]);
@@ -59,6 +63,14 @@ export interface AppSettings {
   autoTranslateSentenceSets: boolean;
   /** Explain grammar in the selected translation language instead of the practice language. */
   explainGrammarInTranslationLanguage: boolean;
+  /** Preferred source order for text-to-speech playback. */
+  ttsPriority: TtsPriorityPreference;
+  /** Preferred installed neural model; missing optional models fall back to bundled Phonon. */
+  offlineTtsModel: OfflineTtsModelPreference;
+  /** Preferred voice ID inside the selected offline model. */
+  offlineTtsVoice: string;
+  /** Hardware delegate preference for models that support GPU acceleration. */
+  offlineTtsDelegate: OfflineTtsDelegatePreference;
 }
 
 const DEFAULTS: AppSettings = {
@@ -73,7 +85,11 @@ const DEFAULTS: AppSettings = {
   translationTargetLanguage: 'fa',
   autoPlayNextShadowing: false,
   autoTranslateSentenceSets: false,
-  explainGrammarInTranslationLanguage: false
+  explainGrammarInTranslationLanguage: false,
+  ttsPriority: 'offline-first',
+  offlineTtsModel: 'phonon',
+  offlineTtsVoice: 'freya',
+  offlineTtsDelegate: 'auto'
 };
 
 async function getRaw(key: string): Promise<string | null> {
@@ -137,7 +153,11 @@ export async function loadAppSettings(): Promise<AppSettings> {
         : DEFAULTS.translationTargetLanguage,
       autoPlayNextShadowing: typeof parsed.autoPlayNextShadowing === 'boolean' ? parsed.autoPlayNextShadowing : DEFAULTS.autoPlayNextShadowing,
       autoTranslateSentenceSets: typeof parsed.autoTranslateSentenceSets === 'boolean' ? parsed.autoTranslateSentenceSets : DEFAULTS.autoTranslateSentenceSets,
-      explainGrammarInTranslationLanguage: typeof parsed.explainGrammarInTranslationLanguage === 'boolean' ? parsed.explainGrammarInTranslationLanguage : DEFAULTS.explainGrammarInTranslationLanguage
+      explainGrammarInTranslationLanguage: typeof parsed.explainGrammarInTranslationLanguage === 'boolean' ? parsed.explainGrammarInTranslationLanguage : DEFAULTS.explainGrammarInTranslationLanguage,
+      ttsPriority: TTS_PRIORITIES.has(parsed.ttsPriority as TtsPriorityPreference) ? parsed.ttsPriority as TtsPriorityPreference : DEFAULTS.ttsPriority,
+      offlineTtsModel: parsed.offlineTtsModel === 'kokoro' ? 'kokoro' : DEFAULTS.offlineTtsModel,
+      offlineTtsVoice: typeof parsed.offlineTtsVoice === 'string' && /^[a-z0-9_]{2,40}$/i.test(parsed.offlineTtsVoice) ? parsed.offlineTtsVoice : DEFAULTS.offlineTtsVoice,
+      offlineTtsDelegate: parsed.offlineTtsDelegate === 'cpu' ? 'cpu' : DEFAULTS.offlineTtsDelegate
     };
     try { if (typeof localStorage !== 'undefined') localStorage.setItem(THEME_MIRROR_KEY, settings.theme); } catch { /* Best-effort first-paint hint only. */ }
     return settings;
@@ -165,7 +185,11 @@ export async function saveAppSettings(settings: Partial<AppSettings>): Promise<A
       : current.translationTargetLanguage,
     autoPlayNextShadowing: settings.autoPlayNextShadowing ?? current.autoPlayNextShadowing,
     autoTranslateSentenceSets: settings.autoTranslateSentenceSets ?? current.autoTranslateSentenceSets,
-    explainGrammarInTranslationLanguage: settings.explainGrammarInTranslationLanguage ?? current.explainGrammarInTranslationLanguage
+    explainGrammarInTranslationLanguage: settings.explainGrammarInTranslationLanguage ?? current.explainGrammarInTranslationLanguage,
+    ttsPriority: settings.ttsPriority && TTS_PRIORITIES.has(settings.ttsPriority) ? settings.ttsPriority : current.ttsPriority,
+    offlineTtsModel: settings.offlineTtsModel === 'kokoro' ? 'kokoro' : settings.offlineTtsModel === 'phonon' ? 'phonon' : current.offlineTtsModel,
+    offlineTtsVoice: typeof settings.offlineTtsVoice === 'string' && /^[a-z0-9_]{2,40}$/i.test(settings.offlineTtsVoice) ? settings.offlineTtsVoice : current.offlineTtsVoice,
+    offlineTtsDelegate: settings.offlineTtsDelegate === 'cpu' || settings.offlineTtsDelegate === 'auto' ? settings.offlineTtsDelegate : current.offlineTtsDelegate
   };
   await setRaw(APP_SETTINGS_KEY, JSON.stringify(updated));
   try { if (typeof localStorage !== 'undefined') localStorage.setItem(THEME_MIRROR_KEY, updated.theme); } catch { /* Native Preferences remains the source of truth. */ }

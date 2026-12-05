@@ -7,6 +7,7 @@ on:
       - NEW
       - refine/settings-ielts-dark-palette
       - tts
+      - TTS
       - chore/architecture-performance-maintenance
       - fix/generation-variety-review
       - fix/settings-stitch-width

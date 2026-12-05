@@ -15,6 +15,8 @@ import {
 } from '../services/customEndpointHelper';
 import { fetchAvailableModels } from '../services/modelFetchService';
 import { fetchAvailableTtsVoices } from '../services/ttsVoiceService';
+import { getOfflineTtsStatus } from '../services/offlineTtsService';
+import { bindOfflineTtsSettings, renderOfflineTtsSettingsHtml } from './offlineTtsSettings';
 import { clearGeminiLanguageFailures, clearPreloadedSentenceAudio, previewTtsVoice } from '../services/ttsService';
 import { clearActiveShadowingAudioStore } from '../services/shadowingAudioStore';
 import type { GlobalTierSummary } from '../services/tierManager';
@@ -151,6 +153,8 @@ export async function renderSettingsView(
   };
 
   const appSettings = await loadAppSettings();
+  const offlineTtsStatus = await getOfflineTtsStatus();
+  const offlineTtsSettingsHtml = renderOfflineTtsSettingsHtml(appSettings, offlineTtsStatus);
   const keyStorageLabel = Capacitor.isNativePlatform() ? 'Securely stored on this device' : 'Browser storage (not encrypted)';
   const browserKeyStorageNoticeHtml = Capacitor.isNativePlatform()
     ? ''
@@ -780,6 +784,9 @@ export async function renderSettingsView(
           </div>
         </div>
       </div>
+    </section>
+    ${offlineTtsSettingsHtml}
+    <section class="card settings-api-card">
       <div class="settings-api-group-heading">
         <div class="settings-api-group-title">
           <h2 class="card-title">API Settings</h2>
@@ -923,6 +930,7 @@ export async function renderSettingsView(
       </button>
     </section></div>`;
 
+  bindOfflineTtsSettings(container, appSettings);
   enhanceKeyInputs(container);
   bindSegmentedControl(container, 'app-theme');
   bindSegmentedControl(container, 'app-language');
