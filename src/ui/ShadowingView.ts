@@ -614,6 +614,9 @@ export function renderShadowingView(
   const activeAudioBuild = activeAudioSetId && shadowingAudioGenerationProgress?.setId === activeAudioSetId
     ? shadowingAudioGenerationProgress
     : null;
+  const autoAudioTooltip = state.autoDownloadShadowingAudio
+    ? 'ON: Prepare audio for this set now. New sets will also be prepared automatically while this is on.'
+    : 'OFF: Turn on to prepare this set immediately and automatically prepare every new set.';
   const audioSetContextPromise = activeAudioSetId
     ? activateShadowingAudioSet(activeAudioSetId, { createdAt: activeSet?.createdAt }).then(generation => ({ setId: activeAudioSetId, generation }))
     : Promise.resolve(null);
@@ -831,7 +834,7 @@ export function renderShadowingView(
           <button type="button" class="btn ${hasLanguageSentenceSet ? 'btn-secondary' : 'btn-primary'} ${state.navigationNotice?.includes('Generate a new set') ? 'settings-test-attention' : ''}" id="sh-generate-ai-btn" ${state.isGeneratingAi || isRec || isStopping ? 'disabled' : ''} aria-busy="${state.isGeneratingAi}">
             ${state.isGeneratingAi ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span>Generating…</span>' : `${stitchIcon('sparkle')}<span>New set</span>`}
           </button>
-          <button type="button" class="btn btn-secondary sh-translation-toggle sh-auto-download-toggle ${state.autoDownloadShadowingAudio ? 'is-on' : 'is-off'} ${activeAudioBuild?.active ? 'is-processing' : ''} ${activeAudioBuild?.failed ? 'has-error' : ''}" id="sh-auto-download-audio-toggle" aria-label="${escapeHtml(activeAudioBuild?.errorMessage || 'Automatically create and save audio for all 20 sentences in every new Shadowing set.')}" data-tooltip="${escapeHtml(activeAudioBuild?.errorMessage || 'Automatically create and save audio for all 20 sentences in every new Shadowing set.')}" title="${escapeHtml(activeAudioBuild?.errorMessage || 'Automatically create and save audio for all 20 sentences in every new Shadowing set.')}" aria-pressed="${state.autoDownloadShadowingAudio}" aria-busy="${activeAudioBuild?.active ? 'true' : 'false'}" ${isRec || isStopping || state.isGeneratingAi ? 'disabled' : ''}>
+          <button type="button" class="btn btn-secondary sh-translation-toggle sh-auto-download-toggle ${state.autoDownloadShadowingAudio ? 'is-on' : 'is-off'} ${activeAudioBuild?.active ? 'is-processing' : ''} ${activeAudioBuild?.failed ? 'has-error' : ''}" id="sh-auto-download-audio-toggle" aria-label="${escapeHtml(activeAudioBuild?.errorMessage || autoAudioTooltip)}" data-tooltip="${escapeHtml(activeAudioBuild?.errorMessage || autoAudioTooltip)}" title="${escapeHtml(activeAudioBuild?.errorMessage || autoAudioTooltip)}" aria-pressed="${state.autoDownloadShadowingAudio}" aria-busy="${activeAudioBuild?.active ? 'true' : 'false'}" ${isRec || isStopping || state.isGeneratingAi ? 'disabled' : ''}>
             ${activeAudioBuild?.failed ? '<span class="sh-auto-audio-error-icon" aria-hidden="true">!</span>' : '<svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>'}
             ${activeAudioBuild?.active ? `<span class="sh-auto-audio-count" aria-hidden="true">${activeAudioBuild.completed}of${activeAudioBuild.total}</span>` : ''}
           </button>
