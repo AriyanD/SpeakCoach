@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { audioRecorder } from '../src/services/audioRecorder';
 import { generateIeltsSessionPlan } from './fixtures/legacyIeltsQuestionBank';
 import { IeltsSessionController } from '../src/services/ieltsSessionEngine';
+import { IELTS_OFFLINE_STARTER_SETS } from '../src/data/ieltsOfflineStarterSets';
 import { saveAppSettings } from '../src/storage/appSettings';
 import { clearAllRuntimeFailures } from '../src/services/tierManager';
 import * as ttsService from '../src/services/ttsService';
@@ -254,6 +255,25 @@ describe('IELTS Test Session State Machine Engine (Stage 3.5 & Bugfix)', () => {
     expect(logs.some((l) => l.event === 'skip_step')).toBe(true);
 
     ctrl.clearAllTimers();
+  });
+
+  it('allows the five bundled offline starter plans to start without an AI generator', async () => {
+    const ctrl = new IeltsSessionController();
+    vi.spyOn(ttsService, 'speakSentenceWithTierFallback').mockResolvedValue({
+      activeTier: {
+        slotId: 'voice_tts', providerId: 'native_tts', providerName: 'Native TTS',
+        tier: 3, label: 'Basic offline', detailLabel: 'Native offline', isFallback: true
+      },
+      fromCache: false, durationEstimateMs: 1000
+    });
+
+    for (const plan of IELTS_OFFLINE_STARTER_SETS) {
+      await ctrl.startSession('part1', { plan });
+      await vi.waitFor(() => expect(ctrl.getSnapshot().status).toBe('recording'));
+      expect(ctrl.getSnapshot().plan.id).toBe(plan.id);
+      expect(ctrl.getSnapshot().questionSource).toBe('OFFLINE');
+      ctrl.cancelSession();
+    }
   });
 
   it('rejects a supplied built-in plan when AI-only mode is enabled', async () => {
