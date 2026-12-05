@@ -650,6 +650,9 @@ export function renderShadowingView(
         if (!settings.prefetchShadowingAudio && !state.autoPlayNextShadowing) return false;
         return preloadSentenceAudio(item.text, {
           locale: selectedLanguage.locale,
+          // Shadowing playback should use the selected local model first when
+          // preparing the next sentences; online TTS remains the safe fallback.
+          preferOfflineModel: true,
           shadowingSetAudio: { ...context, kind: 'sentence' }
         });
       });
