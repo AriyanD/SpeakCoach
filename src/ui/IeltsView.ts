@@ -368,8 +368,8 @@ export function renderIeltsView(
             <div class="ielts-topic-generate-action">
               <button type="button" class="btn btn-primary ielts-refresh-btn ${generationNavigationNotice ? 'settings-test-attention' : ''}" id="ielts-refresh-sets-btn" ${isRegeneratingQuestions ? 'disabled aria-busy="true"' : 'aria-busy="false"'}>${isRegeneratingQuestions ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span class="ielts-loading-copy"><span>0 of 5 ready</span></span>' : 'Get new question sets'}</button>
             </div>
+              <div id="ielts-set-notice" class="ielts-library-notice" role="status" aria-live="polite" ${generationNavigationNotice ? '' : 'hidden'}>${escapeHtml(generationNavigationNotice || '')}</div>
             </div>
-            <div id="ielts-set-notice" class="ielts-library-notice" role="status" aria-live="polite" ${generationNavigationNotice ? '' : 'hidden'}>${escapeHtml(generationNavigationNotice || '')}</div>
           </div>
           </section>
           <button type="button" class="btn btn-secondary ielts-history-link" id="ielts-history-btn">${stitchIcon('trendingUp')}<span>View past results &amp; trends</span></button>
@@ -794,7 +794,7 @@ export function renderIeltsView(
       <section class="card ielts-session-card sc-ui sc-ielts sc-session">
         <div class="ielts-session-topbar">
           <span class="ielts-badge-part sc-badge sc-badge-${badge.tone}">${badge.live ? '<span class="sc-live-dot" aria-hidden="true"></span>' : ''}<span>${badge.label}</span></span>
-          <span class="ielts-session-health-indicator">${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }], '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0"/><path d="M5 12a10 10 0 0 1 14 0"/><path d="M8.5 15.5a5 5 0 0 1 7 0"/><path d="M12 19h.01"/></svg>')}</span>
+          <span class="ielts-session-health-indicator">${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI' }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }], '<span class="ielts-api-status-dot" aria-hidden="true"></span>')}</span>
           ${state.status !== 'evaluating' ? `<button type="button" class="ielts-session-close" id="ielts-cancel-test-btn" aria-label="Quit test" title="Quit test">${stitchIcon('close')}</button>` : '<span class="ielts-session-close-placeholder"></span>'}
         </div>
         ${state.status === 'evaluating' ? '' : progressHtml}
