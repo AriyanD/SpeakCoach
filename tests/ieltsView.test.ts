@@ -104,6 +104,26 @@ describe('IeltsView UI Component (Question Set Library)', () => {
     cleanup();
   });
 
+  it('shows all five bundled offline starter sets when no generated library exists', () => {
+    localStorage.removeItem('speakcoach_ielts_question_sets_v1');
+    localStorage.removeItem('speakcoach_ielts_previous_generations_v1');
+    localStorage.removeItem('speakcoach_ielts_selected_generation_v1');
+
+    const cleanup = renderIeltsView(container, mockGlobalTierSummary, {
+      onComplete: vi.fn(),
+      onViewHistory: vi.fn()
+    });
+
+    expect(container.querySelectorAll('.ielts-set-row')).toHaveLength(5);
+    expect(container.querySelectorAll('[data-start-set^="offline-starter-"]')).toHaveLength(5);
+    expect(container.textContent).toContain('Hometown and local community');
+    expect(container.textContent).toContain('Learning and education');
+    expect(container.textContent).toContain('Environment and daily choices');
+    expect(container.textContent).toContain('Work and changing careers');
+    expect(container.textContent).toContain('Culture, media and communication');
+    cleanup();
+  });
+
   it('renders mode selection cards and view history button when idle', () => {
     const onComplete = vi.fn();
     const onViewHistory = vi.fn();
