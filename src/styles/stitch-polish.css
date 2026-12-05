@@ -90,7 +90,7 @@ html .stitch-scope .settings-test-attention,
       sets" use the wide left column, "Random topic" and "Restore previous sets"
       the same 144px right column, and both rows have the same height. The input
       row is flattened (display: contents) so all four sit in the parent grid. */
-.sc-ui.sc-ielts.sc-home .ielts-topic-field { grid-template-columns: minmax(0, 1fr) 144px; grid-template-rows: auto 1fr 1fr; }
+.sc-ui.sc-ielts.sc-home .ielts-topic-field { grid-template-columns: minmax(0, 1fr) 144px; grid-template-rows: auto; }
 .sc-ui.sc-ielts.sc-home .ielts-topic-input-row { display: contents; }
 .sc-ui.sc-ielts.sc-home .ielts-topic-input,
 .sc-ui.sc-ielts.sc-home #ielts-random-topic-btn { align-self: stretch; min-width: 0; min-height: 48px; margin: 0; }
@@ -153,4 +153,12 @@ html[dir="rtl"] #sh-translation-card.sc-ui.sc-shadowing .sh-grammar-language-tog
   border-width: 0 1px 0 0;
   border-right-color: color-mix(in srgb, var(--sc-on-accent) 20%, transparent);
   border-left: 0;
+}
+
+/* IELTS generator body: topic input and "Random topic" share one row. */
+.sc-ui.sc-ielts.sc-home .ielts-generate-body > .ielts-topic-input-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin: 0;
 }
