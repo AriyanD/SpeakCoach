@@ -1,4 +1,3 @@
-import { Capacitor } from '@capacitor/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -77,7 +76,6 @@ describe('Stitch stylesheets stay scoped to the IELTS and Shadowing views', () =
 describe('IELTS library and live session after the Stitch redesign', () => {
   let container: HTMLElement;
   beforeEach(async () => {
-    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(false);
     container = document.createElement('div');
     document.body.appendChild(container);
     localStorage.clear();
