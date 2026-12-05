@@ -1,0 +1,12 @@
+CREATIVE COMMONS ATTRIBUTION 4.0 INTERNATIONAL (CC BY 4.0)
+
+PocketTTS original model architecture, weights and voice embeddings are credited to Kyutai (PocketTTS and kyutai/tts-voices). The LiteRT model bundle is converted and quantized by LiteRT Community.
+
+License: https://creativecommons.org/licenses/by/4.0/
+
+You are free to share and adapt the licensed material for any purpose, including commercially, subject to the license terms. You must give appropriate credit, provide a link to the license, and indicate if changes were made. You may not apply legal terms or technological measures that legally restrict others from doing anything the license permits.
+
+This notice is not a substitute for the full legal code. The complete license is available at the URL above.
+
+Model card: https://huggingface.co/litert-community/pocket-tts
+Pinned revision used by SpeakCoach: bca93d6756489f9403f94d66826cfa65f80023a1

@@ -66,6 +66,7 @@ interface ShadowingState {
   translationTargetLanguage: string;
   autoPlayNextShadowing: boolean;
   autoTranslateSentenceSets: boolean;
+  autoDownloadShadowingAudio: boolean;
   explainGrammarInTranslationLanguage: boolean;
   wordPlayback: { index: number; phase: 'loading' | 'playing' } | null;
   translationResult: string;
@@ -115,6 +116,7 @@ const state: ShadowingState = {
   translationTargetLanguage: 'fa',
   autoPlayNextShadowing: false,
   autoTranslateSentenceSets: false,
+  autoDownloadShadowingAudio: false,
   explainGrammarInTranslationLanguage: false,
   wordPlayback: null,
   translationResult: '',
@@ -171,6 +173,7 @@ function ensureSentenceSetHistory(): Promise<ShadowingSetHistory> {
     state.translationTargetLanguage = appSettings.translationTargetLanguage;
     state.autoPlayNextShadowing = appSettings.autoPlayNextShadowing;
     state.autoTranslateSentenceSets = appSettings.autoTranslateSentenceSets;
+    state.autoDownloadShadowingAudio = appSettings.autoDownloadShadowingAudio;
     state.explainGrammarInTranslationLanguage = appSettings.explainGrammarInTranslationLanguage;
     state.languageCode = await loadSelectedShadowingLanguage();
     const existing = getShadowingHistoryForLanguage(sentenceLanguageHistories, state.languageCode);
@@ -205,6 +208,91 @@ function registerShadowingScrollRail(container: HTMLElement, cleanup: (() => voi
 const shadowingTranslationRequests = new Set<string>();
 const shadowingTranslationFailures = new Set<string>();
 let shadowingSettingsSaveQueue: Promise<void> = Promise.resolve();
+
+interface ShadowingAudioGenerationProgress {
+  setId: string;
+  completed: number;
+  total: number;
+  failed: number;
+  errorMessage: string;
+  active: boolean;
+}
+let shadowingAudioGenerationProgress: ShadowingAudioGenerationProgress | null = null;
+let shadowingAudioGenerationToken = 0;
+
+function updateShadowingAudioGenerationProgress(container: HTMLElement, progress: ShadowingAudioGenerationProgress): void {
+  if (!container.isConnected) return;
+  const button = container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
+  if (!button) return;
+  const failed = progress.failed > 0;
+  const icon = failed
+    ? '<span class="sh-auto-audio-error-icon" aria-hidden="true">!</span>'
+    : '<svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>';
+  const count = progress.active ? `<span class="sh-auto-audio-count" aria-hidden="true">${progress.completed}of${progress.total}</span>` : '';
+  button.innerHTML = icon + count;
+  button.classList.toggle('is-processing', progress.active);
+  button.classList.toggle('has-error', failed);
+  button.setAttribute('aria-busy', progress.active ? 'true' : 'false');
+  const message = failed
+    ? `Could not prepare ${progress.failed} of ${progress.total} sentence audio files. ${progress.errorMessage || 'Check that the selected offline model is installed and supports this language.'}`
+    : progress.active
+      ? `Saving sentence audio: ${progress.completed} of ${progress.total}. Completed clips are ready to play immediately.`
+      : 'Automatically create and save audio for all 20 sentences in every new Shadowing set.';
+  button.dataset.tooltip = message;
+  button.title = message;
+  button.setAttribute('aria-label', message);
+}
+
+function startShadowingAudioSetGeneration(
+  container: HTMLElement,
+  set: { id: string; createdAt?: number; sentences: ShadowingSentence[] },
+  languageCode: string,
+  difficulty: ShadowingDifficulty
+): void {
+  const token = ++shadowingAudioGenerationToken;
+  const setId = `${languageCode}:${difficulty}:${set.id}`;
+  const locale = getShadowingLanguage(languageCode).locale;
+  const progress: ShadowingAudioGenerationProgress = {
+    setId, completed: 0, total: set.sentences.length, failed: 0, errorMessage: '', active: true
+  };
+  shadowingAudioGenerationProgress = progress;
+  updateShadowingAudioGenerationProgress(container, progress);
+  void (async () => {
+    try {
+      const generation = await activateShadowingAudioSet(setId, { createdAt: set.createdAt });
+      for (const sentence of set.sentences) {
+        if (token !== shadowingAudioGenerationToken) break;
+        try {
+          const saved = await preloadSentenceAudio(sentence.text, {
+            locale,
+            preferOfflineModel: true,
+            onError: error => { progress.errorMessage = error instanceof Error ? error.message : String(error); },
+            shadowingSetAudio: { setId, generation, kind: 'sentence' }
+          });
+          if (saved) progress.completed++;
+          else {
+            progress.failed++;
+            if (!progress.errorMessage) progress.errorMessage = 'Check that the selected offline model is downloaded and supports this language, or that an online TTS API is configured.';
+          }
+        } catch (error) {
+          progress.failed++;
+          progress.errorMessage = error instanceof Error ? error.message : String(error);
+          console.warn('[Shadowing] Could not prepare generated sentence audio.', error);
+        }
+        updateShadowingAudioGenerationProgress(container, progress);
+      }
+    } catch (error) {
+      progress.failed += Math.max(0, progress.total - progress.completed - progress.failed);
+      progress.errorMessage = error instanceof Error ? error.message : String(error);
+      console.warn('[Shadowing] Automatic sentence-audio preparation failed.', error);
+    } finally {
+      if (token === shadowingAudioGenerationToken) {
+        progress.active = false;
+        updateShadowingAudioGenerationProgress(container, progress);
+      }
+    }
+  })();
+}
 
 function clearShadowingRecordingTimer(): void {
   if (shadowingRecordingTimeout) clearTimeout(shadowingRecordingTimeout);
@@ -479,6 +567,7 @@ export function renderShadowingView(
       ...settings,
       autoPlayNextShadowing: state.autoPlayNextShadowing,
       autoTranslateSentenceSets: state.autoTranslateSentenceSets,
+      autoDownloadShadowingAudio: state.autoDownloadShadowingAudio,
       explainGrammarInTranslationLanguage: state.explainGrammarInTranslationLanguage
     };
     const save = shadowingSettingsSaveQueue.then(() => saveAppSettings(snapshot));
@@ -490,6 +579,9 @@ export function renderShadowingView(
     : sentence?.expectedTotalDurationMs ?? 3500;
   const selectedLanguage = getShadowingLanguage(state.languageCode);
   const activeAudioSetId = activeSet ? `${state.languageCode}:${state.difficulty}:${activeSet.id}` : null;
+  const activeAudioBuild = activeAudioSetId && shadowingAudioGenerationProgress?.setId === activeAudioSetId
+    ? shadowingAudioGenerationProgress
+    : null;
   const audioSetContextPromise = activeAudioSetId
     ? activateShadowingAudioSet(activeAudioSetId, { createdAt: activeSet?.createdAt }).then(generation => ({ setId: activeAudioSetId, generation }))
     : Promise.resolve(null);
@@ -687,7 +779,11 @@ export function renderShadowingView(
         <div class="sc-set-actions">
         <div class="btn-row sh-generate-actions">
           <button type="button" class="btn ${hasLanguageSentenceSet ? 'btn-secondary' : 'btn-primary'} ${state.navigationNotice?.includes('Generate a new set') ? 'settings-test-attention' : ''}" id="sh-generate-ai-btn" ${state.isGeneratingAi || isRec || isStopping ? 'disabled' : ''} aria-busy="${state.isGeneratingAi}">
-            ${state.isGeneratingAi ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span>Generating sentence set…</span>' : `${stitchIcon('sparkle')}<span>New set</span>`}
+            ${state.isGeneratingAi ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span>Generating…</span>' : `${stitchIcon('sparkle')}<span>New set</span>`}
+          </button>
+          <button type="button" class="btn btn-secondary sh-translation-toggle sh-auto-download-toggle ${state.autoDownloadShadowingAudio ? 'is-on' : 'is-off'} ${activeAudioBuild?.active ? 'is-processing' : ''} ${activeAudioBuild?.failed ? 'has-error' : ''}" id="sh-auto-download-audio-toggle" aria-label="${escapeHtml(activeAudioBuild?.errorMessage || 'Automatically create and save audio for all 20 sentences in every new Shadowing set.')}" data-tooltip="${escapeHtml(activeAudioBuild?.errorMessage || 'Automatically create and save audio for all 20 sentences in every new Shadowing set.')}" title="${escapeHtml(activeAudioBuild?.errorMessage || 'Automatically create and save audio for all 20 sentences in every new Shadowing set.')}" aria-pressed="${state.autoDownloadShadowingAudio}" aria-busy="${activeAudioBuild?.active ? 'true' : 'false'}" ${isRec || isStopping || state.isGeneratingAi ? 'disabled' : ''}>
+            ${activeAudioBuild?.failed ? '<span class="sh-auto-audio-error-icon" aria-hidden="true">!</span>' : '<svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>'}
+            ${activeAudioBuild?.active ? `<span class="sh-auto-audio-count" aria-hidden="true">${activeAudioBuild.completed}of${activeAudioBuild.total}</span>` : ''}
           </button>
           <button type="button" class="btn btn-secondary sh-translation-toggle ${state.autoTranslateSentenceSets ? 'is-on' : 'is-off'}" id="sh-auto-translate-toggle" aria-label="Translate new sentence sets automatically" title="Translate new sentence sets automatically" aria-pressed="${state.autoTranslateSentenceSets}" ${isRec || isStopping || state.isGeneratingAi ? 'disabled' : ''}><svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h9M7.5 3.5V6"/><path d="M5.2 6c.5 2.9 2.2 5 5 6.3"/><path d="M10 6c-.6 3-2.4 5.3-5.6 6.7"/><path d="m12.2 20.5 3.8-9 3.8 9"/><path d="M13.6 17.5h4.8"/></svg></button>
         </div>
@@ -961,6 +1057,16 @@ export function renderShadowingView(
     void persistShadowingSettings();
     renderShadowingView(container, summary);
   });
+  container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.addEventListener('click', () => {
+    state.autoDownloadShadowingAudio = !state.autoDownloadShadowingAudio;
+    if (!state.autoDownloadShadowingAudio && shadowingAudioGenerationProgress?.active) {
+      shadowingAudioGenerationToken++;
+      shadowingAudioGenerationProgress.active = false;
+      updateShadowingAudioGenerationProgress(container, shadowingAudioGenerationProgress);
+    }
+    void persistShadowingSettings();
+    renderShadowingView(container, summary);
+  });
   container.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.addEventListener('click', () => {
     state.autoTranslateSentenceSets = !state.autoTranslateSentenceSets;
     void persistShadowingSettings();
@@ -1174,6 +1280,10 @@ export function renderShadowingView(
       const generated = await generateAiShadowingSentenceBatch(state.difficulty, 20, state.topicInput.trim(), undefined, state.languageCode);
       sentenceSetHistory = appendShadowingSet(sentenceSetHistory!, state.difficulty, generated);
       await persistCurrentShadowingHistory();
+      const generatedSetForAudio = getActiveShadowingSet(sentenceSetHistory!, state.difficulty);
+      if (state.autoDownloadShadowingAudio) {
+        startShadowingAudioSetGeneration(container, generatedSetForAudio, state.languageCode, state.difficulty);
+      }
       if (state.autoTranslateSentenceSets) {
         const historyForBatch = sentenceSetHistory!;
         const languageForBatch = state.languageCode;

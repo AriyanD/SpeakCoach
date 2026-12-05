@@ -42,7 +42,7 @@ describe('Settings credential rendering', () => {
     expect(container.querySelectorAll('#quick-setup-checklist [data-quick-setup-slot]')).toHaveLength(6);
     expect(container.querySelector('.settings-advanced-settings')).toBeNull();
     expect(container.querySelector('.settings-provider-cards')).not.toBeNull();
-    expect(container.querySelector('.settings-provider-cards')?.closest('.settings-intro-card')).not.toBeNull();
+    expect(container.querySelector('.settings-provider-cards')?.closest('.settings-api-card')).not.toBeNull();
     const coffeeLink = container.querySelector<HTMLAnchorElement>('#settings-buy-me-coffee');
     expect(coffeeLink?.textContent).toBe('Buy Me a Coffee');
     expect(coffeeLink?.href).toBe('https://www.coffeebede.com/ariyand');

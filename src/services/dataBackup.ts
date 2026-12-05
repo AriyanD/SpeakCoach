@@ -20,7 +20,7 @@ import { exportGenerationVarietySnapshot, importGenerationVarietySnapshot } from
 import { getIeltsQualityMemorySnapshot, restoreIeltsQualityMemorySnapshot } from './ieltsGenerationQuality';
 import { exportShadowingHistorySnapshot, importShadowingHistorySnapshot } from './shadowingLanguageHistory';
 
-export type BackupKind = 'ai-settings' | 'test-data';
+export type BackupKind = 'ai-settings' | 'test-data' | 'generated-content' | 'ielts-history';
 const BACKUP_VERSION = 2;
 
 export async function createBackup(
@@ -53,6 +53,27 @@ export async function createBackup(
     };
   }
 
+  if (kind === 'generated-content') {
+    return {
+      app: 'SpeakCoach', type: 'generated-content', version: BACKUP_VERSION, exportedAt: new Date().toISOString(),
+      ieltsQuestionSets: exportIeltsQuestionSetSnapshot(),
+      seenQuestions: getSeenQuestions(),
+      seenLlmTopics: typeof localStorage !== 'undefined' ? JSON.parse(localStorage.getItem(SEEN_LLM_TOPICS_KEY) || '[]') : [],
+      seenLlmQuestions: getRecentLlmQuestions(),
+      seenLlmTitles: getRecentLlmTitles(),
+      seenLlmPart1Topics: getRecentLlmPart1Topics(),
+      shadowingHistory: await exportShadowingHistorySnapshot(),
+      shadowingGenerationVariety: await exportGenerationVarietySnapshot(),
+      ieltsGenerationQuality: getIeltsQualityMemorySnapshot()
+    };
+  }
+  if (kind === 'ielts-history') {
+    return {
+      app: 'SpeakCoach', type: 'ielts-history', version: BACKUP_VERSION, exportedAt: new Date().toISOString(),
+      ielts: await exportIeltsHistorySnapshot(),
+      lastShadowingAttempt: await getLastShadowingAttempt()
+    };
+  }
   return {
     app: 'SpeakCoach',
     type: 'test-data',
@@ -83,15 +104,20 @@ export function normalizeBackupPayload(payload: unknown, kind: BackupKind): Reco
     throw new Error('The selected file does not contain a SpeakCoach backup object.');
   }
   const raw = payload as Record<string, any>;
+  // Backward compatibility: untyped legacy exports use the original combined test-data format.
+  // New split exports always carry an explicit type and are selected without inference.
   const inferredType = raw.type ?? (
     raw.configs || Array.isArray(raw.apiKeys) ? 'ai-settings' :
-    raw.ielts || raw.ieltsQuestionSets || raw.seenQuestions || raw.seenLlmQuestions || raw.seenLlmTitles || raw.seenLlmPart1Topics || raw.ieltsGenerationQuality !== undefined || raw.lastShadowingAttempt !== undefined || raw.shadowingHistory !== undefined || raw.shadowingGenerationVariety !== undefined ? 'test-data' : undefined
+    raw.ielts || raw.ieltsQuestionSets || raw.seenQuestions || raw.seenLlmQuestions || raw.seenLlmTitles ||
+    raw.seenLlmPart1Topics || raw.ieltsGenerationQuality !== undefined || raw.lastShadowingAttempt !== undefined ||
+    raw.shadowingHistory !== undefined || raw.shadowingGenerationVariety !== undefined ? 'test-data' : undefined
   );
   const acceptedAppIds = new Set(['SpeakCoach']);
   if (raw.app !== undefined && !acceptedAppIds.has(String(raw.app))) {
     throw new Error('This backup belongs to a different app.');
   }
-  if (inferredType !== kind) {
+  const matchesRequestedKind = inferredType === kind || (kind === 'test-data' && (inferredType === 'generated-content' || inferredType === 'ielts-history'));
+  if (!matchesRequestedKind) {
     throw new Error(`This is not a SpeakCoach ${kind === 'ai-settings' ? 'AI settings' : 'test data'} backup.`);
   }
   const version = raw.version === undefined || raw.version === null ? 0 : Number(raw.version);
@@ -203,11 +229,16 @@ function validateAiSettingsBackup(payload: Record<string, any>): {
     const raw = payload.appSettings;
     const validatedSettings: Partial<AppSettings> = {};
     if (raw.theme !== undefined) { if (!['system', 'light', 'dark'].includes(raw.theme)) throw new Error('The backup contains an invalid appearance preference. No settings were imported.'); validatedSettings.theme = raw.theme; }
-    const booleanKeys: Array<keyof AppSettings> = ['showTutorialOnStartup','onboardingCompleted','prefetchShadowingAudio','autoPlayNextShadowing','autoTranslateSentenceSets','explainGrammarInTranslationLanguage'];
+    const booleanKeys: Array<keyof AppSettings> = ['showTutorialOnStartup','onboardingCompleted','prefetchShadowingAudio','autoPlayNextShadowing','autoTranslateSentenceSets','autoDownloadShadowingAudio','explainGrammarInTranslationLanguage'];
     for (const key of booleanKeys) if (raw[key] !== undefined) { if (typeof raw[key] !== 'boolean') throw new Error(`The backup contains an invalid ${String(key)} preference. No settings were imported.`); (validatedSettings as Record<string, unknown>)[key] = raw[key]; }
     if (raw.language !== undefined) { if (raw.language !== null && raw.language !== 'en' && raw.language !== 'fa') throw new Error('The backup contains an invalid app language. No settings were imported.'); validatedSettings.language = raw.language; }
     if (raw.shadowingDifficulty !== undefined) { if (!['easy','medium','hard','ielts'].includes(raw.shadowingDifficulty)) throw new Error('The backup contains an invalid Shadowing difficulty. No settings were imported.'); validatedSettings.shadowingDifficulty = raw.shadowingDifficulty; }
     if (raw.translationTargetLanguage !== undefined) { if (typeof raw.translationTargetLanguage !== 'string' || !['en','fa','ar','de','es','fr','it','nl','pt','ru','sv','tr','zh','ja','ko'].includes(raw.translationTargetLanguage)) throw new Error('The backup contains an invalid translation language. No settings were imported.'); validatedSettings.translationTargetLanguage = raw.translationTargetLanguage; }
+    if (raw.ttsPriority !== undefined) { if (!['offline-first','api-first','offline-only','android-only'].includes(raw.ttsPriority)) throw new Error('The backup contains an invalid TTS priority. No settings were imported.'); validatedSettings.ttsPriority = raw.ttsPriority; }
+    if (raw.offlineTtsModel !== undefined) { if (!['phonon','kokoro','pocket'].includes(raw.offlineTtsModel)) throw new Error('The backup contains an invalid offline voice model. No settings were imported.'); validatedSettings.offlineTtsModel = raw.offlineTtsModel; }
+    if (raw.offlineTtsLanguage !== undefined) { if (typeof raw.offlineTtsLanguage !== 'string' || !/^[a-z]{2,3}(?:-[A-Z]{2,4})?$/.test(raw.offlineTtsLanguage)) throw new Error('The backup contains an invalid offline voice language. No settings were imported.'); validatedSettings.offlineTtsLanguage = raw.offlineTtsLanguage; }
+    if (raw.offlineTtsVoice !== undefined) { if (typeof raw.offlineTtsVoice !== 'string' || raw.offlineTtsVoice.length < 1 || raw.offlineTtsVoice.length > 80) throw new Error('The backup contains an invalid offline voice ID. No settings were imported.'); validatedSettings.offlineTtsVoice = raw.offlineTtsVoice; }
+    if (raw.offlineTtsDelegate !== undefined) { if (!['auto','cpu'].includes(raw.offlineTtsDelegate)) throw new Error('The backup contains an invalid offline voice processing mode. No settings were imported.'); validatedSettings.offlineTtsDelegate = raw.offlineTtsDelegate; }
     appSettings = validatedSettings;
   }
 
@@ -409,10 +440,10 @@ export async function restoreBackup(kind: BackupKind, payload: any): Promise<voi
 
 export async function downloadBackupFile(kind: BackupKind, payload: Record<string, unknown>): Promise<void> {
   const fileName = kind === 'ai-settings'
-    ? (payload.apiKeys
-      ? 'speakcoach-ai-settings-backup.json'
-      : 'speakcoach-ai-settings-no-keys-backup.json')
-    : 'speakcoach-test-data-backup.json';
+    ? (payload.apiKeys ? 'speakcoach-ai-settings-backup.json' : 'speakcoach-ai-settings-no-keys-backup.json')
+    : kind === 'generated-content' ? 'speakcoach-generated-content-backup.json'
+      : kind === 'ielts-history' ? 'speakcoach-ielts-test-history-backup.json'
+        : 'speakcoach-test-data-backup.json';
   await saveBackupFile(fileName, JSON.stringify(payload, null, 2));
 }
 

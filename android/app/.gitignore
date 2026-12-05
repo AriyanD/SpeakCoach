@@ -1,2 +1,5 @@
 /build/*
 !/build/.npmkeep
+
+# Downloaded and checksum-verified at Android build time; not committed to Git.
+/src/main/assets/phonon_int8.litertlm

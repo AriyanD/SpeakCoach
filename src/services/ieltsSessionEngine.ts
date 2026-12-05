@@ -475,6 +475,12 @@ export class IeltsSessionController {
         }
       });
       if (this.isSessionActive && this.stepRunToken === token) {
+        // A successful TTS promise means playback completed, even when a native
+        // engine does not emit its optional playback-start event.
+        if (!this.examinerAudioStarted) {
+          this.examinerAudioStarted = true;
+          this.notify();
+        }
         const voiceTier = {
           ...voiceResult.activeTier,
           reason: voiceResult.activeTier.reason
@@ -496,14 +502,19 @@ export class IeltsSessionController {
         this.notify();
       }
     } catch (ttsErr: any) {
+      const safeError = sanitizeTtsDiagnostic(ttsErr?.message || String(ttsErr));
       logIeltsSessionEvent({
         event: 'examiner_tts_warning',
-        status: 'examiner_speaking',
+        status: 'error',
         stepIndex: this.currentStepIndex,
         questionId: step.questionId,
-        error: sanitizeTtsDiagnostic(ttsErr?.message || String(ttsErr)),
-        details: 'Native/Online TTS failed to synthesize, candidate visual prompt remains visible'
+        error: safeError,
+        details: 'Examiner audio did not complete; candidate recording was not started.'
       });
+      if (this.isSessionActive && this.stepRunToken === token) {
+        this.setStatus('error', 'The examiner audio could not be played. Tap Retry to hear the question again. Check the selected voice model or API connection.', safeError);
+      }
+      return;
     }
 
     if (!this.isSessionActive || this.stepRunToken !== token) return;

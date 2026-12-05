@@ -4,6 +4,8 @@ buildscript {
     
     repositories {
         google()
+        // Google-hosted Maven Central mirror avoids intermittent 429 responses from repo.maven.apache.org in CI.
+        maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
         mavenCentral()
     }
     dependencies {
@@ -20,6 +22,8 @@ apply from: "variables.gradle"
 allprojects {
     repositories {
         google()
+        // Keep the mirror available to app and plugin dependencies as well.
+        maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
         mavenCentral()
     }
 }
