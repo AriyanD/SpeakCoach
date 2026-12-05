@@ -74,7 +74,9 @@ describe('IELTS question generation quality', () => {
 
   it('persists weighted question decks and avoids repeats before the cycle is exhausted', () => {
     const first = takeWeightedQuestionSeeds(2, 1);
+    expect(JSON.parse(localStorage.getItem(key) ?? '{}').cursor).toBe(1);
     const second = takeWeightedQuestionSeeds(2, 1);
+    expect(JSON.parse(localStorage.getItem(key) ?? '{}').cursor).toBe(2);
     expect(first[0].id).not.toBe(second[0].id);
     const snapshot = getIeltsQualityMemorySnapshot();
     localStorage.clear();
