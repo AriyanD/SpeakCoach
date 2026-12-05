@@ -100,10 +100,14 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     root.remove();
   });
 
-  it('persists the Shadowing auto-play and auto-translation toggles', async () => {
+  it('persists Auto-play and prefetches upcoming sentences as soon as it is enabled', async () => {
     const root = document.createElement('div'); document.body.appendChild(root);
+    const prefetchSpy = vi.spyOn(ttsService, 'preloadSentenceAudio').mockResolvedValue(true);
     await bootstrapApp(root, 'shadowing');
+    await new Promise(resolve => setTimeout(resolve, 40));
     root.querySelector<HTMLButtonElement>('#sh-autoplay-next-btn')?.click();
+    await vi.waitFor(() => expect(prefetchSpy).toHaveBeenCalled());
+    expect(prefetchSpy.mock.calls[0][1]?.shadowingSetAudio).toBeDefined();
     const autoTranslateToggle = root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle');
     expect(autoTranslateToggle?.classList.contains('is-off')).toBe(true);
     root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.click();
@@ -114,6 +118,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     const { loadAppSettings } = await import('../src/storage/appSettings');
     await expect(loadAppSettings()).resolves.toMatchObject({ autoPlayNextShadowing: true, autoTranslateSentenceSets: true });
     root.remove();
+    prefetchSpy.mockRestore();
   });
 
   it('starts preparing the active set immediately when automatic audio is enabled', async () => {
