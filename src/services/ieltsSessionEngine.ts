@@ -11,7 +11,6 @@ import {
 import { getPreset } from '../config/providers';
 import {
   audioRecorder,
-  requestNativeMicPermission,
   type RecordedUtterance
 } from './audioRecorder';
 import {
@@ -542,19 +541,9 @@ export class IeltsSessionController {
   public async startCandidateRecording(): Promise<void> {
     const token = this.stepRunToken;
     try {
-      if (Capacitor.isNativePlatform()) {
-        try {
-          const granted = await requestNativeMicPermission();
-          if (!granted) {
-            throw new Error(
-              'Microphone permission is required to record your speaking answers. Please grant microphone access in settings.'
-            );
-          }
-        } catch (permErr: any) {
-          throw new Error(permErr?.message || 'Could not verify microphone permission.');
-        }
-      }
-
+      // audioRecorder.start owns the Android microphone-permission flow. Asking
+      // for permission here as well caused a duplicate native request and could
+      // block or reject the recording transition before the recorder was started.
       if (!this.isSessionActive || this.stepRunToken !== token) return;
 
       const configs = await loadAllSlotsConfig();
