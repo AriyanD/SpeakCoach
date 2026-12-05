@@ -219,6 +219,7 @@ interface ShadowingAudioGenerationProgress {
 }
 let shadowingAudioGenerationProgress: ShadowingAudioGenerationProgress | null = null;
 let shadowingAudioGenerationToken = 0;
+const shadowingAudioSetStatus = new Map<string, 'running' | 'done' | 'failed' | 'interrupted'>();
 
 function updateShadowingAudioGenerationProgress(container: HTMLElement, progress: ShadowingAudioGenerationProgress): void {
   if (!container.isConnected) return;
@@ -255,17 +256,19 @@ function startShadowingAudioSetGeneration(
   const progress: ShadowingAudioGenerationProgress = {
     setId, completed: 0, total: set.sentences.length, failed: 0, errorMessage: '', active: true
   };
+  shadowingAudioSetStatus.set(setId, 'running');
+  let interrupted = false;
   shadowingAudioGenerationProgress = progress;
   updateShadowingAudioGenerationProgress(container, progress);
   void (async () => {
     try {
       await activateShadowingAudioSet(setId, { createdAt: set.createdAt });
       for (const sentence of set.sentences) {
-        if (token !== shadowingAudioGenerationToken) break;
+        if (token !== shadowingAudioGenerationToken) { interrupted = true; break; }
         let saved = false;
         let setChanged = false;
         for (let attempt = 0; attempt < 3 && !saved; attempt++) {
-          if (token !== shadowingAudioGenerationToken) break;
+          if (token !== shadowingAudioGenerationToken) { interrupted = true; break; }
           try {
             // The active set generation can change while a sentence is being
             // synthesized or played. Read it again for every retry so a valid
@@ -289,7 +292,8 @@ function startShadowingAudioSetGeneration(
             if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
           }
         }
-        if (setChanged) break;
+        if (setChanged) { interrupted = true; break; }
+        if (token !== shadowingAudioGenerationToken) { interrupted = true; break; }
         if (saved) progress.completed++;
         else progress.failed++;
         updateShadowingAudioGenerationProgress(container, progress);
@@ -299,6 +303,7 @@ function startShadowingAudioSetGeneration(
       progress.errorMessage = error instanceof Error ? error.message : String(error);
       console.warn('[Shadowing] Automatic sentence-audio preparation failed.', error);
     } finally {
+      shadowingAudioSetStatus.set(setId, interrupted ? 'interrupted' : progress.failed > 0 ? 'failed' : 'done');
       if (token === shadowingAudioGenerationToken) {
         progress.active = false;
         updateShadowingAudioGenerationProgress(container, progress);
@@ -601,6 +606,7 @@ export function renderShadowingView(
   // Stable identity is the persisted sentence-set ID, not view lifecycle or the first sentence.
   const prefetchWindowKey = `${activeAudioSetId ?? 'none'}:${state.customDrillText ?? ''}`;
   if (activeAudioSetId !== shadowingActiveAudioSetId) {
+    shadowingAudioGenerationToken++;
     shadowingActiveAudioSetId = activeAudioSetId;
     clearPreloadedSentenceAudio(); // Clear RAM-only entries only on a real active-set change.
   }
@@ -1072,6 +1078,10 @@ export function renderShadowingView(
   });
   container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.addEventListener('click', () => {
     state.autoDownloadShadowingAudio = !state.autoDownloadShadowingAudio;
+    if (activeAudioSetId) {
+      if (state.autoDownloadShadowingAudio) shadowingAudioSetStatus.delete(activeAudioSetId);
+      else shadowingAudioSetStatus.set(activeAudioSetId, 'interrupted');
+    }
     if (!state.autoDownloadShadowingAudio && shadowingAudioGenerationProgress?.active) {
       shadowingAudioGenerationToken++;
       shadowingAudioGenerationProgress.active = false;
@@ -1757,6 +1767,12 @@ export function renderShadowingView(
 
   // Release any position window reached from a saved starting position or a re-render.
   // The scheduler and in-flight map make this idempotent.
+  if (state.autoDownloadShadowingAudio && activeSet && activeAudioSetId && !state.customDrillText) {
+    const audioStatus = shadowingAudioSetStatus.get(activeAudioSetId);
+    if (audioStatus === undefined || audioStatus === 'interrupted') {
+      startShadowingAudioSetGeneration(container, activeSet, state.languageCode, state.difficulty);
+    }
+  }
   void startShadowingPrefetch();
 
   // The main router invokes this when leaving Shadowing. Invalidate pending
