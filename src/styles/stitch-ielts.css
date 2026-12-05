@@ -91,6 +91,7 @@
 .sc-ui.sc-ielts.sc-home .ielts-set-copy { flex: 1 1 auto; min-width: 0; }
 .sc-ui.sc-ielts.sc-home .ielts-set-title { font-size: 15px; line-height: 21px; font-weight: 600; letter-spacing: -.15px; color: var(--sc-text); overflow-wrap: anywhere; }
 .sc-ui.sc-ielts.sc-home .ielts-set-start { flex: none; min-width: 72px; }
+.sc-ui.sc-ielts.sc-home .ielts-set-list { margin-top: 12px; }
 .sc-ui.sc-ielts.sc-home .ielts-set-row:not(:first-child) .ielts-set-start { background: var(--sc-elevated); border: 1px solid var(--sc-border); color: var(--sc-text); }
 .sc-ui.sc-ielts.sc-home .ielts-set-row:not(:first-child) .ielts-set-start:hover { background: var(--sc-elevated); filter: brightness(1.08); }
 .sc-ui.sc-ielts.sc-home .ielts-library-empty {
@@ -109,6 +110,17 @@
   border: 1px solid var(--sc-border); background-color: var(--sc-surface); color: var(--sc-text);
 }
 .sc-ui.sc-ielts.sc-session .ielts-session-topbar { all: unset; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sc-ui.sc-ielts.sc-session .ielts-session-topbar { position: relative; }
+.sc-ui.sc-ielts.sc-session .ielts-session-health-indicator {
+  position: absolute; top: 50%; inset-inline-end: 56px; transform: translateY(-50%);
+  display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 24px;
+}
+.sc-ui.sc-ielts.sc-session .ielts-session-health-indicator .api-health-title-icon {
+  flex: 0 0 18px !important; width: 18px !important; min-width: 18px !important; height: 18px !important;
+}
+.sc-ui.sc-ielts.sc-session .ielts-session-health-indicator .api-health-title-icon > svg {
+  width: 18px; height: 18px;
+}
 .sc-ui.sc-ielts.sc-session .ielts-session-close, .sc-ui.sc-ielts.sc-session .ielts-session-close-placeholder { all: unset; box-sizing: border-box; width: 48px; height: 48px; flex: none; }
 .sc-ui.sc-ielts.sc-session .ielts-session-close {
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 12px;
@@ -229,6 +241,14 @@
 
 
 /* Order of the IELTS home: mode -> question sets -> (folded) generator -> history. */
+/* Keep the folded generator compact; the hidden content must not reserve grid space. */
+.sc-ui.sc-ielts.sc-home .ielts-generate-card { box-sizing: border-box; height: auto; min-height: 0; padding: 10px 12px; }
+.sc-ui.sc-ielts.sc-home .ielts-generate-card > .ielts-topic-field {
+  box-sizing: border-box; height: auto; min-height: 0; margin: 0; padding: 0;
+  align-content: start; grid-auto-rows: max-content;
+}
+.sc-ui.sc-ielts.sc-home .ielts-generate-body[hidden],
+.sc-ui.sc-ielts.sc-home .ielts-topic-field > #ielts-set-notice[hidden] { display: none !important; }
 .sc-ui.sc-ielts.sc-home .ielts-generate-toggle {
   all: unset; box-sizing: border-box; grid-column: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--sc-border); background: var(--sc-elevated);
