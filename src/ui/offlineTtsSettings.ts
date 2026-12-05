@@ -2,14 +2,16 @@ import type { AppSettings } from '../storage/appSettings';
 import { saveAppSettings } from '../storage/appSettings';
 import {
   addOfflineTtsDownloadListener,
+  cancelOfflineTtsModelDownload,
+  OfflineTtsDownloadCancelledError,
   deleteOfflineTtsModel,
   downloadOfflineTtsModel,
   getOfflineTtsStatus,
-  speakOfflineNeuralTts,
   exportOfflineTtsModel,
   importOfflineTtsModel,
   type OfflineTtsStatus
 } from '../services/offlineTtsService';
+import { previewOfflineNeuralVoice } from '../services/ttsService';
 
 const PHONON_VOICES = [
   ['freya', 'Freya · English US'],
@@ -41,6 +43,7 @@ const POCKET_VOICES = [
   ['azelma','Azelma · English']
 ] as const;
 type OfflineModel = 'phonon' | 'kokoro' | 'pocket';
+let downloadInFlight: OfflineModel | null = null;
 function voicesFor(model: OfflineModel): Array<[string,string]> {
   if (model === 'kokoro') return KOKORO_VOICES['en-US'];
   if (model === 'pocket') return POCKET_VOICES as unknown as Array<[string,string]>;
@@ -220,7 +223,7 @@ export function bindOfflineTtsSettings(root: HTMLElement, settings: AppSettings,
         });
         closePickers();
       } else if (id === 'offline-tts-delegate') {
-        await save({ offlineTtsDelegate: value === 'cpu' ? 'cpu' : 'auto' });
+        await save({ offlineTtsDelegate: value === 'cpu' || value === 'gpu' ? value : 'auto' });
         option.classList.add('active');
         picker?.querySelector<HTMLElement>('[data-offline-picker-label]')?.replaceChildren(document.createTextNode(option.textContent ?? value));
         picker?.querySelectorAll('[data-offline-value]').forEach(item => item.classList.toggle('active', item === option));
@@ -228,12 +231,31 @@ export function bindOfflineTtsSettings(root: HTMLElement, settings: AppSettings,
       }
     });
   });
-  section.querySelector<HTMLButtonElement>('#offline-tts-download-model')?.addEventListener('click', async event => {
+  const downloadButton = section.querySelector<HTMLButtonElement>('#offline-tts-download-model');
+  const applyDownloadUi = (button: HTMLButtonElement, downloading: boolean, originalLabel: string): void => {
+    button.dataset.downloading = downloading ? 'true' : '';
+    button.textContent = downloading ? 'Cancel download' : originalLabel;
+    button.classList.toggle('btn-primary', !downloading);
+    button.classList.toggle('btn-secondary', downloading);
+    button.disabled = false;
+  };
+  if (downloadButton && downloadInFlight === settings.offlineTtsModel) {
+    applyDownloadUi(downloadButton, true, downloadButton.textContent ?? 'Download');
+  }
+  downloadButton?.addEventListener('click', async event => {
     const button = event.currentTarget as HTMLButtonElement;
+    if (button.dataset.downloading === 'true') {
+      button.disabled = true;
+      button.textContent = 'Cancelling…';
+      await cancelOfflineTtsModelDownload();
+      return;
+    }
     const modelId = settings.offlineTtsModel;
     const modelLabel = modelId === 'phonon' ? 'Phonon' : modelId === 'kokoro' ? 'Kokoro' : 'PocketTTS';
-    button.disabled = true;
-    setStatus(`Downloading ${modelLabel} model. Keep SpeakCoach open until it finishes.`);
+    const originalLabel = button.textContent ?? 'Download';
+    downloadInFlight = modelId;
+    applyDownloadUi(button, true, originalLabel);
+    setStatus(`Downloading ${modelLabel} model. Keep SpeakCoach open, or tap Cancel download to stop.`);
     const progressListener = await addOfflineTtsDownloadListener(progress => {
       if (progress.modelId !== modelId) return;
       const ratio = progress.progress >= 0 ? ` · ${progress.progress}%` : '';
@@ -243,10 +265,14 @@ export function bindOfflineTtsSettings(root: HTMLElement, settings: AppSettings,
       const result = await downloadOfflineTtsModel(modelId);
       lastStatus = await getOfflineTtsStatus();
       setStatus(`${modelLabel} installed (${formatBytes(result.bytes)}).`, 'pass');
+      downloadInFlight = null;
       rerender();
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : String(error), 'fail');
-      button.disabled = false;
+      downloadInFlight = null;
+      if (error instanceof OfflineTtsDownloadCancelledError) setStatus('Download cancelled. The partial file was deleted.', 'info');
+      else setStatus(error instanceof Error ? error.message : String(error), 'fail');
+      const current = root.querySelector<HTMLButtonElement>('#offline-tts-download-model');
+      if (current) applyDownloadUi(current, false, originalLabel);
     } finally { if (progressListener) await progressListener.remove().catch(() => {}); }
   });
   section.querySelector<HTMLButtonElement>('#offline-tts-delete-model')?.addEventListener('click', async event => {
@@ -267,14 +293,11 @@ export function bindOfflineTtsSettings(root: HTMLElement, settings: AppSettings,
     button.disabled = true;
     setStatus('Generating a short offline voice preview…');
     try {
-      const result = await speakOfflineNeuralTts('Hello! This voice is generated directly on your device, without an internet connection.', {
-        modelId: settings.offlineTtsModel,
-        voiceId: settings.offlineTtsVoice,
-        locale: settings.offlineTtsLanguage,
-        delegate: settings.offlineTtsDelegate
+      await previewOfflineNeuralVoice('Hello! This voice is generated directly on your device, without an internet connection.', {
+        modelId: settings.offlineTtsModel, voiceId: settings.offlineTtsVoice,
+        locale: settings.offlineTtsLanguage, delegate: settings.offlineTtsDelegate
       });
-      if (!result) throw new Error('The selected offline model is not installed or is not supported on this device.');
-      setStatus(`Preview played with ${result.modelId} · ${result.voiceId}.`, 'pass');
+      setStatus(`Preview played with ${settings.offlineTtsModel} · ${settings.offlineTtsVoice}.`, 'pass');
     } catch (error) { setStatus(error instanceof Error ? error.message : String(error), 'fail'); }
     finally { button.disabled = false; }
   });
