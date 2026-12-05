@@ -478,7 +478,8 @@ public class OfflineTtsPlugin extends Plugin {
     }
 
     private void playStream(TtsStream stream, int requestGeneration, float playbackRate) throws Exception {
-        final BlockingQueue<StreamPacket> queue = new ArrayBlockingQueue<>(8);
+        final BlockingQueue<StreamPacket> queue = new ArrayBlockingQueue<>(128);
+        final long startedAt = SystemClock.elapsedRealtime();
         Thread producer = new Thread(() -> {
             try {
                 while (requestGeneration == playbackGeneration) {
@@ -486,14 +487,13 @@ public class OfflineTtsPlugin extends Plugin {
                     if (chunk == null) break;
                     float[] sourceSamples = chunk.getSamples();
                     if (sourceSamples == null || sourceSamples.length == 0) continue;
-                    // MediaPipe may reuse its chunk backing buffer on the next read.
-                    // Copy before queueing so playback never observes overwritten samples.
                     float[] stableSamples = Arrays.copyOf(sourceSamples, sourceSamples.length);
                     if (!queuePacketWhileActive(queue, new StreamPacket(stableSamples, chunk.getSampleRateHz(), null, false), requestGeneration)) return;
                 }
                 queuePacketWhileActive(queue, new StreamPacket(null, 0, null, true), requestGeneration);
             } catch (Exception error) {
-                try { queuePacketWhileActive(queue, new StreamPacket(null, 0, error, true), requestGeneration); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+                try { queuePacketWhileActive(queue, new StreamPacket(null, 0, error, true), requestGeneration); }
+                catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
             }
         }, "SpeakCoach-TTS-producer");
         producer.setDaemon(true);
@@ -502,75 +502,75 @@ public class OfflineTtsPlugin extends Plugin {
         AudioTrack output = null;
         int sampleRate = 0;
         long framesWritten = 0;
-        boolean receivedAudio = false;
-        int previousUnderruns = 0;
+        boolean finished = false;
+        boolean decided = false;
         try {
-            // Prime the queue with up to two chunks before opening playback. A bounded
-            // producer/consumer pipeline then lets inference run while AudioTrack drains.
-            List<StreamPacket> primed = new ArrayList<>();
-            while (primed.size() < 2 && requestGeneration == playbackGeneration) {
-                StreamPacket packet = queue.poll(15, TimeUnit.SECONDS);
+            // Prime at least ~800 ms. If synthesis is slower than playback, buffer
+            // the complete utterance before starting so a mid-range phone cannot stutter.
+            List<float[]> backlog = new ArrayList<>();
+            long backlogSamples = 0;
+            while (!finished && requestGeneration == playbackGeneration) {
+                StreamPacket packet = queue.poll(20, TimeUnit.SECONDS);
                 if (packet == null) throw new IllegalStateException("Offline TTS did not produce audio in time.");
                 if (packet.error != null) throw packet.error;
-                if (packet.finished) break;
-                if (packet.samples != null) primed.add(packet);
-            }
-            if (primed.isEmpty() && requestGeneration == playbackGeneration) throw new IllegalStateException("Offline TTS returned empty audio.");
-            for (StreamPacket packet : primed) {
-                float[] samples = packet.samples;
-                if (samples == null || samples.length == 0) continue;
-                if (output == null) {
-                    sampleRate = packet.sampleRateHz;
-                    int min = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT);
-                    if (min <= 0) throw new IllegalStateException("Android audio output is unavailable.");
-                    output = new AudioTrack.Builder()
-                            .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                            .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(sampleRate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-                            .setBufferSizeInBytes(Math.max(min * 4, sampleRate * 12))
-                            .setTransferMode(AudioTrack.MODE_STREAM)
-                            .build();
-                    if (output.getState() != AudioTrack.STATE_INITIALIZED) throw new IllegalStateException("Could not initialize Android audio playback.");
-                    try {
-                        float speed = Math.max(0.65f, Math.min(1.5f, playbackRate));
-                        if (Math.abs(speed - 1.0f) > 0.01f) output.setPlaybackParams(new PlaybackParams().setSpeed(speed).setPitch(1.0f));
-                    } catch (Exception ignored) { }
-                    track = output;
-                    output.play();
-                    notifyListeners("playbackStarted", new JSObject());
-                } else if (sampleRate != packet.sampleRateHz) throw new IllegalStateException("Offline TTS changed its sample rate during playback.");
-                receivedAudio = true;
-                framesWritten += writeAudioChunk(output, samples, requestGeneration);
-            }
-            while (requestGeneration == playbackGeneration) {
-                StreamPacket packet = queue.poll(15, TimeUnit.SECONDS);
-                if (packet == null) throw new IllegalStateException("Offline TTS audio stream stalled while playing.");
-                if (packet.error != null) throw packet.error;
-                if (packet.finished) break;
-                float[] samples = packet.samples;
-                if (samples == null || samples.length == 0) continue;
-                if (sampleRate != packet.sampleRateHz) throw new IllegalStateException("Offline TTS changed its sample rate during playback.");
-                receivedAudio = true;
-                framesWritten += writeAudioChunk(output, samples, requestGeneration);
-                if (Build.VERSION.SDK_INT >= 24 && output != null) {
-                    int underruns = output.getUnderrunCount();
-                    if (underruns > previousUnderruns) {
-                        previousUnderruns = underruns;
-                        JSObject diagnostic = new JSObject();
-                        diagnostic.put("count", underruns);
-                        notifyListeners("playbackUnderrun", diagnostic);
+                if (packet.finished) { finished = true; break; }
+                if (packet.samples == null || packet.samples.length == 0) continue;
+                if (sampleRate == 0) sampleRate = packet.sampleRateHz;
+                else if (sampleRate != packet.sampleRateHz) throw new IllegalStateException("Offline TTS changed its sample rate.");
+                backlog.add(packet.samples);
+                backlogSamples += packet.samples.length;
+                if (!decided) {
+                    double audioMs = backlogSamples * 1000.0 / sampleRate;
+                    if (audioMs >= 800.0) {
+                        decided = true;
+                        double rtf = (SystemClock.elapsedRealtime() - startedAt) / audioMs;
+                        android.util.Log.i("OfflineTts", "stream rtf=" + String.format(java.util.Locale.US, "%.2f", rtf)
+                                + (rtf <= 0.85 ? " -> streaming" : " -> buffer-all"));
+                        if (rtf <= 0.85) break;
                     }
                 }
             }
-            if (!receivedAudio && requestGeneration == playbackGeneration) throw new IllegalStateException("Offline TTS returned empty audio.");
-            // write() only queues samples. Wait until AudioTrack has played the tail
-            // before resolving speak(), otherwise IELTS can start recording too early.
-            if (output != null && requestGeneration == playbackGeneration) {
+            if (requestGeneration != playbackGeneration) return;
+            if (backlog.isEmpty()) throw new IllegalStateException("Offline TTS returned empty audio.");
+
+            int min = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT);
+            if (min <= 0) throw new IllegalStateException("Android audio output is unavailable.");
+            output = new AudioTrack.Builder()
+                    .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                    .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(sampleRate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                    .setBufferSizeInBytes(Math.max(min * 4, sampleRate * 12))
+                    .setTransferMode(AudioTrack.MODE_STREAM)
+                    .build();
+            if (output.getState() != AudioTrack.STATE_INITIALIZED) throw new IllegalStateException("Could not initialize Android audio playback.");
+            try {
+                float speed = Math.max(0.65f, Math.min(1.5f, playbackRate));
+                if (Math.abs(speed - 1.0f) > 0.01f) output.setPlaybackParams(new PlaybackParams().setSpeed(speed).setPitch(1.0f));
+            } catch (Exception ignored) { }
+            track = output;
+            output.play();
+            notifyListeners("playbackStarted", new JSObject());
+
+            for (float[] samples : backlog) {
+                if (requestGeneration != playbackGeneration) break;
+                framesWritten += writeAudioChunk(output, samples, requestGeneration);
+            }
+            backlog.clear();
+
+            while (!finished && requestGeneration == playbackGeneration) {
+                StreamPacket packet = queue.poll(20, TimeUnit.SECONDS);
+                if (packet == null) throw new IllegalStateException("Offline TTS audio stream stalled while playing.");
+                if (packet.error != null) throw packet.error;
+                if (packet.finished) { finished = true; break; }
+                if (packet.samples == null || packet.samples.length == 0) continue;
+                if (sampleRate != packet.sampleRateHz) throw new IllegalStateException("Offline TTS changed its sample rate during playback.");
+                framesWritten += writeAudioChunk(output, packet.samples, requestGeneration);
+            }
+            if (requestGeneration == playbackGeneration) {
                 drainTrack(output, framesWritten, sampleRate, playbackRate, requestGeneration);
                 if (requestGeneration == playbackGeneration) output.stop();
             }
         } finally {
             // Never close TtsStream while native inference is still inside readNext().
-            // Stop only invalidates the generation; the current native chunk must return first.
             boolean interrupted = false;
             while (producer.isAlive()) {
                 try { producer.join(1000); }
