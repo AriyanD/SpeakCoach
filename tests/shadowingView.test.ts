@@ -134,7 +134,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     document.body.appendChild(root);
     const prepareSpy = vi.spyOn(ttsService, 'preloadSentenceAudio').mockResolvedValue(true);
     await bootstrapApp(root, 'shadowing');
-    await new Promise(resolve => setTimeout(resolve, 50));
+    await vi.waitFor(() => expect(root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.getAttribute('aria-disabled')).toBe('true'), { timeout: 1500 });
 
     const toggle = root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
     expect(toggle).not.toBeNull();
@@ -160,7 +160,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     document.body.appendChild(root);
     const prepareSpy = vi.spyOn(ttsService, 'preloadSentenceAudio').mockResolvedValue(true);
     await bootstrapApp(root, 'shadowing');
-    await new Promise(resolve => setTimeout(resolve, 80));
+    await vi.waitFor(() => expect(root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.getAttribute('aria-disabled')).toBe('true'), { timeout: 1500 });
 
     expect(root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.getAttribute('aria-disabled')).toBe('true');
     expect(prepareSpy).not.toHaveBeenCalled();
@@ -179,6 +179,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(toggle?.getAttribute('aria-pressed')).toBe('false');
     const initialAutoTranslation = root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.getAttribute('aria-pressed');
     toggle?.click();
+    await vi.waitFor(() => expect(root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.classList.contains('is-on')).toBe(true), { timeout: 1500 });
     const updated = root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
     expect(updated?.classList.contains('is-on')).toBe(true);
     expect(updated?.getAttribute('aria-pressed')).toBe('true');
