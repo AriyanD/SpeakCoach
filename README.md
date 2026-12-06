@@ -74,7 +74,7 @@ SpeakCoach is a practice coach for people who want to practise speaking in multi
 - **Shadowing Trainer** – listen to a sentence, repeat it, and get word-level feedback on what you said and how closely your timing followed the model.
 - **IELTS Speaking** – practise Full test, Part 1, Part 2 (with a preparation timer and notes) or Part 3 using the bundled starter tests or AI-generated question sets, then receive a practice-estimate evaluation.
 
-There is **no SpeakCoach server and no subscription**. You connect your own AI providers (for example Google Gemini or Groq/Whisper) and the app talks to them directly from your device.
+There is **no SpeakCoach server and no subscription**. For online AI features, you connect your own providers (for example Google Gemini or Groq/Whisper), and the app communicates with them directly from your device. **SpeakCoach also includes a built-in offline text-to-speech engine:** after you download a compatible voice model, it can generate speech on your device without requiring a TTS API.
 
 ## Features
 
@@ -126,8 +126,6 @@ Six independent provider slots, each with its own configuration and **API 1 → 
 ### Built-in text-to-speech — generate speech without an API
 
 **SpeakCoach can turn written sentences and examiner prompts into spoken audio using its own downloadable neural voice models. You do not have to connect a TTS API to use this feature.** Once a compatible model is downloaded, speech is synthesized on the phone itself; generation does not send the text to an online TTS provider.
-
-There is **no SpeakCoach server and no subscription**. For online voice or other AI features, you connect your own providers (for example Google Gemini or Groq/Whisper); the app communicates with them directly from your device. The built-in offline TTS engine is separate and does not need an external provider.
 
 - Open **Settings → Built-in Voice Generator**, choose a model and download it. The available models are **Phonon (about 84 MiB, English US)**, **Kokoro (about 295 MB, nine locales)** and **PocketTTS (about 156 MB, English US)**.
 - The default **Built-in Voice Generator first** priority uses the downloaded local model first, then configured API providers, then Android system TTS. You can choose **Built-in Voice Generator → Android (no API)** to keep speech generation off online APIs, or **API → Built-in Voice Generator → Android** if you prefer online voices first.
