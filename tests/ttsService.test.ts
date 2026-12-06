@@ -183,6 +183,7 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
   it('reports a missing Android voice when a sentence finishes instantly without any speech-start event', async () => {
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
     vi.mocked(TextToSpeech.isLanguageSupported).mockResolvedValue({ supported: true });
+    vi.mocked(TextToSpeech.speak).mockClear();
     await saveAppSettings({ ttsPriority: 'android-only' });
     await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
       .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
