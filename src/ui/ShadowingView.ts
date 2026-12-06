@@ -287,7 +287,7 @@ async function startShadowingAudioSetGeneration(
     toggle?.classList.remove('is-on');
     toggle?.setAttribute('aria-disabled', 'true');
     toggle?.setAttribute('aria-pressed', 'false');
-    const message = 'Unavailable with API priority: this button only generates offline audio in the background. Change Speech source priority to Built-in Voice Generator first to use it.';
+    const message = 'Background audio preparation is an offline-only feature. It does not run when Speech source priority is set to API.';
     toggle?.setAttribute('aria-label', message);
     toggle?.setAttribute('title', message);
     toggle?.setAttribute('data-tooltip', message);
@@ -665,7 +665,7 @@ export function renderShadowingView(
     : 100;
   const autoAudioUnavailable = state.ttsPriority === 'api-first';
   const autoAudioTooltip = autoAudioUnavailable
-    ? 'Unavailable with API priority: this button only generates offline audio in the background. Change Speech source priority to Built-in Voice Generator first to use it.'
+    ? 'Background audio preparation is an offline-only feature. It does not run when Speech source priority is set to API.'
     : state.autoDownloadShadowingAudio
       ? 'ON: Prepare the selected set now, and prepare new or previously saved sets whenever you select them.'
       : 'OFF: Turn on to prepare the selected set immediately and prepare new or previously saved sets whenever you select them.';
