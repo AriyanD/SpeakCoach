@@ -74,7 +74,7 @@ SpeakCoach is a practice coach for people who want to practise speaking in multi
 - **Shadowing Trainer** – listen to a sentence, repeat it, and get word-level feedback on what you said and how closely your timing followed the model.
 - **IELTS Speaking** – practise Full test, Part 1, Part 2 (with a preparation timer and notes) or Part 3 using the bundled starter tests or AI-generated question sets, then receive a practice-estimate evaluation.
 
-There is **no SpeakCoach server and no subscription**. You connect your own AI providers (for example Google Gemini or Groq/Whisper) and the app talks to them directly from your device.
+There is **no SpeakCoach server and no subscription**. For online AI features, you connect your own providers (for example Google Gemini or Groq/Whisper), and the app communicates with them directly from your device. **SpeakCoach also includes a built-in offline text-to-speech engine:** after you download a compatible voice model, it can generate speech on your device without requiring a TTS API.
 
 ## Features
 
@@ -123,6 +123,16 @@ Six independent provider slots, each with its own configuration and **API 1 → 
 | Question & Sentence Generator | Creates IELTS sets and shadowing sentences | Previously generated sets stay available |
 | Translation & Grammar | Translates sentences, selected words and generated sets; explains grammar and supports follow-up tutor chat | No offline translation or AI explanation; configure an online provider |
 
+### Built-in text-to-speech — generate speech without an API
+
+**SpeakCoach can turn written sentences and examiner prompts into spoken audio using its own downloadable neural voice models. You do not have to connect a TTS API to use this feature.** Once a compatible model is downloaded, speech is synthesized on the phone itself; generation does not send the text to an online TTS provider.
+
+- Open **Settings → Built-in Voice Generator**, choose a model and download it. The available models are **Phonon (about 84 MiB, English US)**, **Kokoro (about 295 MB, nine locales)** and **PocketTTS (about 156 MB, English US)**.
+- The default **Built-in Voice Generator first** priority uses the downloaded local model first, then configured API providers, then Android system TTS. You can choose **Built-in Voice Generator → Android (no API)** to keep speech generation off online APIs, or **API → Built-in Voice Generator → Android** if you prefer online voices first.
+- For a language supported by the selected installed model, the built-in generator works without an API key and can synthesize speech offline. Phonon and PocketTTS support English (US); Kokoro supports English (US/UK), Spanish, French, Hindi, Italian, Brazilian Portuguese, Mandarin Chinese and Japanese.
+- If the model is not downloaded, the device is unsupported, or the requested language is not supported by that model, SpeakCoach follows the selected priority and may use an API or Android system TTS. Android system voices may themselves require a network connection unless an offline voice is installed.
+- Model downloads are optional and are not bundled in the APK. Download size, available storage, first-run model loading and phone performance affect the experience; Kokoro is intended for higher-end phones.
+
 API 2 is an **opt-in backup account** per slot. A connection test is tied to the exact provider, endpoint, model/voice and key, and stays valid for 30 days; when an API needs a re-test, is cooling down after a rate limit, or the app falls back to the offline tier, SpeakCoach tells you why instead of failing silently. **Settings → Test all APIs** re-tests every configured account in one go and saves a slot only when all its configured online accounts pass.
 
 Supported provider types include OpenAI-compatible endpoints, custom OpenAI-compatible gateways, Azure, ElevenLabs, Google Gemini, Whisper-style transcription (for example Groq) and Android's built-in speech services.
@@ -140,6 +150,7 @@ Supported provider types include OpenAI-compatible endpoints, custom OpenAI-comp
 - No analytics backend and no SpeakCoach-operated server; requests go straight to the providers you configure.
 - API keys are stored with **Android Keystore (AES-GCM)** and are never silently downgraded to plaintext.
 - Android automatic cloud backup is disabled; use the manual backup instead.
+- **Updates are user-initiated:** the app checks for updates only when you tap the check button in Settings. Downloading and installing are separate actions; before installation, the APK's SHA-256 digest is checked and Android's own package installer asks for confirmation. SpeakCoach does not silently reinstall itself or launch at device boot.
 - Microphone and TTS are released when the app goes to the background.
 - Saved AI voice audio is a device-local cache for up to three sentence sets, including the active set (budgeted at roughly 30 MB per set); when another set is cached, the oldest inactive set is evicted. The cache is never included in backups, and your own microphone recordings are never stored in it.
 
@@ -151,7 +162,7 @@ SpeakCoach is a practice tool, not an exam:
 - **Pronunciation is not given an IELTS band.** Speech-recognition confidence is not a valid pronunciation measure, so the app marks it "Not assessed".
 - **Shadowing scores are approximate** (word matching, alignment, timing); there is no phoneme-level assessment.
 - **Only five bundled IELTS starter tests.** Generating new question sets and evaluating answers need an online AI provider; sets you generated earlier stay available offline.
-- **Offline recognition depends on your phone.** Android's recognizer may still need a network connection.
+- **Offline neural text-to-speech requires a downloaded compatible model.** Phonon and PocketTTS are English-US only; Kokoro supports nine locales. Without a matching installed model, the selected priority may fall back to an online API or Android system voice.
 - Online AI features use **your** provider accounts and quota. A successful connection test does not certify a provider's accuracy.
 
 ## Install
@@ -167,7 +178,7 @@ Requires Android 6.0 (API 23) or newer. Android 5.1 (API 22) and older are not s
 
 ## Quick start
 
-1. **Get an API key.** Free-tier friendly options: [Google AI Studio](https://aistudio.google.com/app/apikey) (Gemini) and [Groq](https://console.groq.com/keys) (Whisper transcription).
+1. **You can use built-in text-to-speech without an API.** In Settings → Built-in Voice Generator, download a compatible voice model and keep the default Built-in Voice Generator first priority (or select Offline only). API keys are still needed for online AI features such as question/sentence generation, IELTS evaluation and translation. If you want online TTS or STT providers too, configure them in their own slots; options include [Google AI Studio](https://aistudio.google.com/app/apikey) and [Groq](https://console.groq.com/keys).
 2. In **Settings**, configure each of the **six slots separately**: choose its provider, enter its API key (and Base URL/model when required), tap **Test**, then **Save**. The six slots are Voice/TTS, Shadowing analysis, IELTS Speech-to-Text, IELTS Evaluator, Question & Sentence Generator, and **Shadowing Translator**. The translator has its own independent API configuration; set it up too if you want sentence/word translation. You can enable API 2 as a fallback inside each slot. After restoring a backup, or when a test is older than 30 days, use **Settings → Test all APIs** to re-check everything at once. **Quick Setup** can pre-fill API 1 and API 2 for you.
 3. **Shadowing:** choose a language, topic and level, or switch to the English-only IELTS sentence mode. Listen, use Translate / Explain Grammar when needed, then record yourself. Enable automatic next-sentence playback if you prefer hands-free practice.
 4. **IELTS Speaking:** start one of the five bundled starter tests right away, or tap *Get new question sets* for fresh AI-generated ones. Choose a test mode, practise, then review the result screen and *Test History*.
