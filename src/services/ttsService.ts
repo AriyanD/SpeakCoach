@@ -683,7 +683,9 @@ async function synthesizeOnlineNeuralAudioUnshared(
     const modelId = modelIdPart?.trim() || 'eleven_multilingual_v2';
     const languageCode = getElevenLabsLanguageCode(locale, modelId);
     if (!languageCode) {
-      throw new Error(`ElevenLabs ${modelId} does not list ${locale} as a supported language. The device voice will be used instead.`);
+      throw new Error(
+        `ElevenLabs model "${modelId}" does not support ${locale}. Persian requires Eleven v3 or Eleven v4; otherwise choose a TTS provider whose model supports Persian. The device voice fallback will be attempted.`
+      );
     }
 
     const res = await nativeHttpRequest<string>(
