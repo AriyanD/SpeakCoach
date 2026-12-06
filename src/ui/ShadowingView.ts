@@ -304,12 +304,17 @@ function startShadowingAudioSetGeneration(
   languageCode: string,
   difficulty: ShadowingDifficulty
 ): void {
+  const setId = `${languageCode}:${difficulty}:${set.id}`;
+  const status = shadowingAudioSetStatus.get(setId);
+  if (status === 'running' || status === 'done' || status === 'failed') return;
+  const requestToken = ++shadowingAudioGenerationToken;
   const locale = getShadowingLanguage(languageCode).locale;
   void getOfflineAudioPrepBlockReason(locale).then(reason => {
+    if (requestToken !== shadowingAudioGenerationToken || !container.isConnected || state.languageCode !== languageCode || !state.autoDownloadShadowingAudio) return;
     autoAudioBlockReason = reason;
-    if (container.isConnected) applyAutoAudioAvailability(container, reason);
+    applyAutoAudioAvailability(container, reason);
     if (reason) return;
-    void runShadowingAudioSetGeneration(container, set, languageCode, difficulty);
+    void runShadowingAudioSetGeneration(container, set, languageCode, difficulty, requestToken);
   }).catch(() => undefined);
 }
 
@@ -317,11 +322,13 @@ async function runShadowingAudioSetGeneration(
   container: HTMLElement,
   set: { id: string; createdAt?: number; sentences: ShadowingSentence[] },
   languageCode: string,
-  difficulty: ShadowingDifficulty
+  difficulty: ShadowingDifficulty,
+  token: number
 ): Promise<void> {
   // This batch operation is intentionally offline-only; it must never bypass
   // the user's API-first source priority by generating local audio in background.
   const latestSettings = await loadAppSettings();
+  if (token !== shadowingAudioGenerationToken || !container.isConnected || state.languageCode !== languageCode || !state.autoDownloadShadowingAudio) return;
   state.ttsPriority = latestSettings.ttsPriority;
   if (state.ttsPriority === 'api-first' || state.ttsPriority === 'android-only') {
     const toggle = container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
@@ -338,7 +345,6 @@ async function runShadowingAudioSetGeneration(
   const setId = `${languageCode}:${difficulty}:${set.id}`;
   const status = shadowingAudioSetStatus.get(setId);
   if (status === 'running' || status === 'done' || status === 'failed') return;
-  const token = ++shadowingAudioGenerationToken;
   const locale = getShadowingLanguage(languageCode).locale;
   const progress: ShadowingAudioGenerationProgress = {
     setId, completed: 0, total: set.sentences.length, failed: 0, errorMessage: '', active: true
