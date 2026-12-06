@@ -197,27 +197,35 @@ async function findCachedOfflineActiveSetAudio(
 }
 
 async function ensureAndroidTtsLanguageAvailable(locale: string): Promise<void> {
-  // The Android system voice catalogue varies by device and installed TTS engine.
-  // Ask the active engine instead of maintaining a hard-coded language blacklist.
   if (!Capacitor.isNativePlatform()) return;
+
+  // If any bundled neural model supports this language, Android voice discovery
+  // is irrelevant: the app has an offline synthesis route for it.
+  const supportedByAnyOfflineModel = (['phonon', 'kokoro', 'pocket'] as const).some(modelId =>
+    isOfflineTtsLocaleSupported(modelId, locale, resolveOfflineVoice(modelId, locale, undefined))
+  );
+  if (supportedByAnyOfflineModel) return;
+
+  // Android's voice catalogue is device/engine-specific. Only an explicitly
+  // local voice is sufficient here; a network voice is not an offline fallback.
+  // Fail closed when the catalogue is empty, malformed, or unavailable. The old
+  // fail-open behavior silently called speak(), which can resolve without audio
+  // when the requested language data is not installed on the device.
   try {
-    const { voices } = await TextToSpeech.getSupportedVoices();
-    // An empty catalogue can mean the Android engine is still initializing; do not
-    // misclassify that transient state as a language limitation.
-    if (!voices.length) return;
+    const result = await TextToSpeech.getSupportedVoices();
+    const voices = Array.isArray(result?.voices) ? result.voices : [];
     const languageCode = locale.split('-')[0].toLowerCase();
     const hasLocalAndroidVoice = voices.some(voice =>
-      voice.localService && voice.lang.split('-')[0].toLowerCase() === languageCode
+      voice?.localService === true &&
+      typeof voice.lang === 'string' &&
+      voice.lang.split('-')[0].toLowerCase() === languageCode
     );
-    const supportedByAnyOfflineModel = (['phonon', 'kokoro', 'pocket'] as const).some(modelId =>
-      isOfflineTtsLocaleSupported(modelId, locale, resolveOfflineVoice(modelId, locale, undefined))
-    );
-    if (!hasLocalAndroidVoice && !supportedByAnyOfflineModel) throw new TtsLanguageRequiresApiError(locale);
+    if (hasLocalAndroidVoice) return;
   } catch (error) {
-    if (error instanceof TtsLanguageRequiresApiError) throw error;
-    // If the capability query itself is unavailable, preserve the normal speak
-    // attempt rather than incorrectly declaring the language unsupported.
+    console.warn('[ttsService] Could not verify installed local Android TTS voices.', error);
   }
+
+  throw new TtsLanguageRequiresApiError(locale);
 }
 
 function offlineModelName(model: string): string {
