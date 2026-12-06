@@ -1082,6 +1082,8 @@ export function renderShadowingView(
     loadAppSettings()
   ]).then(([reason, latestSettings]) => {
     const blockReason = reason ?? getAudioPrepPriorityBlockReason(latestSettings.ttsPriority);
+    state.autoDownloadShadowingAudio = latestSettings.autoDownloadShadowingAudio;
+    state.ttsPriority = latestSettings.ttsPriority;
     autoAudioBlockReason = blockReason;
     if (viewGeneration === shadowingViewGeneration && container.isConnected) applyAutoAudioAvailability(container, blockReason);
   }).catch(() => undefined);
@@ -1242,14 +1244,14 @@ export function renderShadowingView(
     renderShadowingView(container, summary);
   });
   container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.addEventListener('click', async () => {
-    const latestSettings = await loadAppSettings();
-    state.autoDownloadShadowingAudio = latestSettings.autoDownloadShadowingAudio;
-    state.ttsPriority = latestSettings.ttsPriority;
     if (!state.autoDownloadShadowingAudio && autoAudioBlockReason && state.ttsPriority !== 'api-first') {
       state.statusMessage = `Automatic audio preparation is unavailable: ${autoAudioBlockReason}`;
       renderShadowingView(container, summary);
       return;
     }
+    const latestSettings = await loadAppSettings();
+    state.autoDownloadShadowingAudio = latestSettings.autoDownloadShadowingAudio;
+    state.ttsPriority = latestSettings.ttsPriority;
     if (state.ttsPriority === 'api-first' && !state.autoDownloadShadowingAudio) {
       const toggle = container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
       if (toggle) {
