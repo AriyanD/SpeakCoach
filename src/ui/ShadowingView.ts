@@ -1710,7 +1710,7 @@ export function renderShadowingView(
       if (playbackToken !== shadowingModelPlaybackToken) return;
       if (error instanceof TtsLanguageRequiresApiError) {
         const language = getShadowingLanguage(error.locale.split('-')[0]).label;
-        const message = `No offline voice supports ${language}. Connect and test a TTS API in Settings → Voice/TTS, and choose a priority that allows API playback.`;
+        const message = `No compatible offline voice is available or could be verified for ${language}. Connect and test a TTS API in Settings → Voice/TTS, and choose a priority that allows API playback.`;
         state.statusMessage = previousStatusMessage;
         state.playbackPopupError = message;
         const popupToken = playbackToken;
