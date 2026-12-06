@@ -309,8 +309,10 @@ function startShadowingAudioSetGeneration(
   if (status === 'running' || status === 'done' || status === 'failed') return;
   const requestToken = ++shadowingAudioGenerationToken;
   const locale = getShadowingLanguage(languageCode).locale;
-  void getOfflineAudioPrepBlockReason(locale).then(reason => {
-    if (requestToken !== shadowingAudioGenerationToken || !container.isConnected || state.languageCode !== languageCode || !state.autoDownloadShadowingAudio) return;
+  void Promise.all([getOfflineAudioPrepBlockReason(locale), loadAppSettings()]).then(([reason, latestSettings]) => {
+    if (requestToken !== shadowingAudioGenerationToken || !container.isConnected || state.languageCode !== languageCode || !latestSettings.autoDownloadShadowingAudio) return;
+    state.autoDownloadShadowingAudio = true;
+    state.ttsPriority = latestSettings.ttsPriority;
     autoAudioBlockReason = reason;
     applyAutoAudioAvailability(container, reason);
     if (reason) return;
