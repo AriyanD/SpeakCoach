@@ -4822,7 +4822,8 @@ html.sc-session-focus .bottom-nav { display: none !important; }
 .sh-auto-download-toggle::after { content:attr(data-tooltip); position:absolute; left:50%; bottom:calc(100% + 9px); z-index:100; width:max-content; max-width:min(280px,80vw); padding:8px 10px; border:1px solid var(--border); border-radius:9px; background:var(--bg-elevated); color:var(--text-primary); box-shadow:0 5px 18px #0002; font-size:.72rem; font-weight:500; line-height:1.4; text-align:left; white-space:normal; opacity:0; visibility:hidden; transform:translate(-50%,4px); pointer-events:none; transition:opacity .15s ease,transform .15s ease,visibility .15s ease; }
 .sh-auto-download-toggle:hover::after,
 .sh-auto-download-toggle:focus-visible::after,
-.sh-auto-download-toggle:active::after { opacity:1; visibility:visible; transform:translate(-50%,0); }
+.sh-auto-download-toggle:active::after,
+.sh-auto-download-toggle.show-unavailable-tooltip::after { opacity:1; visibility:visible; transform:translate(-50%,0); }
 /* Heartbeat while audio is being prepared in the background (lub-dub fade on the icon only). */
 #sh-auto-download-audio-toggle.is-processing .sh-auto-audio-icon { animation:sh-audio-heartbeat 1100ms ease-in-out infinite; transform-origin:center; }
 @keyframes sh-audio-heartbeat {
