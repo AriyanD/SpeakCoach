@@ -144,7 +144,9 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
 
     toggle?.click();
     expect(root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.getAttribute('aria-pressed')).toBe('false');
-    expect(document.querySelector('.app-toast')?.textContent).toContain('only generates offline audio in the background');
+    await vi.waitFor(() => {
+      expect(document.querySelector('.app-toast')?.textContent).toContain('only generates offline audio in the background');
+    }, { timeout: 1500 });
     expect(prepareSpy).not.toHaveBeenCalled();
 
     const { loadAppSettings } = await import('../src/storage/appSettings');
