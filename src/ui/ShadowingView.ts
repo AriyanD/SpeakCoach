@@ -23,7 +23,6 @@ import {
 } from '../services/shadowingScorer';
 import { recordLastShadowingAttempt } from '../services/shadowingTelemetry';
 import { loadAppSettings, saveAppSettings, type AppSettings } from '../storage/appSettings';
-import { showToast } from './toast';
 import type { GlobalTierSummary } from '../services/tierManager';
 import { clearPreloadedSentenceAudio, playAudioDataUrl, preloadSentenceAudio, speakSentenceWithTierFallback, stopAllTts } from '../services/ttsService';
 import { activateShadowingAudioSet, getActiveShadowingAudioSet } from '../services/shadowingAudioStore';
