@@ -1,3 +1,9 @@
+## 1.4.3 — 2026-12-06
+
+### Improved
+- Expanded the onboarding guide to eight pages and moved the built-in Voice Generator instructions into a dedicated page 7, with chatbot help now on page 8.
+- Updated the English and Persian README files to explain offline voice-model selection, download and language/device trade-offs.
+
 ## 1.4.2 — 2026-12-05
 
 ### Added
