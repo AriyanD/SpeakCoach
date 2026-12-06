@@ -70,6 +70,8 @@
 .sc-ui.sc-shadowing #sh-generate-ai-btn { flex: 1 1 auto; min-width: 0; white-space: normal; background: var(--sc-accent); border-color: transparent; color: var(--sc-on-accent); }
 .sc-ui.sc-shadowing .sh-translation-toggle { flex: none; width: 48px; min-width: 48px; padding: 0; }
 .sc-ui.sc-shadowing .sh-translation-toggle.is-on { background: var(--sc-accent-soft); border-color: var(--sc-accent); color: var(--sc-accent); }
+.sc-ui.sc-shadowing .sh-auto-download-toggle.is-unavailable { opacity: .42; cursor: not-allowed; filter: grayscale(.65); }
+.sc-ui.sc-shadowing .sh-auto-download-toggle.is-unavailable:hover { transform: none; }
 .sc-ui.sc-shadowing .ielts-loading-spinner { display: inline-block; width: 16px; height: 16px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: sc-spin .8s linear infinite; }
 
 /* Joined set stepper: [<] [3/12] [>] (DOM order is unchanged; CSS order reorders the segments) */
