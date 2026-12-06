@@ -30,7 +30,8 @@ vi.mock('@capacitor-community/text-to-speech', () => ({
     speak: vi.fn().mockResolvedValue(undefined),
     stop: vi.fn().mockResolvedValue(undefined),
     addListener: vi.fn().mockResolvedValue({ remove: vi.fn().mockResolvedValue(undefined) }),
-    getSupportedVoices: vi.fn().mockResolvedValue({ voices: [{ default: true, lang: 'en-US', localService: true, name: 'English', voiceURI: 'test-en' }] })
+    getSupportedVoices: vi.fn().mockResolvedValue({ voices: [{ default: true, lang: 'en-US', localService: true, name: 'English', voiceURI: 'test-en' }] }),
+    isLanguageSupported: vi.fn().mockResolvedValue({ supported: false })
   }
 }));
 
@@ -74,6 +75,7 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
   beforeEach(async () => {
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(false);
     vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({ voices: [{ default: true, lang: 'en-US', localService: true, name: 'English', voiceURI: 'test-en' }] });
+    vi.mocked(TextToSpeech.isLanguageSupported).mockResolvedValue({ supported: false });
     // Capacitor Preferences has its own persistent store in jsdom; clearing only
     // localStorage leaves stale provider configs, API keys and verification data.
     await Preferences.clear();
@@ -100,6 +102,7 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
     vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({
       voices: [{ default: true, lang: 'en-US', localService: true, name: 'English', voiceURI: 'test-en' }]
     });
+    vi.mocked(TextToSpeech.isLanguageSupported).mockResolvedValue({ supported: false });
     await saveAppSettings({ ttsPriority: 'offline-first', offlineTtsModel: 'kokoro' });
     await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
       .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
@@ -133,6 +136,19 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
   it('requires an online API when Android returns an empty voice catalogue for an unsupported language', async () => {
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
     vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({ voices: [] });
+    vi.mocked(TextToSpeech.isLanguageSupported).mockResolvedValue({ supported: false });
+    await saveAppSettings({ ttsPriority: 'android-only' });
+    await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
+      .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
+    expect(TextToSpeech.speak).not.toHaveBeenCalled();
+  });
+
+  it('rejects a listed Android voice when the engine reports missing language resources', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({
+      voices: [{ default: true, lang: 'fa-IR', localService: true, name: 'Persian', voiceURI: 'test-fa' }]
+    });
+    vi.mocked(TextToSpeech.isLanguageSupported).mockResolvedValue({ supported: false });
     await saveAppSettings({ ttsPriority: 'android-only' });
     await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
       .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
@@ -142,6 +158,7 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
   it('requires an online API when Android voice discovery fails for an unsupported language', async () => {
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
     vi.mocked(TextToSpeech.getSupportedVoices).mockRejectedValue(new Error('TTS engine is not initialized'));
+    vi.mocked(TextToSpeech.isLanguageSupported).mockRejectedValue(new Error('TTS engine is not initialized'));
     await saveAppSettings({ ttsPriority: 'android-only' });
     await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
       .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
@@ -150,9 +167,9 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
 
   it('allows Persian Android playback when an explicitly local Persian voice exists', async () => {
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
-    vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({
-      voices: [{ default: true, lang: 'fa-IR', localService: true, name: 'Persian', voiceURI: 'test-fa' }]
-    });
+    // The engine capability check, not the possibly stale voice catalogue, is authoritative.
+    vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({ voices: [] });
+    vi.mocked(TextToSpeech.isLanguageSupported).mockResolvedValue({ supported: true });
     await saveAppSettings({ ttsPriority: 'android-only' });
     await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
       .resolves.toMatchObject({ activeTier: { providerId: 'android_native_tts' } });
