@@ -274,6 +274,7 @@ function updateShadowingAudioGenerationProgress(container: HTMLElement, progress
 // Why automatic audio preparation cannot run right now (null = it can). Refreshed
 // asynchronously after every render; the click handler reads this cached value.
 let autoAudioBlockReason: string | null = null;
+let shadowingAudioSettingsRevision = 0;
 const DETERMINISTIC_AUDIO_PREP_ERROR = /not installed|does not support|not supported on this device|Android system voice only/i;
 
 function getAudioPrepPriorityBlockReason(priority: AppSettings['ttsPriority']): string | null {
@@ -654,6 +655,7 @@ export function renderShadowingView(
   summary: GlobalTierSummary
 ): () => void {
   const viewGeneration = ++shadowingViewGeneration;
+  const audioSettingsRevision = shadowingAudioSettingsRevision;
   if (!sentenceSetHistory) {
     container.innerHTML = '<div class="shadowing-page shadowing-main-card"><p class="card-subtitle" role="status">Preparing your offline sentence library…</p></div>';
     void ensureSentenceSetHistory().then(history => {
@@ -1081,11 +1083,17 @@ export function renderShadowingView(
     getOfflineAudioPrepBlockReason(getShadowingLanguage(state.languageCode).locale),
     loadAppSettings()
   ]).then(([reason, latestSettings]) => {
-    if (viewGeneration !== shadowingViewGeneration || !container.isConnected) return;
+    if (viewGeneration !== shadowingViewGeneration || audioSettingsRevision !== shadowingAudioSettingsRevision || !container.isConnected) return;
     const blockReason = reason ?? getAudioPrepPriorityBlockReason(latestSettings.ttsPriority);
+    const settingsChanged = state.autoDownloadShadowingAudio !== latestSettings.autoDownloadShadowingAudio ||
+      state.ttsPriority !== latestSettings.ttsPriority;
     state.autoDownloadShadowingAudio = latestSettings.autoDownloadShadowingAudio;
     state.ttsPriority = latestSettings.ttsPriority;
     autoAudioBlockReason = blockReason;
+    if (settingsChanged) {
+      renderShadowingView(container, summary);
+      return;
+    }
     applyAutoAudioAvailability(container, blockReason);
   }).catch(() => undefined);
   void isBuiltInVoiceGeneratorAvailable(getShadowingLanguage(state.languageCode).locale).then(available => {
@@ -1245,6 +1253,7 @@ export function renderShadowingView(
     renderShadowingView(container, summary);
   });
   container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.addEventListener('click', async () => {
+    shadowingAudioSettingsRevision++;
     if (!state.autoDownloadShadowingAudio && autoAudioBlockReason && state.ttsPriority !== 'api-first') {
       state.statusMessage = `Automatic audio preparation is unavailable: ${autoAudioBlockReason}`;
       renderShadowingView(container, summary);
