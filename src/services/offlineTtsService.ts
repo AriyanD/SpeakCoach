@@ -1,18 +1,20 @@
 import { loadAppSettings } from '../storage/appSettings';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
-export type OfflineTtsModelId = 'phonon' | 'kokoro' | 'pocket';
+export type OfflineTtsModelId = 'phonon' | 'supertonic' | 'pocket';
 export type OfflineTtsDelegate = 'auto' | 'cpu' | 'gpu';
 
 export interface OfflineTtsStatus {
   supported: boolean;
   androidApi: number;
   phononInstalled: boolean;
-  kokoroInstalled: boolean;
+  supertonicInstalled: boolean;
   pocketInstalled?: boolean;
   phononBytes: number;
-  kokoroBytes: number;
+  supertonicBytes: number;
   pocketBytes?: number;
+  /** Native stage that interrupted the previous app run; automatic Supertonic use is paused until a manual preview succeeds. */
+  supertonicCrashStage?: string;
 }
 
 interface NativePlugin {
@@ -20,31 +22,23 @@ interface NativePlugin {
   downloadModel(options: { modelId: OfflineTtsModelId }): Promise<{ installed: boolean; bytes: number; sha256?: string }>;
   cancelDownload(): Promise<{ cancelled: boolean }>;
   deleteModel(options: { modelId: OfflineTtsModelId }): Promise<{ deleted: boolean }>;
-  speak(options: { text: string; modelId: OfflineTtsModelId; voiceId: string; rate: number; delegate: OfflineTtsDelegate; locale?: string }): Promise<{ cancelled?: boolean; modelId?: OfflineTtsModelId; voiceId?: string }>;
   synthesize(options: { text: string; modelId: OfflineTtsModelId; voiceId: string; rate: number; delegate: OfflineTtsDelegate; locale?: string; priority?: OfflineSynthesisPriority }): Promise<{ audioDataUrl: string; sampleRateHz: number }>;
   exportModel(options: { modelId: OfflineTtsModelId }): Promise<{ exported: boolean; bytes?: number }>;
   importModel(options: { modelId: OfflineTtsModelId }): Promise<{ imported: boolean; bytes: number; sha256?: string }>;
   stop(): Promise<{ stopped: boolean }>;
-  addListener(eventName: 'downloadProgress' | 'playbackStarted', listener: (event: any) => void): Promise<{ remove: () => Promise<void> }>;
+  addListener(eventName: 'downloadProgress', listener: (event: any) => void): Promise<{ remove: () => Promise<void> }>;
 }
 
 const OfflineTts = registerPlugin<NativePlugin>('OfflineTts');
 const UNAVAILABLE: OfflineTtsStatus = {
-  supported: false, androidApi: 0, phononInstalled: false, kokoroInstalled: false,
-  pocketInstalled: false, phononBytes: 0, kokoroBytes: 0, pocketBytes: 0
+  supported: false, androidApi: 0, phononInstalled: false, supertonicInstalled: false,
+  pocketInstalled: false, phononBytes: 0, supertonicBytes: 0, pocketBytes: 0, supertonicCrashStage: ''
 };
 
 export type OfflineSynthesisPriority = 'foreground' | 'background';
 
 export class OfflineTtsDownloadCancelledError extends Error {
   constructor() { super('Download cancelled.'); this.name = 'OfflineTtsDownloadCancelledError'; }
-}
-
-export class OfflineTtsCancelledError extends Error {
-  constructor() {
-    super('Offline TTS playback was cancelled.');
-    this.name = 'OfflineTtsCancelledError';
-  }
 }
 
 let statusCache: { value: OfflineTtsStatus; at: number } | null = null;
@@ -60,21 +54,26 @@ export async function getOfflineTtsStatus(force = false): Promise<OfflineTtsStat
   } catch { return UNAVAILABLE; }
 }
 
+/** A prior native crash blocks background/automatic Supertonic use until a manual preview succeeds. */
+export function isOfflineModelCrashBlocked(status: OfflineTtsStatus, modelId: OfflineTtsModelId): boolean {
+  return modelId === 'supertonic' && Boolean(status.supertonicCrashStage);
+}
+
 /** True only when the configured built-in model is installed and supports this locale. */
 export async function isBuiltInVoiceGeneratorAvailable(locale: string): Promise<boolean> {
   try {
     const [settings, status] = await Promise.all([loadAppSettings(), getOfflineTtsStatus()]);
     if (!status.supported || settings.ttsPriority === 'android-only') return false;
     const model = settings.offlineTtsModel;
-    const installed = model === 'kokoro' ? status.kokoroInstalled
+    const installed = model === 'supertonic' ? status.supertonicInstalled
       : model === 'pocket' ? Boolean(status.pocketInstalled) : status.phononInstalled;
-    if (!installed) return false;
+    if (!installed || isOfflineModelCrashBlocked(status, model)) return false;
     const voiceId = resolveOfflineVoice(model, locale, settings.offlineTtsVoice);
     return isOfflineTtsLocaleSupported(model, locale, voiceId);
   } catch { return false; }
 }
 
-export async function downloadOfflineTtsModel(modelId: OfflineTtsModelId = 'kokoro') {
+export async function downloadOfflineTtsModel(modelId: OfflineTtsModelId = 'supertonic') {
   if (!Capacitor.isNativePlatform()) throw new Error('Offline neural voices can only be installed in the Android app.');
   try {
     const result = await OfflineTts.downloadModel({ modelId });
@@ -91,7 +90,7 @@ export async function cancelOfflineTtsModelDownload(): Promise<boolean> {
   return (await OfflineTts.cancelDownload().catch(() => ({ cancelled: false }))).cancelled;
 }
 
-export async function deleteOfflineTtsModel(modelId: OfflineTtsModelId = 'kokoro'): Promise<void> {
+export async function deleteOfflineTtsModel(modelId: OfflineTtsModelId = 'supertonic'): Promise<void> {
   if (!Capacitor.isNativePlatform()) throw new Error('Offline neural voices can only be managed in the Android app.');
   await OfflineTts.deleteModel({ modelId });
   invalidateOfflineTtsStatus();
@@ -108,33 +107,29 @@ export function isOfflineTtsLocaleSupported(modelId: OfflineTtsModelId, locale: 
   if (modelId === 'pocket') {
     return (cleanLocale === 'en-us' || cleanLocale === 'en') && /^(alba|marius|javert|jean|fantine|cosette|eponine|azelma)$/.test(voiceId);
   }
-  const normalized = cleanLocale === 'zh-cn' || cleanLocale === 'zh' ? 'cmn' : cleanLocale;
-  const language = normalized.split('-')[0];
-  if (language === 'en') return ['en', 'en-us', 'en-gb'].includes(normalized);
-  if (language === 'pt') return ['pt', 'pt-br'].includes(normalized);
-  return ['es', 'fr', 'hi', 'it', 'cmn', 'ja'].includes(language);
+  // Supertonic 3 is language-agnostic across voices: any region of a supported language is accepted.
+  return supertonicLanguageForLocale(cleanLocale) !== null;
 }
 
-export function resolveOfflineVoice(modelId: OfflineTtsModelId, locale: string | undefined, requestedVoice: string | undefined): string {
-  const cleanLocale = (locale ?? 'en-US').toLowerCase().replace('_', '-');
+/** The 31 languages published for Supertonic 3. Persian (fa) and Chinese (zh) are NOT among them. */
+export const SUPERTONIC_LANGUAGES: ReadonlySet<string> = new Set([
+  'en', 'ko', 'ja', 'ar', 'bg', 'cs', 'da', 'de', 'el', 'es', 'et', 'fi', 'fr', 'hi', 'hr', 'hu',
+  'id', 'it', 'lt', 'lv', 'nl', 'pl', 'pt', 'ro', 'ru', 'sk', 'sl', 'sv', 'tr', 'uk', 'vi'
+]);
+
+export function supertonicLanguageForLocale(locale: string | undefined): string | null {
+  const primary = (locale ?? '').toLowerCase().replace('_', '-').split('-')[0];
+  const language = primary === 'in' ? 'id' : primary; // legacy Android code for Indonesian
+  return SUPERTONIC_LANGUAGES.has(language) ? language : null;
+}
+
+export const SUPERTONIC_VOICE_IDS = ['F1', 'F2', 'F3', 'F4', 'F5', 'M1', 'M2', 'M3', 'M4', 'M5'] as const;
+
+export function resolveOfflineVoice(modelId: OfflineTtsModelId, _locale: string | undefined, requestedVoice: string | undefined): string {
   if (modelId === 'phonon') return requestedVoice && ['freya', 'claire', 'lucas', 'lukas', 'sofia'].includes(requestedVoice) ? requestedVoice : 'freya';
   if (modelId === 'pocket') return requestedVoice && /^(alba|marius|javert|jean|fantine|cosette|eponine|azelma)$/.test(requestedVoice) ? requestedVoice : 'alba';
-  const normalized = cleanLocale === 'zh-cn' || cleanLocale === 'zh' ? 'cmn' : cleanLocale;
-  const language = normalized.split('-')[0];
-  const prefixes: Record<string, string[]> = {
-    en: normalized === 'en-gb' ? ['bf_', 'bm_'] : ['af_', 'am_'],
-    es: ['ef_', 'em_'], fr: ['ff_'], hi: ['hf_', 'hm_'], it: ['if_', 'im_'],
-    pt: ['pf_', 'pm_'], cmn: ['zf_', 'zm_'], ja: ['jf_', 'jm_']
-  };
-  const defaults: Record<string, string> = {
-    en: normalized === 'en-gb' ? 'bf_emma' : 'af_heart',
-    es: 'ef_dora', fr: 'ff_siwis', hi: 'hf_alpha', it: 'if_sara',
-    pt: 'pf_dora', cmn: 'zf_xiaobei', ja: 'jf_alpha'
-  };
-  const allowed = prefixes[language] ?? prefixes.en;
-  return requestedVoice && allowed.some(prefix => requestedVoice.startsWith(prefix))
-    ? requestedVoice
-    : defaults[language] ?? 'af_heart';
+  // Supertonic voices (F1–F5, M1–M5) work for every supported language.
+  return requestedVoice && (SUPERTONIC_VOICE_IDS as readonly string[]).includes(requestedVoice) ? requestedVoice : 'F1';
 }
 
 let foregroundPlaybackCount = 0;
@@ -151,78 +146,20 @@ function isSynthesisPreempted(error: unknown): boolean {
     /paused so playback can start/i.test(error instanceof Error ? error.message : String(error));
 }
 
-async function speakOfflineNeuralTtsInner(text: string, options: {
-  modelId?: OfflineTtsModelId;
-  voiceId?: string;
-  rate?: number;
-  delegate?: OfflineTtsDelegate;
-  locale?: string;
-  onPlaybackStart?: () => void;
-} = {}): Promise<{ modelId: OfflineTtsModelId; voiceId: string } | null> {
-  if (!Capacitor.isNativePlatform()) return null;
-  const status = await getOfflineTtsStatus();
-  if (!status.supported) return null;
-  const modelId = options.modelId ?? 'phonon';
-  const installed = modelId === 'phonon'
-    ? status.phononInstalled
-    : modelId === 'kokoro' ? status.kokoroInstalled : Boolean(status.pocketInstalled);
-  if (!installed) return null;
-
-  const voiceId = resolveOfflineVoice(modelId, options.locale, options.voiceId);
-
-  if (options.locale && !isOfflineTtsLocaleSupported(modelId, options.locale, voiceId)) return null;
-
-  let listener: { remove: () => Promise<void> } | null = null;
-  let playbackStarted = false;
-  const notifyPlaybackStart = (): void => {
-    if (playbackStarted) return;
-    playbackStarted = true;
-    options.onPlaybackStart?.();
-  };
-  if (options.onPlaybackStart) listener = await OfflineTts.addListener('playbackStarted', notifyPlaybackStart);
-  try {
-    let result: Awaited<ReturnType<typeof OfflineTts.speak>> | null = null;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        result = await OfflineTts.speak({
-          text, modelId, voiceId, rate: options.rate ?? 1,
-          delegate: options.delegate ?? 'auto', locale: options.locale
-        });
-        break;
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        const deterministicFailure = /not installed|unknown offline|not included|requires Android|unsupported|text is empty/i.test(message);
-        if (attempt > 0 || playbackStarted || deterministicFailure) throw error;
-        console.warn('[offlineTtsService] Offline voice failed before playback began; retrying once with a fresh native engine.', message);
-        await new Promise(resolve => setTimeout(resolve, 120));
-      }
-    }
-    if (!result) throw new Error('Offline TTS did not return a playback result.');
-    if (result.cancelled) throw new OfflineTtsCancelledError();
-    // Some runtime versions omit playbackStarted; successful native completion means it played.
-    notifyPlaybackStart();
-    return { modelId, voiceId };
-  } finally {
-    if (listener) await listener.remove().catch(() => {});
-  }
-}
-
-export async function speakOfflineNeuralTts(text: string, options?: Parameters<typeof speakOfflineNeuralTtsInner>[1]): Promise<{ modelId: OfflineTtsModelId; voiceId: string } | null> {
-  foregroundPlaybackCount++;
-  try { return await speakOfflineNeuralTtsInner(text, options); }
-  finally { releaseForegroundPlayback(); }
-}
-
 export async function synthesizeOfflineNeuralTtsAudio(text: string, options: {
   modelId?: OfflineTtsModelId; voiceId?: string; delegate?: OfflineTtsDelegate; locale?: string;
   rate?: number; priority?: OfflineSynthesisPriority;
+  /** Only the explicit Settings preview may retry a model whose previous native run crashed. */
+  ignoreCrashGuard?: boolean;
 } = {}): Promise<string | null> {
   if (!Capacitor.isNativePlatform()) return null;
   const status = await getOfflineTtsStatus();
   if (!status.supported) return null;
   const modelId = options.modelId ?? 'phonon';
-  const installed = modelId === 'phonon' ? status.phononInstalled : modelId === 'kokoro' ? status.kokoroInstalled : Boolean(status.pocketInstalled);
+  const installed = modelId === 'phonon' ? status.phononInstalled : modelId === 'supertonic' ? status.supertonicInstalled : Boolean(status.pocketInstalled);
   if (!installed) return null;
+  const crashBlocked = isOfflineModelCrashBlocked(status, modelId);
+  if (crashBlocked && !options.ignoreCrashGuard) return null;
   const voiceId = resolveOfflineVoice(modelId, options.locale, options.voiceId);
   if (options.locale && !isOfflineTtsLocaleSupported(modelId, options.locale, voiceId)) return null;
   const priority = options.priority ?? 'background';
@@ -234,6 +171,7 @@ export async function synthesizeOfflineNeuralTtsAudio(text: string, options: {
         const result = await OfflineTts.synthesize({
           text, modelId, voiceId, rate: 1, delegate: options.delegate ?? 'auto', locale: options.locale, priority
         });
+        if (crashBlocked) invalidateOfflineTtsStatus(); // Native clears the persisted flag after successful inference.
         return result.audioDataUrl || null;
       } catch (error) {
         if (priority === 'foreground' || !isSynthesisPreempted(error)) throw error;

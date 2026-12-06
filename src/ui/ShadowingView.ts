@@ -24,7 +24,7 @@ import {
 import { recordLastShadowingAttempt } from '../services/shadowingTelemetry';
 import { loadAppSettings, saveAppSettings, type AppSettings } from '../storage/appSettings';
 import type { GlobalTierSummary } from '../services/tierManager';
-import { clearPreloadedSentenceAudio, playAudioDataUrl, preloadSentenceAudio, speakSentenceWithTierFallback, stopAllTts } from '../services/ttsService';
+import { clearPreloadedSentenceAudio, getOfflineAudioPrepBlockReason, playAudioDataUrl, preloadSentenceAudio, speakSentenceWithTierFallback, stopAllTts, isTtsLanguageRequiresApiError } from '../services/ttsService';
 import { activateShadowingAudioSet, getActiveShadowingAudioSet } from '../services/shadowingAudioStore';
 import type { WordMatchStatus } from '../services/wordAlignment';
 import { translateShadowingText, translateShadowingSentenceBatch, askGrammarFollowUp } from '../services/translationService';
@@ -58,6 +58,7 @@ interface ShadowingState {
   lastRecording: RecordedUtterance | null;
   lastReport: ShadowingScoreReport | null;
   statusMessage: string;
+  playbackPopupError: string | null;
   recognizerOutputNotice: string | null;
   navigationNotice: string | null;
   activeModelPlayback: 'normal' | 'slow' | null;
@@ -109,6 +110,7 @@ const state: ShadowingState = {
   lastRecording: null,
   lastReport: null,
   statusMessage: 'Play the model audio, then record your repetition.',
+  playbackPopupError: null,
   recognizerOutputNotice: null,
   navigationNotice: null,
   activeModelPlayback: null,
@@ -162,6 +164,34 @@ function isSpeechApiRelatedError(error: unknown): boolean {
 }
 function reopenSpeechApiNoticeForError(error: unknown): void {
   if (isSpeechApiRelatedError(error)) state.forceSpeechApiNotice = true;
+}
+
+function getPlaybackFailureMessage(error: unknown): string {
+  const detail = (error instanceof Error ? error.message : String(error)).replace(/\s+/g, ' ').trim();
+  return detail
+    ? `Audio playback failed: ${detail.slice(0, 360)}`
+    : 'Audio playback failed. Check Voice / TTS settings and open Troubleshooting for help.';
+}
+
+/**
+ * Displays the API-required warning beside the player without shifting the layout.
+ * A newer playback attempt or leaving Shadowing invalidates the pending dismissal.
+ */
+function showApiRequiredPlaybackPopup(
+  container: HTMLElement,
+  summary: GlobalTierSummary,
+  error: { locale: string },
+  token: number
+): void {
+  const language = getShadowingLanguage(error.locale.split('-')[0]).label;
+  const message = `No compatible offline voice is available or could be verified for ${language}. Connect and test a TTS API in Settings → Voice/TTS, and choose a priority that allows API playback.`;
+  state.playbackPopupError = message;
+  window.setTimeout(() => {
+    if (token === shadowingModelPlaybackToken && state.playbackPopupError === message && container.isConnected) {
+      state.playbackPopupError = null;
+      renderShadowingView(container, summary);
+    }
+  }, 6500);
 }
 async function persistCurrentShadowingHistory(): Promise<void> {
   if (!sentenceSetHistory) return;
@@ -271,32 +301,95 @@ function updateShadowingAudioGenerationProgress(container: HTMLElement, progress
   button.setAttribute('aria-description', 'Hold or focus this button to read what automatic audio preparation does.');
 }
 
-async function startShadowingAudioSetGeneration(
+// Why automatic audio preparation cannot run right now (null = it can). Refreshed
+// asynchronously after every render; the click handler reads this cached value.
+let autoAudioBlockReason: string | null = null;
+let shadowingAudioSettingsRevision = 0;
+const DETERMINISTIC_AUDIO_PREP_ERROR = /not installed|does not support|not supported on this device|Android system voice only/i;
+
+function getAudioPrepPriorityBlockReason(priority: AppSettings['ttsPriority']): string | null {
+  if (priority === 'api-first') {
+    return 'Unavailable with API priority: this button only generates offline audio in the background. Change Speech source priority to Built-in Voice Generator first to use it.';
+  }
+  if (priority === 'android-only') {
+    return 'Speech source priority is set to Android system voice only. Choose an option that includes the offline voice in Settings → Offline voice setting.';
+  }
+  return null;
+}
+
+function applyAutoAudioAvailability(container: HTMLElement, reason: string | null): void {
+  const button = container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
+  if (!button) return;
+  button.classList.toggle('is-unavailable', Boolean(reason));
+  button.hidden = Boolean(reason);
+  button.setAttribute('aria-hidden', String(Boolean(reason)));
+  button.setAttribute('aria-disabled', String(Boolean(reason)));
+  if (reason) {
+    button.dataset.unavailableReason = reason;
+    if (button.dataset.availableTooltip === undefined) button.dataset.availableTooltip = button.title;
+    const message = `Unavailable: ${reason}`;
+    button.title = message;
+    button.dataset.tooltip = message;
+    button.setAttribute('aria-label', message);
+  } else if (button.dataset.unavailableReason !== undefined) {
+    delete button.dataset.unavailableReason;
+    const restored = button.dataset.availableTooltip ?? '';
+    delete button.dataset.availableTooltip;
+    button.title = restored;
+    button.dataset.tooltip = restored;
+    button.setAttribute('aria-label', restored);
+  }
+}
+
+function startShadowingAudioSetGeneration(
   container: HTMLElement,
   set: { id: string; createdAt?: number; sentences: ShadowingSentence[] },
   languageCode: string,
   difficulty: ShadowingDifficulty
+): void {
+  const setId = `${languageCode}:${difficulty}:${set.id}`;
+  const status = shadowingAudioSetStatus.get(setId);
+  if (status === 'running' || status === 'done' || status === 'failed') return;
+  const requestToken = ++shadowingAudioGenerationToken;
+  const locale = getShadowingLanguage(languageCode).locale;
+  void Promise.all([getOfflineAudioPrepBlockReason(locale), loadAppSettings()]).then(([reason, latestSettings]) => {
+    if (requestToken !== shadowingAudioGenerationToken || !container.isConnected || state.languageCode !== languageCode ||
+        (!state.autoDownloadShadowingAudio && !latestSettings.autoDownloadShadowingAudio)) return;
+    state.autoDownloadShadowingAudio = state.autoDownloadShadowingAudio || latestSettings.autoDownloadShadowingAudio;
+    state.ttsPriority = latestSettings.ttsPriority;
+    const blockReason = reason ?? getAudioPrepPriorityBlockReason(latestSettings.ttsPriority);
+    autoAudioBlockReason = blockReason;
+    applyAutoAudioAvailability(container, blockReason);
+    if (blockReason) return;
+    void runShadowingAudioSetGeneration(container, set, languageCode, difficulty, requestToken);
+  }).catch(() => undefined);
+}
+
+async function runShadowingAudioSetGeneration(
+  container: HTMLElement,
+  set: { id: string; createdAt?: number; sentences: ShadowingSentence[] },
+  languageCode: string,
+  difficulty: ShadowingDifficulty,
+  token: number
 ): Promise<void> {
   // This batch operation is intentionally offline-only; it must never bypass
   // the user's API-first source priority by generating local audio in background.
   const latestSettings = await loadAppSettings();
+  if (token !== shadowingAudioGenerationToken || !container.isConnected || state.languageCode !== languageCode || !state.autoDownloadShadowingAudio) return;
   state.ttsPriority = latestSettings.ttsPriority;
-  if (state.ttsPriority === 'api-first') {
+  const priorityBlockReason = getAudioPrepPriorityBlockReason(state.ttsPriority);
+  if (priorityBlockReason) {
     const toggle = container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
-    toggle?.classList.add('is-unavailable', 'is-off');
+    autoAudioBlockReason = priorityBlockReason;
+    applyAutoAudioAvailability(container, priorityBlockReason);
+    toggle?.classList.add('is-off');
     toggle?.classList.remove('is-on');
-    toggle?.setAttribute('aria-disabled', 'true');
     toggle?.setAttribute('aria-pressed', 'false');
-    const message = 'Unavailable with API priority: this button only generates offline audio in the background. Change Speech source priority to Built-in Voice Generator first to use it.';
-    toggle?.setAttribute('aria-label', message);
-    toggle?.setAttribute('title', message);
-    toggle?.setAttribute('data-tooltip', message);
     return;
   }
   const setId = `${languageCode}:${difficulty}:${set.id}`;
   const status = shadowingAudioSetStatus.get(setId);
   if (status === 'running' || status === 'done' || status === 'failed') return;
-  const token = ++shadowingAudioGenerationToken;
   const locale = getShadowingLanguage(languageCode).locale;
   const progress: ShadowingAudioGenerationProgress = {
     setId, completed: 0, total: set.sentences.length, failed: 0, errorMessage: '', active: true
@@ -331,10 +424,12 @@ async function startShadowingAudioSetGeneration(
             if (!saved && !progress.errorMessage) {
               progress.errorMessage = 'Check that the selected offline model is downloaded and supports this language, or that an online TTS API is configured.';
             }
+            if (!saved && DETERMINISTIC_AUDIO_PREP_ERROR.test(progress.errorMessage)) break;
             if (!saved && attempt < 2) await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
           } catch (error) {
             progress.errorMessage = error instanceof Error ? error.message : String(error);
             console.warn('[Shadowing] Could not prepare generated sentence audio.', progress.errorMessage);
+            if (DETERMINISTIC_AUDIO_PREP_ERROR.test(progress.errorMessage)) break;
             if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
           }
         }
@@ -592,6 +687,7 @@ export function renderShadowingView(
   summary: GlobalTierSummary
 ): () => void {
   const viewGeneration = ++shadowingViewGeneration;
+  const audioSettingsRevision = shadowingAudioSettingsRevision;
   if (!sentenceSetHistory) {
     container.innerHTML = '<div class="shadowing-page shadowing-main-card"><p class="card-subtitle" role="status">Preparing your offline sentence library…</p></div>';
     void ensureSentenceSetHistory().then(history => {
@@ -889,7 +985,7 @@ export function renderShadowingView(
           <button type="button" class="btn ${hasLanguageSentenceSet ? 'btn-secondary' : 'btn-primary'} ${state.navigationNotice?.includes('Generate a new set') ? 'settings-test-attention' : ''}" id="sh-generate-ai-btn" ${state.isGeneratingAi || isRec || isStopping ? 'disabled' : ''} aria-busy="${state.isGeneratingAi}">
             ${state.isGeneratingAi ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span>Generating…</span>' : `${stitchIcon('sparkle')}<span>New set</span>`}
           </button>
-          <button type="button" class="btn btn-secondary sh-translation-toggle sh-auto-download-toggle ${state.autoDownloadShadowingAudio && !autoAudioUnavailable ? 'is-on' : 'is-off'} ${autoAudioUnavailable ? 'is-unavailable' : ''} ${activeAudioBuild?.active ? 'is-processing' : ''} ${activeAudioBuild?.failed ? 'has-error' : ''}" id="sh-auto-download-audio-toggle" aria-disabled="${autoAudioUnavailable ? 'true' : 'false'}" aria-label="${escapeHtml(autoAudioUnavailable ? autoAudioTooltip : activeAudioBuild?.errorMessage || autoAudioTooltip)}" data-tooltip="${escapeHtml(autoAudioUnavailable ? autoAudioTooltip : activeAudioBuild?.errorMessage || autoAudioTooltip)}" title="${escapeHtml(autoAudioUnavailable ? autoAudioTooltip : activeAudioBuild?.errorMessage || autoAudioTooltip)}" aria-pressed="${state.autoDownloadShadowingAudio && !autoAudioUnavailable}" aria-busy="${activeAudioBuild?.active ? 'true' : 'false'}" ${isRec || isStopping || state.isGeneratingAi ? 'disabled' : ''}>
+          <button type="button" class="btn btn-secondary sh-translation-toggle sh-auto-download-toggle ${state.autoDownloadShadowingAudio && !autoAudioUnavailable ? 'is-on' : 'is-off'} ${autoAudioUnavailable ? 'is-unavailable' : ''} ${activeAudioBuild?.active ? 'is-processing' : ''} ${activeAudioBuild?.failed ? 'has-error' : ''}" id="sh-auto-download-audio-toggle" ${autoAudioUnavailable ? 'hidden' : ''} aria-hidden="${autoAudioUnavailable ? 'true' : 'false'}" aria-disabled="${autoAudioUnavailable ? 'true' : 'false'}" aria-label="${escapeHtml(autoAudioUnavailable ? autoAudioTooltip : activeAudioBuild?.errorMessage || autoAudioTooltip)}" data-tooltip="${escapeHtml(autoAudioUnavailable ? autoAudioTooltip : activeAudioBuild?.errorMessage || autoAudioTooltip)}" title="${escapeHtml(autoAudioUnavailable ? autoAudioTooltip : activeAudioBuild?.errorMessage || autoAudioTooltip)}" aria-pressed="${state.autoDownloadShadowingAudio && !autoAudioUnavailable}" aria-busy="${activeAudioBuild?.active ? 'true' : 'false'}" ${isRec || isStopping || state.isGeneratingAi ? 'disabled' : ''}>
             <span class="sh-auto-audio-icon"><svg class="sh-auto-audio-progress" xmlns="http://www.w3.org/2000/svg" viewBox="-48 -48 96 96" width="96" height="96" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><mask id="sh-auto-audio-arrow-gap" maskUnits="userSpaceOnUse" x="-50" y="-50" width="100" height="100"><rect x="-50" y="-50" width="100" height="100" fill="white" stroke="none"/><path d="M-5 -34 H5 V-19.8 H12.75 L0 0 L-12.75 -19.8 H-5 Z" fill="black" stroke="black" stroke-width="8"/></mask></defs><circle r="42" stroke-width="6" opacity="0.25"/><path class="sh-auto-audio-progress-value" d="M0 -42 A42 42 0 1 1 -42 0" pathLength="100" stroke-width="6" stroke-dasharray="100 100" stroke-dashoffset="${activeAudioProgressOffset}"/><path d="M-33 -9 H-21 L4 -22 V22 L-21 9 H-33 Z" stroke-width="3.5" mask="url(#sh-auto-audio-arrow-gap)"/><path d="M15 -8 V8 M23.5 -15 V15 M32 -7 V7" stroke-width="4"/><path d="M-5 -34 H5 V-19.8 H12.75 L0 0 L-12.75 -19.8 H-5 Z" fill="currentColor" stroke-width="2"/></svg></span>
             <span class="sh-auto-audio-count" aria-hidden="true">${activeAudioBuild?.active ? `${activeAudioBuild.completed}/${activeAudioBuild.total}` : ''}</span><span class="sh-auto-audio-error-icon" aria-hidden="true">${activeAudioBuild?.failed ? '!' : ''}</span>
           </button>
@@ -926,6 +1022,7 @@ export function renderShadowingView(
       </p>
 
       <div class="btn-row sh-player-controls" aria-label="Sentence playback controls">
+        ${state.playbackPopupError ? `<div class="sh-playback-error-popup" id="sh-playback-error-popup" role="alert" aria-live="assertive">${escapeHtml(state.playbackPopupError)}</div>` : ''}
         <button type="button" class="btn btn-secondary sh-player-icon-btn" id="sh-prev-btn" aria-label="Previous sentence" ${isCaptureBusy ? 'disabled' : ''} title="Previous sentence"><svg class="sh-player-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5 9 12l10 7z"/></svg></button>
         <button type="button" class="btn btn-primary sh-player-icon-btn sh-play-main-btn model-play-btn ${state.activeModelPlayback ? 'is-playing' : ''}" id="sh-play-normal-btn" ${hasSentence && (!isCaptureBusy || state.activeModelPlayback !== null) && (!isPlaybackActive || state.activeModelPlayback !== null) ? '' : 'disabled'} aria-label="${state.activeModelPlayback ? 'Stop model playback' : 'Play model at normal speed'}" title="${state.activeModelPlayback ? 'Stop playback' : 'Play model at normal speed'}" aria-busy="${Boolean(state.activeModelPlayback)}">
           ${state.activeModelPlayback ? '<svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7z"/></svg>' : '<svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>'}
@@ -1014,6 +1111,24 @@ export function renderShadowingView(
   `;
 
   bindApiHealthLamps(container);
+  applyAutoAudioAvailability(container, autoAudioBlockReason);
+  void Promise.all([
+    getOfflineAudioPrepBlockReason(getShadowingLanguage(state.languageCode).locale),
+    loadAppSettings()
+  ]).then(([reason, latestSettings]) => {
+    if (viewGeneration !== shadowingViewGeneration || audioSettingsRevision !== shadowingAudioSettingsRevision || !container.isConnected) return;
+    const blockReason = reason ?? getAudioPrepPriorityBlockReason(latestSettings.ttsPriority);
+    const settingsChanged = state.autoDownloadShadowingAudio !== latestSettings.autoDownloadShadowingAudio ||
+      state.ttsPriority !== latestSettings.ttsPriority;
+    state.autoDownloadShadowingAudio = latestSettings.autoDownloadShadowingAudio;
+    state.ttsPriority = latestSettings.ttsPriority;
+    autoAudioBlockReason = blockReason;
+    if (settingsChanged) {
+      renderShadowingView(container, summary);
+      return;
+    }
+    applyAutoAudioAvailability(container, blockReason);
+  }).catch(() => undefined);
   void isBuiltInVoiceGeneratorAvailable(getShadowingLanguage(state.languageCode).locale).then(available => {
     // Update even while this view is being attached; a detached render can be
     // inserted after the async model-status lookup has already completed.
@@ -1171,9 +1286,16 @@ export function renderShadowingView(
     renderShadowingView(container, summary);
   });
   container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.addEventListener('click', async () => {
+    shadowingAudioSettingsRevision++;
+    if (!state.autoDownloadShadowingAudio && autoAudioBlockReason && state.ttsPriority !== 'api-first') {
+      state.statusMessage = `Automatic audio preparation is unavailable: ${autoAudioBlockReason}`;
+      renderShadowingView(container, summary);
+      return;
+    }
     const latestSettings = await loadAppSettings();
+    state.autoDownloadShadowingAudio = latestSettings.autoDownloadShadowingAudio;
     state.ttsPriority = latestSettings.ttsPriority;
-    if (state.ttsPriority === 'api-first') {
+    if (state.ttsPriority === 'api-first' && !state.autoDownloadShadowingAudio) {
       const toggle = container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
       if (toggle) {
         const message = 'Unavailable with API priority: this button only generates offline audio in the background. Change Speech source priority to Built-in Voice Generator first to use it.';
@@ -1186,15 +1308,15 @@ export function renderShadowingView(
       return;
     }
     state.autoDownloadShadowingAudio = !state.autoDownloadShadowingAudio;
+    if (!state.autoDownloadShadowingAudio) shadowingAudioGenerationToken++;
     if (activeAudioSetId && !state.autoDownloadShadowingAudio) shadowingAudioSetStatus.set(activeAudioSetId, 'interrupted');
     if (!state.autoDownloadShadowingAudio && shadowingAudioGenerationProgress?.active) {
-      shadowingAudioGenerationToken++;
       shadowingAudioGenerationProgress.active = false;
       if (activeAudioSetId) shadowingAudioSetStatus.set(activeAudioSetId, 'interrupted');
       updateShadowingAudioGenerationProgress(container, shadowingAudioGenerationProgress);
     }
     if (!state.autoDownloadShadowingAudio && activeAudioSetId) shadowingAudioSetStatus.set(activeAudioSetId, 'interrupted');
-    void persistShadowingSettings();
+    await persistShadowingSettings();
     renderShadowingView(container, summary);
   });
   container.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.addEventListener('click', () => {
@@ -1365,9 +1487,14 @@ export function renderShadowingView(
         });
         state.statusMessage = `Played “${word}” via ${result.activeTier.detailLabel}.`;
       } catch (error) {
-        reopenSpeechApiNoticeForError(error);
         console.error('[Shadowing] Word playback failed.', error);
-      state.statusMessage = 'Audio playback failed. Check Voice / TTS settings and open Troubleshooting for help.';
+        if (wordPlaybackToken !== shadowingModelPlaybackToken) return;
+        if (isTtsLanguageRequiresApiError(error)) {
+          showApiRequiredPlaybackPopup(container, summary, error, wordPlaybackToken);
+        } else {
+          reopenSpeechApiNoticeForError(error);
+          state.statusMessage = getPlaybackFailureMessage(error);
+        }
       } finally {
         if (wordPlaybackToken === shadowingModelPlaybackToken && state.audioActivity === 'playingWord') {
           state.audioActivity = 'idle';
@@ -1579,6 +1706,8 @@ export function renderShadowingView(
     if (isAudioCaptureBusy() || isAudioPlaybackActive()) return;
     state.navigationNotice = null;
     const playbackToken = ++shadowingModelPlaybackToken;
+    const previousStatusMessage = state.statusMessage;
+    state.playbackPopupError = null;
     state.activeModelPlayback = mode;
     state.audioActivity = mode === 'normal' ? 'playingModel(normal)' : 'playingModel(slow)';
     state.statusMessage = 'Generating audio…';
@@ -1612,9 +1741,14 @@ export function renderShadowingView(
         : `Played slow model audio (0.72x) via ${playbackTierLabel}.${offlineVoiceNote}`;
     } catch (error) {
       if (playbackToken !== shadowingModelPlaybackToken) return;
-      reopenSpeechApiNoticeForError(error);
+      if (isTtsLanguageRequiresApiError(error)) {
+        state.statusMessage = previousStatusMessage;
+        showApiRequiredPlaybackPopup(container, summary, error, playbackToken);
+      } else {
+        reopenSpeechApiNoticeForError(error);
+        state.statusMessage = getPlaybackFailureMessage(error);
+      }
       console.error('[Shadowing] Model playback failed.', error);
-      state.statusMessage = 'Audio playback failed. Check Voice / TTS settings and open Troubleshooting for help.';
     } finally {
       if (playbackToken === shadowingModelPlaybackToken) {
         state.activeModelPlayback = null;
@@ -1946,6 +2080,7 @@ export function resetShadowingViewState(): void {
   // the module-level sentence history has already been initialized.
   shadowingViewMounted = false;
   state.forceSpeechApiNotice = false;
+  state.playbackPopupError = null;
   shadowingModelPlaybackToken++;
   stopAllTts();
   state.activeModelPlayback = null;

@@ -102,10 +102,20 @@ export const SLOT_DEFINITIONS: Record<SlotId, SlotDefinition> = {
         requiresKey: true,
         defaultBaseUrl: 'https://api.elevenlabs.io/v1',
         defaultModelOrVoice: '21m00Tcm4TlvDq8ikWAM',
-        modelSuggestions: ['21m00Tcm4TlvDq8ikWAM:eleven_multilingual_v2', 'AZnzlk1XvdvUeBnXmlld:eleven_multilingual_v2', 'EXAVITQu4vr4xnSDxMaL:eleven_multilingual_v2'],
+        modelSuggestions: [
+          '21m00Tcm4TlvDq8ikWAM:eleven_multilingual_v2',
+          'AZnzlk1XvdvUeBnXmlld:eleven_multilingual_v2',
+          'EXAVITQu4vr4xnSDxMaL:eleven_multilingual_v2',
+          '21m00Tcm4TlvDq8ikWAM:eleven_v3',
+          '21m00Tcm4TlvDq8ikWAM:eleven_v4',
+          'AZnzlk1XvdvUeBnXmlld:eleven_v3',
+          'AZnzlk1XvdvUeBnXmlld:eleven_v4',
+          'EXAVITQu4vr4xnSDxMaL:eleven_v3',
+          'EXAVITQu4vr4xnSDxMaL:eleven_v4'
+        ],
         modelFieldLabel: 'Voice ID (or voiceId:modelId)',
         baseUrlPlaceholder: 'https://api.elevenlabs.io/v1',
-        description: 'ElevenLabs neural speech synthesis with local audio cache.'
+        description: 'ElevenLabs neural speech synthesis. Language compatibility is determined by the selected model and the ElevenLabs service.'
       },
       {
         id: 'gemini_tts',

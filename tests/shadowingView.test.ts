@@ -7,6 +7,7 @@ import { clearLastShadowingAttempt } from '../src/services/shadowingTelemetry';
 import { clearAllRuntimeFailures } from '../src/services/tierManager';
 import { saveSelectedShadowingLanguage } from '../src/services/shadowingLanguageHistory';
 import * as ttsService from '../src/services/ttsService';
+import { TtsLanguageRequiresApiError } from '../src/services/ttsService';
 
 describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallback & Diagnostics)', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -18,6 +19,40 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     await clearLastShadowingAttempt();
     audioRecorder.setMockRecognizerOutputForTest(null);
     networkMonitor.setOnline(true);
+    // Automatic audio preparation is available unless a test says otherwise.
+    vi.spyOn(ttsService, 'getOfflineAudioPrepBlockReason').mockResolvedValue(null);
+  });
+
+  it('shows a non-layout popup near Play when the selected language requires an online TTS API', async () => {
+    const root = document.createElement('div'); document.body.appendChild(root);
+    const speakSpy = vi.spyOn(ttsService, 'speakSentenceWithTierFallback').mockRejectedValue(new TtsLanguageRequiresApiError('fa-IR'));
+    await bootstrapApp(root, 'shadowing');
+    await vi.waitFor(() => expect(root.querySelector('#sh-play-normal-btn')).not.toBeNull());
+    const playButton = root.querySelector<HTMLButtonElement>('#sh-play-normal-btn');
+    expect(playButton?.disabled).toBe(false);
+    playButton?.click();
+    await vi.waitFor(() => expect(speakSpy).toHaveBeenCalled());
+    await vi.waitFor(() => expect(root.querySelector('#sh-playback-error-popup')?.textContent ?? '').toContain('Persian'));
+    const popup = root.querySelector<HTMLElement>('#sh-playback-error-popup');
+    expect(popup?.getAttribute('role')).toBe('alert');
+    expect(popup?.parentElement?.classList.contains('sh-player-controls')).toBe(true);
+    expect(root.querySelector('#sh-play-normal-btn')).not.toBeNull();
+    root.remove();
+  });
+
+  it('explains why automatic audio preparation is unavailable instead of starting a doomed batch', async () => {
+    const root = document.createElement('div'); document.body.appendChild(root);
+    const reason = 'Phonon 31M is not downloaded. Download it in Settings → Offline voice setting first.';
+    vi.spyOn(ttsService, 'getOfflineAudioPrepBlockReason').mockResolvedValue(reason);
+    const prepareSpy = vi.spyOn(ttsService, 'preloadSentenceAudio').mockResolvedValue(true);
+    await bootstrapApp(root, 'shadowing');
+    await new Promise(resolve => setTimeout(resolve, 60));
+    const toggle = root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
+    expect(toggle?.classList.contains('is-unavailable')).toBe(true);
+    expect(toggle?.hidden).toBe(true);
+    expect(toggle?.getAttribute('aria-hidden')).toBe('true');
+    expect(prepareSpy).not.toHaveBeenCalled();
+    root.remove();
   });
 
 
@@ -138,15 +173,11 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
 
     const toggle = root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
     expect(toggle).not.toBeNull();
+    expect(toggle?.hidden).toBe(true);
+    expect(toggle?.getAttribute('aria-hidden')).toBe('true');
     expect(toggle?.getAttribute('aria-disabled')).toBe('true');
     expect(toggle?.classList.contains('is-unavailable')).toBe(true);
     expect(toggle?.getAttribute('aria-pressed')).toBe('false');
-
-    toggle?.click();
-    await vi.waitFor(() => expect(toggle?.classList.contains('show-unavailable-tooltip')).toBe(true), { timeout: 1500 });
-    expect(root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.getAttribute('aria-pressed')).toBe('false');
-    expect(toggle?.dataset.tooltip).toContain('Unavailable with API priority');
-    expect(toggle?.getAttribute('aria-label')).toContain('only generates offline audio in the background');
     expect(document.querySelector('.app-toast')).toBeNull();
     expect(prepareSpy).not.toHaveBeenCalled();
 
@@ -399,24 +430,32 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
   });
   it('keeps playback and navigation controls disabled during recording', async () => {
     const root = document.createElement('div');
-    await bootstrapApp(root, 'shadowing');
-    root.querySelector<HTMLButtonElement>('#sh-record-btn')?.click();
-    await new Promise(resolve => setTimeout(resolve, 30));
+    // Mount the app as it is mounted in production. Shadowing controls and the
+    // bottom-navigation lifecycle also interact with document-level elements.
+    document.body.appendChild(root);
 
-    expect(audioRecorder.isRecording()).toBe(true);
-    for (const selector of ['#sh-play-normal-btn','#sh-play-slow-btn','#sh-prev-btn','#sh-next-btn','#sh-generate-ai-btn','#sh-history-prev-btn','#sh-history-next-btn','#sh-language-select','#sh-translate-btn','#sh-grammar-btn','#sh-translation-language-global','#sh-auto-translate-toggle','#sh-autoplay-next-btn','[data-diff]']) {
-      expect(root.querySelector<HTMLElement>(selector)?.hasAttribute('disabled')).toBe(true);
+    try {
+      await bootstrapApp(root, 'shadowing');
+      root.querySelector<HTMLButtonElement>('#sh-record-btn')?.click();
+      await vi.waitFor(() => expect(audioRecorder.isRecording()).toBe(true), { timeout: 3000 });
+
+      for (const selector of ['#sh-play-normal-btn','#sh-play-slow-btn','#sh-prev-btn','#sh-next-btn','#sh-generate-ai-btn','#sh-history-prev-btn','#sh-history-next-btn','#sh-language-select','#sh-translate-btn','#sh-grammar-btn','#sh-translation-language-global','#sh-auto-translate-toggle','#sh-autoplay-next-btn','[data-diff]']) {
+        expect(root.querySelector<HTMLElement>(selector)?.hasAttribute('disabled')).toBe(true);
+      }
+      expect(root.querySelector<HTMLButtonElement>('#sh-record-btn')?.disabled).toBe(false);
+      expect(root.querySelector<HTMLButtonElement>('#sh-play-normal-btn')?.disabled).toBe(true);
+
+      // End the capture through the same tab-navigation lifecycle used by the app.
+      // Clicking Record again starts the asynchronous scoring/STT pipeline, which is
+      // outside this control-state test and can legitimately wait on speech providers.
+      root.querySelector<HTMLButtonElement>('#nav-ielts')?.click();
+      await vi.waitFor(() => expect(audioRecorder.isRecording()).toBe(false), { timeout: 3000 });
+    } finally {
+      // Do not leak an active capture or a mounted app into subsequent tests.
+      if (audioRecorder.isRecording()) await audioRecorder.stop().catch(() => undefined);
+      root.remove();
     }
-    expect(root.querySelector<HTMLButtonElement>('#sh-record-btn')?.disabled).toBe(false);
-    expect(root.querySelector<HTMLButtonElement>('#sh-play-normal-btn')?.disabled).toBe(true);
-
-    // End the capture through the same tab-navigation lifecycle used by the app.
-    // Clicking Record again starts the asynchronous scoring/STT pipeline, which is
-    // outside this control-state test and can legitimately wait on speech providers.
-    root.querySelector<HTMLButtonElement>('#nav-ielts')?.click();
-    await new Promise(resolve => setTimeout(resolve, 60));
-    expect(audioRecorder.isRecording()).toBe(false);
-  }, 10000);
+  }, 15000);
 
   it('stops an active Shadowing recording when navigating to another tab', async () => {
     const root = document.createElement('div');
@@ -452,7 +491,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     languageSelect!.dispatchEvent(new Event('change', { bubbles: true }));
     await new Promise((resolve) => setTimeout(resolve, 50));
 
-    expect(root.querySelector('#sh-target-text')?.textContent).toBe('Jag brukar ta en kort promenad efter frukosten.');
+    expect(root.querySelector('#sh-target-text')?.textContent).toBe('Jag brukar gå till jobbet när vädret är fint.');
     expect(root.querySelector('.sh-empty-language-history')).toBeNull();
     expect(root.querySelector('#sh-guidance-panel')).not.toBeNull();
 

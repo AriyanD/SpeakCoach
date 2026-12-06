@@ -88,7 +88,7 @@ There is **no SpeakCoach server and no subscription**. For online AI features, y
 - A dedicated **IELTS sentence practice mode** with English-only, AI-generated 20-sentence sets and its own history. It does not mix in the multilingual offline starter library.
 - Optional **automatic next-sentence playback** keeps a practice session moving hands-free.
 - Playback with **speed control** (normal and 0.72×), word-by-word alignment and timing, and replay of your own recording where available. Word replay indicates when a word is loading and when it is playing.
-- **Built-in offline Voice Generator:** choose and download an on-device neural voice model in Settings, then preview the selected voice. The built-in engines provide good English speech, so a separate TTS API is generally unnecessary for English practice. Phonon and PocketTTS are English-only; Kokoro supports more languages but has a larger download and may be slower on mid-range phones.
+- **Built-in offline Voice Generator:** choose and download an on-device neural voice model in Settings, then preview the selected voice. The built-in engines provide good English speech, so a separate TTS API is generally unnecessary for English practice. Phonon and PocketTTS are English-only; Supertonic 3 supports 31 languages (not Persian or Chinese) with an int8 CPU build of about 190 MB.
 - A **compact score strip** right under the Record button: overall score, colour-coded word chips (tap a word to hear it) and details below.
 - Approximate scores for pronunciation, fluency, pace and completeness, with weak words highlighted for a quick retry.
 - **Translation and grammar help:** translate a sentence or selected words, or translate a generated set in one batch. Choose the translation language and whether grammar explanations appear in the practice language or translation language; ask follow-up questions in the built-in tutor chat.
@@ -127,11 +127,11 @@ Six independent provider slots, each with its own configuration and **API 1 → 
 
 **SpeakCoach can turn written sentences and examiner prompts into spoken audio using its own downloadable neural voice models. You do not have to connect a TTS API to use this feature.** Once a compatible model is downloaded, speech is synthesized on the phone itself; generation does not send the text to an online TTS provider.
 
-- Open **Settings → Built-in Voice Generator**, choose a model and download it. The available models are **Phonon (about 84 MiB, English US)**, **Kokoro (about 295 MB, nine locales)** and **PocketTTS (about 156 MB, English US)**.
+- Open **Settings → Built-in Voice Generator**, choose a model and download it. The available models are **Phonon (about 84 MiB, English US)**, **Supertonic 3 (about 190 MB, 31 languages)** and **PocketTTS (about 156 MB, English US)**.
 - The default **Built-in Voice Generator first** priority uses the downloaded local model first, then configured API providers, then Android system TTS. You can choose **Built-in Voice Generator → Android (no API)** to keep speech generation off online APIs, or **API → Built-in Voice Generator → Android** if you prefer online voices first.
-- For a language supported by the selected installed model, the built-in generator works without an API key and can synthesize speech offline. Phonon and PocketTTS support English (US); Kokoro supports English (US/UK), Spanish, French, Hindi, Italian, Brazilian Portuguese, Mandarin Chinese and Japanese.
+- For a language supported by the selected installed model, the built-in generator works without an API key and can synthesize speech offline. Phonon and PocketTTS support English (US); Supertonic 3 supports 31 languages, including English, German, French, Spanish, Italian, Portuguese, Dutch, Swedish, Russian, Turkish, Arabic, Korean and Japanese, but not Persian or Chinese.
 - If the model is not downloaded, the device is unsupported, or the requested language is not supported by that model, SpeakCoach follows the selected priority and may use an API or Android system TTS. Android system voices may themselves require a network connection unless an offline voice is installed.
-- Model downloads are optional and are not bundled in the APK. Download size, available storage, first-run model loading and phone performance affect the experience; Kokoro is intended for higher-end phones.
+- Model downloads are optional and are not bundled in the APK. Download size, available storage, first-run model loading and phone performance affect the experience; Supertonic 3 runs on the CPU with int8 weights and is designed for ordinary phones.
 
 API 2 is an **opt-in backup account** per slot. A connection test is tied to the exact provider, endpoint, model/voice and key, and stays valid for 30 days; when an API needs a re-test, is cooling down after a rate limit, or the app falls back to the offline tier, SpeakCoach tells you why instead of failing silently. **Settings → Test all APIs** re-tests every configured account in one go and saves a slot only when all its configured online accounts pass.
 
@@ -162,7 +162,7 @@ SpeakCoach is a practice tool, not an exam:
 - **Pronunciation is not given an IELTS band.** Speech-recognition confidence is not a valid pronunciation measure, so the app marks it "Not assessed".
 - **Shadowing scores are approximate** (word matching, alignment, timing); there is no phoneme-level assessment.
 - **Only five bundled IELTS starter tests.** Generating new question sets and evaluating answers need an online AI provider; sets you generated earlier stay available offline.
-- **Offline neural text-to-speech requires a downloaded compatible model.** Phonon and PocketTTS are English-US only; Kokoro supports nine locales. Without a matching installed model, the selected priority may fall back to an online API or Android system voice.
+- **Offline neural text-to-speech requires a downloaded compatible model.** Phonon and PocketTTS are English-US only; Supertonic 3 supports 31 languages (not Persian or Chinese). Without a matching installed model, the selected priority may fall back to an online API or Android system voice.
 - Online AI features use **your** provider accounts and quota. A successful connection test does not certify a provider's accuracy.
 
 ## Install

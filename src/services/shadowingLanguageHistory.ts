@@ -61,18 +61,67 @@ function isLanguageHistories(value: unknown): value is ShadowingLanguageHistorie
   );
 }
 
+function mergeCurrentMultilingualSeedBanks(
+  histories: ShadowingLanguageHistories
+): { histories: ShadowingLanguageHistories; changed: boolean } {
+  const upgraded: ShadowingLanguageHistories = { ...histories };
+  let changed = false;
+  for (const language of SHADOWING_LANGUAGES) {
+    if (language.code === DEFAULT_SHADOWING_LANGUAGE) continue;
+    const current = upgraded[language.code];
+    if (!current) continue;
+    const seeded = makeSeedHistory(language.code);
+    const next = { ...current };
+    for (const difficulty of ['easy', 'medium', 'hard'] as const) {
+      const currentEntry = current[difficulty];
+      const seedSets = seeded[difficulty].sets;
+      const seedIds = new Set(seedSets.map(set => set.id));
+      const savedSentences = new Map(currentEntry.sets.flatMap(set =>
+        set.sentences.map(sentence => [sentence.id, sentence] as const)
+      ));
+      const freshSets = seedSets.map(set => ({
+        ...set,
+        sentences: set.sentences.map(sentence => ({
+          ...sentence,
+          translations: savedSentences.get(sentence.id)?.translations ?? sentence.translations
+        }))
+      }));
+      const retainedSets = currentEntry.sets.filter(set => !seedIds.has(set.id));
+      const sets = [...freshSets, ...retainedSets];
+      const active = sets.find(set => set.id === currentEntry.activeSetId);
+      const nextEntry = {
+        ...currentEntry,
+        sets,
+        activeSetId: active?.id ?? sets[0]?.id ?? '',
+        activeSentenceIndex: active ? Math.min(currentEntry.activeSentenceIndex, active.sentences.length - 1) : 0
+      };
+      if (JSON.stringify(nextEntry) !== JSON.stringify(currentEntry)) changed = true;
+      next[difficulty] = nextEntry;
+    }
+    upgraded[language.code] = next;
+  }
+  return { histories: upgraded, changed };
+}
+
 export async function loadShadowingLanguageHistories(): Promise<ShadowingLanguageHistories> {
   try {
     const stored = await Preferences.get({ key: SHADOWING_LANGUAGE_HISTORY_KEY });
     if (stored.value) {
       const parsed: unknown = JSON.parse(stored.value);
       if (isLanguageHistories(parsed)) {
-        const upgraded = { ...(parsed as ShadowingLanguageHistories) };
-        for (const history of Object.values(upgraded)) {
-          if (history && !history.ielts) history.ielts = { sets: [], activeSetId: '', activeSentenceIndex: 0 };
+        const withIelts = { ...(parsed as ShadowingLanguageHistories) };
+        let changed = false;
+        for (const history of Object.values(withIelts)) {
+          if (history && !history.ielts) {
+            history.ielts = { sets: [], activeSetId: '', activeSentenceIndex: 0 };
+            changed = true;
+          }
         }
-        if (JSON.stringify(upgraded) !== JSON.stringify(parsed)) await saveShadowingLanguageHistories(upgraded);
-        return upgraded;
+        const merged = mergeCurrentMultilingualSeedBanks(withIelts);
+        if (changed || merged.changed || JSON.stringify(merged.histories) !== JSON.stringify(parsed)) {
+          await saveShadowingLanguageHistories(merged.histories);
+        }
+        return merged.histories;
       }
     }
   } catch (error) {

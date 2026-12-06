@@ -140,6 +140,18 @@
   letter-spacing: -.3px; overflow-wrap: anywhere;
 }
 .sc-ui.sc-shadowing .sh-player-controls { all: unset; display: flex; align-items: stretch; gap: 8px; }
+/* `all: unset` resets position too; the absolute playback warning needs this row as its anchor. */
+.sc-ui.sc-shadowing .sh-player-controls { position: relative; }
+.sc-ui.sc-shadowing .sh-playback-error-popup {
+  position: absolute; z-index: 120; left: 0; right: 0; bottom: calc(100% + 8px);
+  box-sizing: border-box; width: max-content; max-width: 100%; margin: 0 auto; padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--sc-danger) 45%, var(--sc-border)); border-radius: 12px;
+  background: var(--sc-elevated); color: var(--sc-text); box-shadow: 0 6px 22px rgba(0, 0, 0, .2);
+  font-size: 13px; line-height: 19px; text-align: center; white-space: normal; overflow-wrap: anywhere;
+  transform: none; pointer-events: none; animation: sc-playback-popup-in .16s ease-out;
+}
+@keyframes sc-playback-popup-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .sc-ui.sc-shadowing .sh-playback-error-popup { animation: none; } }
 .sc-ui.sc-shadowing .sh-player-icon-btn { flex: none; width: 48px; min-width: 48px; padding: 0; }
 .sc-ui.sc-shadowing .sh-play-main-btn { flex: 1 1 auto; width: auto; min-width: 0; background: var(--sc-accent); border-color: transparent; color: var(--sc-on-accent); }
 .sc-ui.sc-shadowing .sh-slow-btn { order: 4; }

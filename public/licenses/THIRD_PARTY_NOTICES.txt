@@ -23,7 +23,14 @@ Phonon 31M English model (bundled with Android builds)
 - The build downloads this model and verifies its checksum before packaging it.
 
 
-Kokoro 82M model (optional in-app download)
+Supertonic 3 model (optional in-app download)
+
+- Publisher: Supertone Inc. (https://huggingface.co/Supertone/supertonic-3), pinned revision 724fb5abbf5502583fb520898d45929e62f02c0b
+- License: BigScience OpenRAIL-M (use-based restrictions apply, including no impersonation without consent and disclosure of machine-generated audio)
+- text_encoder.onnx and vector_estimator.onnx are unofficial int8 derivatives published by robbiemed (https://huggingface.co/robbiemed/supertonic-3-int8, revision 38303b5434210a3bbd1fa287ffce287e10a943b0), also under OpenRAIL-M. SHA-256: d32a22d345ecbc288b5fc121ad0aa27bd4708f9617b6c7372410836f6e02db71 and 9c6408bdf36ef1fa534a93baac7f828c0abb5b1b87b792153497603fcf0f5763.
+- duration_predictor.onnx SHA-256 c3eb91414d5ff8a7a239b7fe9e34e7e2bf8a8140d8375ffb14718b1c639325db; vocoder.onnx SHA-256 085de76dd8e8d5836d6ca66826601f615939218f90e519f70ee8a36ed2a4c4ba.
+- The app downloads these files only when Supertonic is selected, verifies them, runs a short self-test and stores them in private app storage. Nothing is bundled in the APK.
+- Runtime: ONNX Runtime for Android (MIT License), https://onnxruntime.ai
 
 - File: `kokoro_int8_fp16.litertlm`
 - Publisher: LiteRT Community; based on the Kokoro-82M model

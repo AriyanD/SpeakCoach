@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { TextToSpeech } from '@capacitor-community/text-to-speech';
 import { Preferences } from '@capacitor/preferences';
 import { saveAppSettings } from '../src/storage/appSettings';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,13 +15,25 @@ import {
   synthesizeOnlineNeuralAudio,
   preloadSentenceAudio,
   clearPreloadedSentenceAudio,
-  clearGeminiLanguageFailures
+  clearGeminiLanguageFailures,
+  TtsLanguageRequiresApiError,
+  isTtsLanguageRequiresApiError
 } from '../src/services/ttsService';
 import { IeltsSessionController } from '../src/services/ieltsSessionEngine';
 import { generateIeltsSessionPlan } from './fixtures/legacyIeltsQuestionBank';
 import { audioRecorder } from '../src/services/audioRecorder';
 import { saveApiKey } from '../src/storage/keyStore';
 import { saveSlotConfig, saveSlotConnectionTestResult } from '../src/storage/localStore';
+
+vi.mock('@capacitor-community/text-to-speech', () => ({
+  TextToSpeech: {
+    speak: vi.fn().mockResolvedValue(undefined),
+    stop: vi.fn().mockResolvedValue(undefined),
+    addListener: vi.fn().mockResolvedValue({ remove: vi.fn().mockResolvedValue(undefined) }),
+    getSupportedVoices: vi.fn().mockResolvedValue({ voices: [{ default: true, lang: 'en-US', localService: true, name: 'English', voiceURI: 'test-en' }] }),
+    isLanguageSupported: vi.fn().mockResolvedValue({ supported: false })
+  }
+}));
 
 class ImmediateAudioMock {
   onended: ((event?: Event) => void) | null = null;
@@ -61,6 +74,8 @@ class ImmediateAudioMock {
 describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', () => {
   beforeEach(async () => {
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(false);
+    vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({ voices: [{ default: true, lang: 'en-US', localService: true, name: 'English', voiceURI: 'test-en' }] });
+    vi.mocked(TextToSpeech.isLanguageSupported).mockResolvedValue({ supported: false });
     // Capacitor Preferences has its own persistent store in jsdom; clearing only
     // localStorage leaves stale provider configs, API keys and verification data.
     await Preferences.clear();
@@ -72,6 +87,179 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
     clearAllRuntimeFailures();
     networkMonitor.setOnline(true);
     await saveAppSettings({ ttsPriority: 'api-first' });
+  });
+
+  it('requires an online API when Android has no voice for the selected language', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({ voices: [{ default: true, lang: 'en-US', localService: true, name: 'English', voiceURI: 'test-en' }] });
+    await saveAppSettings({ ttsPriority: 'android-only' });
+    await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
+      .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
+  });
+
+  it('requires an online API on the normal offline-first path when Persian has no local voice or bundled model', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({
+      voices: [{ default: true, lang: 'en-US', localService: true, name: 'English', voiceURI: 'test-en' }]
+    });
+    vi.mocked(TextToSpeech.isLanguageSupported).mockResolvedValue({ supported: false });
+    await saveAppSettings({ ttsPriority: 'offline-first', offlineTtsModel: 'supertonic' });
+    await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
+      .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
+    expect(TextToSpeech.speak).not.toHaveBeenCalled();
+  });
+
+  it('does not let another bundled model bypass Android voice verification', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({
+      voices: [{ default: true, lang: 'en-US', localService: true, name: 'English', voiceURI: 'test-en' }]
+    });
+    // Kokoro supports Spanish, but that does not prove that the Android system
+    // voice supports it when the active priority explicitly selects Android.
+    await saveAppSettings({ ttsPriority: 'android-only', offlineTtsModel: 'supertonic' });
+    await expect(speakSentenceWithTierFallback('Hola, ¿cómo estás?', { locale: 'es-ES' }))
+      .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
+    expect(TextToSpeech.speak).not.toHaveBeenCalled();
+  });
+
+  it('recognizes the API-required error even when its Error prototype is transformed', () => {
+    const error = new TtsLanguageRequiresApiError('fa-IR');
+    expect(isTtsLanguageRequiresApiError(error)).toBe(true);
+    expect(isTtsLanguageRequiresApiError({
+      name: 'TtsLanguageRequiresApiError',
+      locale: 'fa-IR',
+      message: 'No local voice'
+    })).toBe(true);
+    expect(isTtsLanguageRequiresApiError(new Error('unrelated'))).toBe(false);
+  });
+
+  it('requires an online API when Android reports an unsupported locale despite an empty voice catalogue', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({ voices: [] });
+    vi.mocked(TextToSpeech.isLanguageSupported).mockResolvedValue({ supported: false });
+    await saveAppSettings({ ttsPriority: 'android-only' });
+    await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
+      .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
+    expect(TextToSpeech.speak).not.toHaveBeenCalled();
+  });
+
+  it('rejects a listed Android voice when the engine reports missing language resources', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({
+      voices: [{ default: true, lang: 'fa-IR', localService: true, name: 'Persian', voiceURI: 'test-fa' }]
+    });
+    vi.mocked(TextToSpeech.isLanguageSupported).mockResolvedValue({ supported: false });
+    await saveAppSettings({ ttsPriority: 'android-only' });
+    await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
+      .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
+    expect(TextToSpeech.speak).not.toHaveBeenCalled();
+  });
+
+  it("requires an online API when Android's language capability check fails", async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    vi.mocked(TextToSpeech.getSupportedVoices).mockRejectedValue(new Error('TTS engine is not initialized'));
+    vi.mocked(TextToSpeech.isLanguageSupported).mockRejectedValue(new Error('TTS engine is not initialized'));
+    await saveAppSettings({ ttsPriority: 'android-only' });
+    await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
+      .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
+    expect(TextToSpeech.speak).not.toHaveBeenCalled();
+  });
+
+  it('allows Persian Android playback when the engine confirms support even if voice enumeration is empty', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    // The engine capability check, not the possibly stale voice catalogue, is authoritative.
+    vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({ voices: [] });
+    vi.mocked(TextToSpeech.isLanguageSupported).mockResolvedValue({ supported: true });
+    vi.mocked(TextToSpeech.addListener).mockImplementationOnce((async (_eventName: string, listener: (event: unknown) => void) => {
+      listener({});
+      return { remove: vi.fn().mockResolvedValue(undefined) };
+    }) as never);
+    await saveAppSettings({ ttsPriority: 'android-only' });
+    await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
+      .resolves.toMatchObject({ activeTier: { providerId: 'android_native_tts' } });
+    expect(TextToSpeech.speak).toHaveBeenCalledWith(expect.objectContaining({ lang: 'fa-IR' }));
+  });
+
+  it('reports a missing Android voice when a sentence finishes instantly without any speech-start event', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    vi.mocked(TextToSpeech.isLanguageSupported).mockResolvedValue({ supported: true });
+    vi.mocked(TextToSpeech.speak).mockClear();
+    await saveAppSettings({ ttsPriority: 'android-only' });
+    await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
+      .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
+    expect(TextToSpeech.speak).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not judge a single-word native replay by duration', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    vi.mocked(TextToSpeech.isLanguageSupported).mockResolvedValue({ supported: true });
+    await saveAppSettings({ ttsPriority: 'android-only' });
+    await expect(speakSentenceWithTierFallback('سلام', { locale: 'fa-IR' }))
+      .resolves.toMatchObject({ activeTier: { providerId: 'android_native_tts' } });
+  });
+
+  it('lets Groq decide whether a language is supported instead of blocking it in the app', async () => {
+    let request: any;
+    const result = await synthesizeOnlineNeuralAudio('سلام، حال شما چطور است؟', {
+      slotId: 'voice_tts',
+      providerId: 'groq_tts',
+      baseUrl: 'https://api.groq.com/openai/v1',
+      modelOrVoice: 'canopylabs/orpheus-v1-english'
+    }, 'groq-key', 1, async opts => {
+      request = opts;
+      return { url: opts.url, status: 200, headers: {}, data: 'UklGRg==' };
+    }, 'fa-IR', false, undefined, true);
+    expect(request.url).toBe('https://api.groq.com/openai/v1/audio/speech');
+    expect(request.data.model).toBe('canopylabs/orpheus-v1-english');
+    expect(result.dataUrl).toContain('data:audio/wav;base64,');
+  });
+
+  it('marks an explicit Groq language/model rejection as a language compatibility error', async () => {
+    await expect(synthesizeOnlineNeuralAudio('سلام', {
+      slotId: 'voice_tts',
+      providerId: 'groq_tts',
+      baseUrl: 'https://api.groq.com/openai/v1',
+      modelOrVoice: 'canopylabs/orpheus-v1-english'
+    }, 'groq-key', 1, async opts => ({
+      url: opts.url, status: 400, headers: {},
+      data: { error: { message: 'The selected model does not support this language.' } }
+    }), 'fa-IR', false, undefined, true)).rejects.toMatchObject({
+      code: 'TTS_PROVIDER_LANGUAGE_UNSUPPORTED'
+    });
+  });
+
+  it('sends Persian to ElevenLabs without a local model-language allow-list', async () => {
+    let request: any;
+    await synthesizeOnlineNeuralAudio('سلام، حال شما چطور است؟', {
+      slotId: 'voice_tts',
+      providerId: 'elevenlabs_tts',
+      baseUrl: 'https://api.elevenlabs.io/v1',
+      modelOrVoice: 'voice-id:eleven_multilingual_v2'
+    }, 'eleven-key', 1, async opts => {
+      request = opts;
+      return {
+        url: opts.url, status: 200, headers: {},
+        data: 'SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA'
+      };
+    }, 'fa-IR', false, undefined, true);
+    expect(request.url).toContain('/text-to-speech/voice-id');
+    expect(request.data.model_id).toBe('eleven_multilingual_v2');
+    // ElevenLabs documents that multilingual_v2 does not accept language_code.
+    expect(request.data).not.toHaveProperty('language_code');
+  });
+
+  it('marks an explicit ElevenLabs language/model rejection without blocking future models locally', async () => {
+    await expect(synthesizeOnlineNeuralAudio('سلام', {
+      slotId: 'voice_tts',
+      providerId: 'elevenlabs_tts',
+      baseUrl: 'https://api.elevenlabs.io/v1',
+      modelOrVoice: 'voice-id:eleven_v4'
+    }, 'eleven-key', 1, async opts => ({
+      url: opts.url, status: 422, headers: {},
+      data: { detail: { message: 'The selected model does not support this language.' } }
+    }), 'fa-IR', false, undefined, true)).rejects.toMatchObject({
+      code: 'TTS_PROVIDER_LANGUAGE_UNSUPPORTED'
+    });
   });
 
   it('uses Tier 3 Android Native TTS when no API key is configured', async () => {

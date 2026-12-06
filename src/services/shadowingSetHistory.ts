@@ -169,10 +169,15 @@ export function appendShadowingSet(
     throw new Error('A sentence set must contain exactly 20 valid sentences.');
   }
   const entry = history[difficulty];
-  const nextSets: ShadowingSentenceSet[] = [
-    ...entry.sets,
+  const builtInSets = entry.sets.filter(set => set.source === 'builtin');
+  const aiSets = [
+    ...entry.sets.filter(set => set.source === 'ai'),
     { id, source: 'ai' as const, createdAt: Date.now(), sentences: sentences.map(sentence => ({ ...sentence })) }
-  ].slice(-MAX_SHADOWING_SETS_PER_DIFFICULTY);
+  ];
+  // Keep the offline starter bank available; rotate only generated sets when the history is full.
+  const remainingAiSlots = Math.max(0, MAX_SHADOWING_SETS_PER_DIFFICULTY - builtInSets.length);
+  const retainedAiSets = remainingAiSlots > 0 ? aiSets.slice(-remainingAiSlots) : [];
+  const nextSets: ShadowingSentenceSet[] = [...builtInSets, ...retainedAiSets];
   const next = {
     ...history,
     [difficulty]: { sets: nextSets, activeSetId: id, activeSentenceIndex: 0 }
