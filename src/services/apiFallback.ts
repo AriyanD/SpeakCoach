@@ -146,7 +146,13 @@ export async function runWithSlotApiFallback<T>(
       await clearProviderAccountHealth(slotId, attempt.account);
       return { result, config: attempt.config, account: attempt.account };
     } catch (error) {
-      await markProviderAccountFailure(slotId, attempt.account, error);
+      const errorCode = error && typeof error === 'object' && 'code' in error
+        ? (error as { code?: unknown }).code : undefined;
+      // A language/model mismatch is not an account outage. Do not cool down a
+      // healthy API key just because this particular practice language is unsupported.
+      if (errorCode !== 'TTS_PROVIDER_LANGUAGE_UNSUPPORTED') {
+        await markProviderAccountFailure(slotId, attempt.account, error);
+      }
       const accountLabel = attempt.account === 'primary' ? 'API 1 (primary)' : 'API 2 (secondary)';
       errors.push(`${accountLabel} (${preset.name}): ${error instanceof Error ? error.message : String(error)}`);
       const hasAnotherAttempt = selectedAttempts.some((candidate) => candidate !== attempt &&
