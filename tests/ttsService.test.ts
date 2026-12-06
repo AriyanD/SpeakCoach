@@ -170,10 +170,45 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
     // The engine capability check, not the possibly stale voice catalogue, is authoritative.
     vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({ voices: [] });
     vi.mocked(TextToSpeech.isLanguageSupported).mockResolvedValue({ supported: true });
+    vi.mocked(TextToSpeech.addListener).mockImplementationOnce((async (_eventName: string, listener: (event: unknown) => void) => {
+      listener({});
+      return { remove: vi.fn().mockResolvedValue(undefined) };
+    }) as never);
     await saveAppSettings({ ttsPriority: 'android-only' });
     await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
       .resolves.toMatchObject({ activeTier: { providerId: 'android_native_tts' } });
     expect(TextToSpeech.speak).toHaveBeenCalledWith(expect.objectContaining({ lang: 'fa-IR' }));
+  });
+
+  it('reports a missing Android voice when a sentence finishes instantly without any speech-start event', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    vi.mocked(TextToSpeech.isLanguageSupported).mockResolvedValue({ supported: true });
+    await saveAppSettings({ ttsPriority: 'android-only' });
+    await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
+      .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
+    expect(TextToSpeech.speak).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not judge a single-word native replay by duration', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    vi.mocked(TextToSpeech.isLanguageSupported).mockResolvedValue({ supported: true });
+    await saveAppSettings({ ttsPriority: 'android-only' });
+    await expect(speakSentenceWithTierFallback('سلام', { locale: 'fa-IR' }))
+      .resolves.toMatchObject({ activeTier: { providerId: 'android_native_tts' } });
+  });
+
+  it('rejects Persian for Groq Orpheus before making a request because its models only support English and Arabic', async () => {
+    let calls = 0;
+    await expect(synthesizeOnlineNeuralAudio('سلام، حال شما چطور است؟', {
+      slotId: 'voice_tts',
+      providerId: 'groq_tts',
+      baseUrl: 'https://api.groq.com/openai/v1',
+      modelOrVoice: 'canopylabs/orpheus-v1-english'
+    }, 'groq-key', 1, async opts => {
+      calls++;
+      return { url: opts.url, status: 200, headers: {}, data: 'UklGRg==' };
+    }, 'fa-IR', false, undefined, true)).rejects.toThrow('supports English and Saudi Arabic only');
+    expect(calls).toBe(0);
   });
 
   it('uses Tier 3 Android Native TTS when no API key is configured', async () => {
