@@ -31,12 +31,8 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     await new Promise(resolve => setTimeout(resolve, 60));
     const toggle = root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
     expect(toggle?.classList.contains('is-unavailable')).toBe(true);
-    expect(toggle?.dataset.tooltip).toContain(reason);
-    toggle?.click();
-    const after = root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
-    expect(after?.getAttribute('aria-pressed')).toBe('false');
-    expect(root.querySelector('#sh-status-msg')?.textContent).toContain(reason);
-    await new Promise(resolve => setTimeout(resolve, 60));
+    expect(toggle?.hidden).toBe(true);
+    expect(toggle?.getAttribute('aria-hidden')).toBe('true');
     expect(prepareSpy).not.toHaveBeenCalled();
     root.remove();
   });
@@ -159,15 +155,11 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
 
     const toggle = root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
     expect(toggle).not.toBeNull();
+    expect(toggle?.hidden).toBe(true);
+    expect(toggle?.getAttribute('aria-hidden')).toBe('true');
     expect(toggle?.getAttribute('aria-disabled')).toBe('true');
     expect(toggle?.classList.contains('is-unavailable')).toBe(true);
     expect(toggle?.getAttribute('aria-pressed')).toBe('false');
-
-    toggle?.click();
-    await vi.waitFor(() => expect(toggle?.classList.contains('show-unavailable-tooltip')).toBe(true), { timeout: 1500 });
-    expect(root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.getAttribute('aria-pressed')).toBe('false');
-    expect(toggle?.dataset.tooltip).toContain('Unavailable with API priority');
-    expect(toggle?.getAttribute('aria-label')).toContain('only generates offline audio in the background');
     expect(document.querySelector('.app-toast')).toBeNull();
     expect(prepareSpy).not.toHaveBeenCalled();
 
