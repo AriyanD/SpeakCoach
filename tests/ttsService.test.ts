@@ -28,7 +28,7 @@ vi.mock('@capacitor-community/text-to-speech', () => ({
   TextToSpeech: {
     speak: vi.fn().mockResolvedValue(undefined),
     stop: vi.fn().mockResolvedValue(undefined),
-    addListener: vi.fn().mockResolvedValue({ remove: vi.fn() }),
+    addListener: vi.fn().mockResolvedValue({ remove: vi.fn().mockResolvedValue(undefined) }),
     getSupportedVoices: vi.fn().mockResolvedValue({ voices: [{ lang: 'en-US', localService: true }] })
   }
 }));
