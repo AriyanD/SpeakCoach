@@ -16,7 +16,8 @@ import {
   preloadSentenceAudio,
   clearPreloadedSentenceAudio,
   clearGeminiLanguageFailures,
-  TtsLanguageRequiresApiError
+  TtsLanguageRequiresApiError,
+  isTtsLanguageRequiresApiError
 } from '../src/services/ttsService';
 import { IeltsSessionController } from '../src/services/ieltsSessionEngine';
 import { generateIeltsSessionPlan } from './fixtures/legacyIeltsQuestionBank';
@@ -103,6 +104,30 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
     await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
       .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
     expect(TextToSpeech.speak).not.toHaveBeenCalled();
+  });
+
+  it('does not let another bundled model bypass Android voice verification', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({
+      voices: [{ default: true, lang: 'en-US', localService: true, name: 'English', voiceURI: 'test-en' }]
+    });
+    // Kokoro supports Spanish, but that does not prove that the Android system
+    // voice supports it when the active priority explicitly selects Android.
+    await saveAppSettings({ ttsPriority: 'android-only', offlineTtsModel: 'kokoro' });
+    await expect(speakSentenceWithTierFallback('Hola, ¿cómo estás?', { locale: 'es-ES' }))
+      .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
+    expect(TextToSpeech.speak).not.toHaveBeenCalled();
+  });
+
+  it('recognizes the API-required error even when its Error prototype is transformed', () => {
+    const error = new TtsLanguageRequiresApiError('fa-IR');
+    expect(isTtsLanguageRequiresApiError(error)).toBe(true);
+    expect(isTtsLanguageRequiresApiError({
+      name: 'TtsLanguageRequiresApiError',
+      locale: 'fa-IR',
+      message: 'No local voice'
+    })).toBe(true);
+    expect(isTtsLanguageRequiresApiError(new Error('unrelated'))).toBe(false);
   });
 
   it('requires an online API when Android returns an empty voice catalogue for an unsupported language', async () => {
