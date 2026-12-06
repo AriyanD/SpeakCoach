@@ -58,6 +58,20 @@ let userInitiatedSynthesisInFlight = 0;
 const GEMINI_LANGUAGE_FAILURE_TTL_MS = 5 * 60 * 1000;
 const geminiLanguageFailures = new Map<string, { message: string; expiresAt: number }>();
 
+function markProviderLanguageUnsupported(error: unknown, providerName: string): never {
+  const candidate = error && typeof error === 'object'
+    ? error as { message?: unknown; responseDetail?: unknown; humanMessage?: unknown }
+    : null;
+  const detail = [candidate?.responseDetail, candidate?.message, candidate?.humanMessage]
+    .filter((value): value is string => typeof value === 'string')
+    .join(' ');
+  // Only classify explicit provider language/model-language validation errors.
+  if (/language.{0,80}(unsupported|not supported|does not support|not available|invalid)|(?:unsupported|not supported|does not support).{0,80}language/i.test(detail)) {
+    const message = providerName + ' rejected this language/model combination: ' + detail.slice(0, 300);
+    throw Object.assign(new Error(message), { code: 'TTS_PROVIDER_LANGUAGE_UNSUPPORTED' });
+  }
+  throw error;
+}
 export function clearGeminiLanguageFailures(providerId?: string): void {
   if (!providerId || providerId === 'gemini_tts') geminiLanguageFailures.clear();
 }
@@ -505,15 +519,6 @@ async function synthesizeOnlineNeuralAudioUnshared(
     }
 
     if (isGroqOrpheus) {
-      const languageCode = locale.split('-')[0].toLowerCase();
-      if (languageCode !== 'en' && languageCode !== 'ar') {
-        const unsupportedLanguageError = new Error(
-          `Groq Orpheus TTS supports English and Saudi Arabic only; it cannot synthesize ${locale}. Select a multilingual TTS provider for Persian or another language.`
-        );
-        Object.assign(unsupportedLanguageError, { code: 'TTS_PROVIDER_LANGUAGE_UNSUPPORTED' });
-        throw unsupportedLanguageError;
-      }
-      if (!model.startsWith('canopylabs/orpheus-')) model = 'canopylabs/orpheus-v1-english';
       if (text.length > 200) {
         throw new Error('Groq Orpheus accepts up to 200 characters per request. Use another TTS provider for longer text.');
       }
@@ -530,23 +535,29 @@ async function synthesizeOnlineNeuralAudioUnshared(
       }
     });
 
-    const res = await nativeHttpRequest<string>(
-      {
-        url: prepared.url,
-        method: 'POST',
-        headers: prepared.headers,
-        data: {
-          model,
-          voice,
-          input: text,
-          ...(isGroqOrpheus ? {} : { speed: rate }),
-          response_format: isGroqOrpheus ? 'wav' : 'mp3'
+    let res: Awaited<ReturnType<typeof nativeHttpRequest<string>>>;
+    try {
+      res = await nativeHttpRequest<string>(
+        {
+          url: prepared.url,
+          method: 'POST',
+          headers: prepared.headers,
+          data: {
+            model,
+            voice,
+            input: text,
+            ...(isGroqOrpheus ? {} : { speed: rate }),
+            response_format: isGroqOrpheus ? 'wav' : 'mp3'
+          },
+          responseType: 'blob',
+          timeoutMs: 15000
         },
-        responseType: 'blob',
-        timeoutMs: 15000
-      },
-      transport
-    );
+        transport
+      );
+    } catch (error) {
+      if (isGroqOrpheus) markProviderLanguageUnsupported(error, 'Groq Orpheus');
+      throw error;
+    }
     const dataUrl = normalizeAudioDataUrl(res.data, isGroqOrpheus ? 'audio/wav' : 'audio/mpeg');
     if (!dataUrl) throw new Error(`Empty audio payload from ${isGroqOrpheus ? 'Groq Orpheus' : slotCfg.providerId === 'custom_openai_tts' ? 'Custom OpenAI' : 'OpenAI'} TTS`);
     const persistedToActiveSet = await storeGeneratedAudio(hash, dataUrl, memoryOnly, cacheGeneration, cacheEnabled, setAudio);
@@ -682,32 +693,34 @@ async function synthesizeOnlineNeuralAudioUnshared(
     const voiceId = slotCfg.customTtsVoice?.trim() || voiceIdPart?.trim() || '21m00Tcm4TlvDq8ikWAM';
     const modelId = modelIdPart?.trim() || 'eleven_multilingual_v2';
     const languageCode = getElevenLabsLanguageCode(locale, modelId);
-    if (!languageCode) {
-      throw new Error(
-        `ElevenLabs model "${modelId}" does not support ${locale}. Persian requires Eleven v3 or Eleven v4; otherwise choose a TTS provider whose model supports Persian. The device voice fallback will be attempted.`
-      );
-    }
 
-    const res = await nativeHttpRequest<string>(
-      {
-        url: `${baseUrl}/text-to-speech/${encodeURIComponent(voiceId)}`,
-        method: 'POST',
-        headers: {
-          'xi-api-key': apiKey,
-          'Content-Type': 'application/json',
-          Accept: 'audio/mpeg'
+    let res: Awaited<ReturnType<typeof nativeHttpRequest<string>>>;
+    try {
+      res = await nativeHttpRequest<string>(
+        {
+          url: `${baseUrl}/text-to-speech/${encodeURIComponent(voiceId)}`,
+          method: 'POST',
+          headers: {
+            'xi-api-key': apiKey,
+            'Content-Type': 'application/json',
+            Accept: 'audio/mpeg'
+          },
+          data: {
+            text,
+            model_id: modelId,
+            // ElevenLabs multilingual_v2 does not accept language_code.
+            // Other/future models get the ISO-639-1 hint without a local allow-list.
+            ...(modelId === 'eleven_multilingual_v2' ? {} : { language_code: languageCode }),
+            ...(rate < 0.999 ? { voice_settings: { speed: Math.max(0.7, Math.min(1.2, rate)) } } : {})
+          },
+          responseType: 'blob',
+          timeoutMs: 15000
         },
-        data: {
-          text,
-          model_id: modelId,
-          language_code: languageCode,
-          ...(rate < 0.999 ? { voice_settings: { speed: Math.max(0.7, Math.min(1.2, rate)) } } : {})
-        },
-        responseType: 'blob',
-        timeoutMs: 15000
-      },
-      transport
-    );
+        transport
+      );
+    } catch (error) {
+      markProviderLanguageUnsupported(error, 'ElevenLabs');
+    }
     const dataUrl = normalizeAudioDataUrl(res.data);
     if (!dataUrl) throw new Error('Empty audio payload from ElevenLabs TTS');
     const persistedToActiveSet = await storeGeneratedAudio(hash, dataUrl, memoryOnly, cacheGeneration, cacheEnabled, setAudio);
