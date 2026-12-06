@@ -116,7 +116,7 @@ Six independent provider slots, each with its own configuration and **API 1 → 
 
 | Slot | What it does | Basic fallback |
 |---|---|---|
-| Voice / TTS | Reads model sentences and examiner prompts | Android Text-to-Speech |
+| Voice / TTS | Reads model sentences and examiner prompts | Built-in neural voice models; Android Text-to-Speech if unavailable |
 | Pronunciation / Shadowing | Transcribes and aligns your shadowing attempt | Android speech recognition + approximate alignment |
 | IELTS Speech-to-Text | Transcribes IELTS answers | Android speech recognition |
 | IELTS Evaluator | Fluency, Lexical Resource, Grammar feedback | None – answers are saved for retry |
