@@ -201,11 +201,15 @@ async function ensureAndroidTtsLanguageAvailable(locale: string): Promise<void> 
   // Ask the active engine instead of maintaining a hard-coded language blacklist.
   if (!Capacitor.isNativePlatform()) return;
   try {
-    const result = await TextToSpeech.isLanguageSupported({ lang: locale });
+    const { voices } = await TextToSpeech.getSupportedVoices();
+    const languageCode = locale.split('-')[0].toLowerCase();
+    const hasLocalAndroidVoice = voices.some(voice =>
+      voice.localService && voice.lang.split('-')[0].toLowerCase() === languageCode
+    );
     const supportedByAnyOfflineModel = (['phonon', 'kokoro', 'pocket'] as const).some(modelId =>
       isOfflineTtsLocaleSupported(modelId, locale, resolveOfflineVoice(modelId, locale, undefined))
     );
-    if (!result.supported && !supportedByAnyOfflineModel) throw new TtsLanguageRequiresApiError(locale);
+    if (!hasLocalAndroidVoice && !supportedByAnyOfflineModel) throw new TtsLanguageRequiresApiError(locale);
   } catch (error) {
     if (error instanceof TtsLanguageRequiresApiError) throw error;
     // If the capability query itself is unavailable, preserve the normal speak
