@@ -7,6 +7,7 @@ import { clearLastShadowingAttempt } from '../src/services/shadowingTelemetry';
 import { clearAllRuntimeFailures } from '../src/services/tierManager';
 import { saveSelectedShadowingLanguage } from '../src/services/shadowingLanguageHistory';
 import * as ttsService from '../src/services/ttsService';
+import { TtsLanguageRequiresApiError } from '../src/services/ttsService';
 
 describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallback & Diagnostics)', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -20,6 +21,19 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     networkMonitor.setOnline(true);
     // Automatic audio preparation is available unless a test says otherwise.
     vi.spyOn(ttsService, 'getOfflineAudioPrepBlockReason').mockResolvedValue(null);
+  });
+
+  it('shows a non-layout popup near Play when the selected language requires an online TTS API', async () => {
+    const root = document.createElement('div'); document.body.appendChild(root);
+    vi.spyOn(ttsService, 'speakSentenceWithTierFallback').mockRejectedValue(new TtsLanguageRequiresApiError('fa-IR'));
+    await bootstrapApp(root, 'shadowing');
+    root.querySelector<HTMLButtonElement>('#sh-play-normal-btn')?.click();
+    await vi.waitFor(() => expect(root.querySelector('#sh-playback-error-popup')?.textContent).toContain('Persian'));
+    const popup = root.querySelector<HTMLElement>('#sh-playback-error-popup');
+    expect(popup?.getAttribute('role')).toBe('alert');
+    expect(popup?.parentElement?.classList.contains('sh-player-controls')).toBe(true);
+    expect(root.querySelector('#sh-play-normal-btn')).not.toBeNull();
+    root.remove();
   });
 
   it('explains why automatic audio preparation is unavailable instead of starting a doomed batch', async () => {
