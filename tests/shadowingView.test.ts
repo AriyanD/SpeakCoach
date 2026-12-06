@@ -7,6 +7,7 @@ import { clearLastShadowingAttempt } from '../src/services/shadowingTelemetry';
 import { clearAllRuntimeFailures } from '../src/services/tierManager';
 import { saveSelectedShadowingLanguage } from '../src/services/shadowingLanguageHistory';
 import * as ttsService from '../src/services/ttsService';
+import { resetShadowingViewState } from '../src/ui/ShadowingView';
 import { TtsLanguageRequiresApiError } from '../src/services/ttsService';
 
 describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallback & Diagnostics)', () => {
@@ -25,6 +26,8 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
 
   it('shows a non-layout popup near Play when the selected language requires an online TTS API', async () => {
     const root = document.createElement('div'); document.body.appendChild(root);
+    resetShadowingViewState();
+    await ttsService.stopAllTts();
     const speakSpy = vi.spyOn(ttsService, 'speakSentenceWithTierFallback').mockRejectedValue(new TtsLanguageRequiresApiError('fa-IR'));
     await bootstrapApp(root, 'shadowing');
     const playButton = root.querySelector<HTMLButtonElement>('#sh-play-normal-btn');
