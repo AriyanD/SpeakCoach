@@ -22,8 +22,11 @@ export function isAzurePronunciationLocaleSupported(locale: string): boolean {
 
 export function getElevenLabsLanguageCode(locale: string, modelId = 'eleven_multilingual_v2'): string | null {
   const code = locale.split('-')[0]?.toLowerCase() ?? '';
-  // Eleven Flash v2 is English-only; do not let it silently read other scripts.
-  if (modelId.toLowerCase() === 'eleven_flash_v2') return code === 'en' ? code : null;
+  const model = modelId.toLowerCase();
+  // Flash v2 is English-only. Persian is supported by Eleven v3/v4, but not
+  // by Multilingual v2 or Flash v2.5, so keep the model-specific gate explicit.
+  if (model === 'eleven_flash_v2') return code === 'en' ? code : null;
+  if (code === 'fa') return model === 'eleven_v3' || model === 'eleven_v4' ? code : null;
   return ELEVENLABS_MULTILINGUAL_LANGUAGES.has(code) ? code : null;
 }
 
