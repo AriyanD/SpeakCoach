@@ -9,19 +9,24 @@ import {
 } from '../src/services/shadowingLanguageHistory';
 
 describe('language-specific Shadowing history', () => {
-  it('provides exactly one offline starter sentence at each difficulty for every non-English app language', () => {
+  it('provides five complete offline starter sets at each difficulty for every non-English app language', () => {
     const nonEnglishCodes = SHADOWING_LANGUAGES.map(language => language.code).filter(code => code !== 'en');
     expect(getSupportedMultilingualSentenceLanguages().sort()).toEqual([...nonEnglishCodes].sort());
 
     for (const languageCode of nonEnglishCodes) {
       const history = makeSeedHistory(languageCode);
       for (const difficulty of ['easy', 'medium', 'hard'] as const) {
-        const activeSet = history[difficulty].sets[0];
-        expect(history[difficulty].sets).toHaveLength(1);
-        expect(activeSet.source).toBe('builtin');
-        expect(activeSet.sentences).toHaveLength(1);
-        expect(activeSet.sentences[0].text.trim().length).toBeGreaterThan(0);
-        expect(activeSet.sentences[0].difficulty).toBe(difficulty);
+        expect(history[difficulty].sets).toHaveLength(5);
+        const allSentences = history[difficulty].sets.flatMap(set => set.sentences);
+        expect(allSentences).toHaveLength(100);
+        expect(new Set(allSentences.map(sentence => sentence.text.normalize('NFKC').toLocaleLowerCase())).size).toBe(100);
+        for (const [index, set] of history[difficulty].sets.entries()) {
+          expect(set.source).toBe('builtin');
+          expect(set.sentences).toHaveLength(20);
+          expect(set.sentences.every(sentence => sentence.text.trim().length > 0)).toBe(true);
+          expect(set.sentences.every(sentence => sentence.difficulty === difficulty)).toBe(true);
+          expect(set.id).toBe(`builtin-${languageCode}-${difficulty}-${index + 1}`);
+        }
       }
     }
   });

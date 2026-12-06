@@ -13,6 +13,8 @@ export interface OfflineTtsStatus {
   phononBytes: number;
   supertonicBytes: number;
   pocketBytes?: number;
+  /** Native stage that interrupted the previous app run; automatic Supertonic use is paused until a manual preview succeeds. */
+  supertonicCrashStage?: string;
 }
 
 interface NativePlugin {
@@ -30,7 +32,7 @@ interface NativePlugin {
 const OfflineTts = registerPlugin<NativePlugin>('OfflineTts');
 const UNAVAILABLE: OfflineTtsStatus = {
   supported: false, androidApi: 0, phononInstalled: false, supertonicInstalled: false,
-  pocketInstalled: false, phononBytes: 0, supertonicBytes: 0, pocketBytes: 0
+  pocketInstalled: false, phononBytes: 0, supertonicBytes: 0, pocketBytes: 0, supertonicCrashStage: ''
 };
 
 export type OfflineSynthesisPriority = 'foreground' | 'background';
@@ -52,6 +54,11 @@ export async function getOfflineTtsStatus(force = false): Promise<OfflineTtsStat
   } catch { return UNAVAILABLE; }
 }
 
+/** A prior native crash blocks background/automatic Supertonic use until a manual preview succeeds. */
+export function isOfflineModelCrashBlocked(status: OfflineTtsStatus, modelId: OfflineTtsModelId): boolean {
+  return modelId === 'supertonic' && Boolean(status.supertonicCrashStage);
+}
+
 /** True only when the configured built-in model is installed and supports this locale. */
 export async function isBuiltInVoiceGeneratorAvailable(locale: string): Promise<boolean> {
   try {
@@ -60,7 +67,7 @@ export async function isBuiltInVoiceGeneratorAvailable(locale: string): Promise<
     const model = settings.offlineTtsModel;
     const installed = model === 'supertonic' ? status.supertonicInstalled
       : model === 'pocket' ? Boolean(status.pocketInstalled) : status.phononInstalled;
-    if (!installed) return false;
+    if (!installed || isOfflineModelCrashBlocked(status, model)) return false;
     const voiceId = resolveOfflineVoice(model, locale, settings.offlineTtsVoice);
     return isOfflineTtsLocaleSupported(model, locale, voiceId);
   } catch { return false; }
@@ -142,6 +149,8 @@ function isSynthesisPreempted(error: unknown): boolean {
 export async function synthesizeOfflineNeuralTtsAudio(text: string, options: {
   modelId?: OfflineTtsModelId; voiceId?: string; delegate?: OfflineTtsDelegate; locale?: string;
   rate?: number; priority?: OfflineSynthesisPriority;
+  /** Only the explicit Settings preview may retry a model whose previous native run crashed. */
+  ignoreCrashGuard?: boolean;
 } = {}): Promise<string | null> {
   if (!Capacitor.isNativePlatform()) return null;
   const status = await getOfflineTtsStatus();
@@ -149,6 +158,8 @@ export async function synthesizeOfflineNeuralTtsAudio(text: string, options: {
   const modelId = options.modelId ?? 'phonon';
   const installed = modelId === 'phonon' ? status.phononInstalled : modelId === 'supertonic' ? status.supertonicInstalled : Boolean(status.pocketInstalled);
   if (!installed) return null;
+  const crashBlocked = isOfflineModelCrashBlocked(status, modelId);
+  if (crashBlocked && !options.ignoreCrashGuard) return null;
   const voiceId = resolveOfflineVoice(modelId, options.locale, options.voiceId);
   if (options.locale && !isOfflineTtsLocaleSupported(modelId, options.locale, voiceId)) return null;
   const priority = options.priority ?? 'background';
@@ -160,6 +171,7 @@ export async function synthesizeOfflineNeuralTtsAudio(text: string, options: {
         const result = await OfflineTts.synthesize({
           text, modelId, voiceId, rate: 1, delegate: options.delegate ?? 'auto', locale: options.locale, priority
         });
+        if (crashBlocked) invalidateOfflineTtsStatus(); // Native clears the persisted flag after successful inference.
         return result.audioDataUrl || null;
       } catch (error) {
         if (priority === 'foreground' || !isSynthesisPreempted(error)) throw error;

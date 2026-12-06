@@ -7,6 +7,7 @@ import {
   deleteOfflineTtsModel,
   downloadOfflineTtsModel,
   getOfflineTtsStatus,
+  isOfflineModelCrashBlocked,
   exportOfflineTtsModel,
   importOfflineTtsModel,
   type OfflineTtsStatus
@@ -56,6 +57,12 @@ function renderPicker(id: string, label: string, selected: string, options: Arra
     </div>
   </div>`;
 }
+function crashNotice(status: OfflineTtsStatus): string {
+  const stage = status.supertonicCrashStage || 'unknown stage';
+  return status.supertonicInstalled
+    ? `Supertonic 3 is installed, but the app stopped during its last native run (${stage}). Automatic use is paused. Press Preview selected offline voice to retry it safely.`
+    : `The app previously stopped during Supertonic's native self-test (${stage}). The model is not installed; you can retry its explicit download.`;
+}
 function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '—';
   return bytes >= 1024 * 1024
@@ -73,7 +80,7 @@ export function renderOfflineTtsSettingsHtml(settings: AppSettings, status: Offl
     : model === 'phonon'
       ? (status.phononInstalled ? `Phonon is downloaded (${formatBytes(status.phononBytes)}). It supports English (US) only.` : 'Phonon English is not downloaded yet (about 84 MiB).')
       : model === 'supertonic'
-        ? (status.supertonicInstalled ? `Supertonic 3 is installed (${formatBytes(status.supertonicBytes)}). It supports 31 languages and runs on the CPU.` : 'Supertonic 3 is an optional download (about 190 MB, int8). It supports 31 languages and is light enough for mid-range phones.')
+        ? (status.supertonicCrashStage ? crashNotice(status) : status.supertonicInstalled ? `Supertonic 3 is installed (${formatBytes(status.supertonicBytes)}). It supports 31 languages and runs on the CPU.` : 'Supertonic 3 is an optional download (about 190 MB, int8). It supports 31 languages and is light enough for mid-range phones.')
         : (status.pocketInstalled ? `PocketTTS English is installed (${formatBytes(status.pocketBytes ?? 0)}). CPU-only; actual speed varies by device.` : 'PocketTTS English is an optional download (about 156 MB). It runs on CPU.');
   return `
     <section class="card offline-tts-card" aria-labelledby="offline-tts-title">
@@ -181,7 +188,7 @@ export function bindOfflineTtsSettings(root: HTMLElement, settings: AppSettings,
     setStatus(model === 'phonon'
       ? status.phononInstalled ? `Phonon is downloaded (${formatBytes(status.phononBytes)}).` : 'Phonon is not downloaded yet.'
       : model === 'supertonic'
-        ? status.supertonicInstalled ? `Supertonic 3 is installed (${formatBytes(status.supertonicBytes)}).` : 'Supertonic 3 is not downloaded yet.'
+        ? status.supertonicCrashStage ? crashNotice(status) : status.supertonicInstalled ? `Supertonic 3 is installed (${formatBytes(status.supertonicBytes)}).` : 'Supertonic 3 is not downloaded yet.'
         : status.pocketInstalled ? `PocketTTS is installed (${formatBytes(status.pocketBytes ?? 0)}).` : 'PocketTTS is not downloaded yet.',
       installed ? 'pass' : 'info');
   }).catch(() => {});
@@ -286,7 +293,10 @@ export function bindOfflineTtsSettings(root: HTMLElement, settings: AppSettings,
         modelId: settings.offlineTtsModel, voiceId: settings.offlineTtsVoice,
         locale: settings.offlineTtsLanguage, delegate: settings.offlineTtsDelegate
       });
-      setStatus(`Preview played with ${settings.offlineTtsModel} · ${settings.offlineTtsVoice}.`, 'pass');
+      lastStatus = await getOfflineTtsStatus(true);
+      setStatus(isOfflineModelCrashBlocked(lastStatus, settings.offlineTtsModel)
+        ? crashNotice(lastStatus)
+        : `Preview played with ${settings.offlineTtsModel} · ${settings.offlineTtsVoice}.`, 'pass');
     } catch (error) { setStatus(error instanceof Error ? error.message : String(error), 'fail'); }
     finally { button.disabled = false; }
   });

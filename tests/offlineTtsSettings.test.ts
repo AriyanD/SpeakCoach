@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { loadAppSettings } from '../src/storage/appSettings';
 import { renderOfflineTtsSettingsHtml } from '../src/ui/offlineTtsSettings';
-import { isOfflineTtsLocaleSupported, resolveOfflineVoice } from '../src/services/offlineTtsService';
+import { isOfflineTtsLocaleSupported, isOfflineModelCrashBlocked, resolveOfflineVoice } from '../src/services/offlineTtsService';
 
 const status = {
   supported: true,
@@ -74,6 +74,15 @@ describe('Built-in Voice Generators UI', () => {
     expect(html).toContain('Offline neural TTS requires Android 9+ (API 28)');
     expect(html).toContain('Speech source priority');
     expect(html).toContain('Android system voice only');
+  });
+});
+
+describe('Offline TTS crash guard', () => {
+  it('blocks automatic Supertonic use after a native crash but leaves explicit preview available', () => {
+    const crashed = { ...status, supertonicInstalled: true, supertonicCrashStage: 'synthesizing' };
+    expect(isOfflineModelCrashBlocked(crashed, 'supertonic')).toBe(true);
+    expect(isOfflineModelCrashBlocked(crashed, 'phonon')).toBe(false);
+    expect(isOfflineModelCrashBlocked({ ...status, supertonicInstalled: true }, 'supertonic')).toBe(false);
   });
 });
 

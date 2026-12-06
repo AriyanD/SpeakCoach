@@ -312,7 +312,9 @@ async function getOrSynthesizeOfflineAudio(params: {
 export async function previewOfflineNeuralVoice(text: string, options: {
   modelId: OfflineTtsModelId; voiceId: string; locale: string; delegate: OfflineTtsDelegate;
 }): Promise<void> {
-  const dataUrl = await synthesizeOfflineNeuralTtsAudio(text, { ...options, rate: 1, priority: 'foreground' });
+  const dataUrl = await synthesizeOfflineNeuralTtsAudio(text, {
+    ...options, rate: 1, priority: 'foreground', ignoreCrashGuard: true
+  });
   if (!dataUrl) throw new Error('The selected offline model is not installed or is not supported on this device.');
   await playAudioDataUrl(dataUrl);
 }

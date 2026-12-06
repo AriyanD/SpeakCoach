@@ -5,6 +5,8 @@ import android.os.StatFs;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.util.Base64;
 import androidx.activity.result.ActivityResult;
 
@@ -130,6 +132,25 @@ public class OfflineTtsPlugin extends Plugin {
     private volatile String pocketVerifiedFingerprint = "";
     private volatile boolean pocketVerifiedValid = false;
 
+    // Persist native execution stage so SIGSEGV/abort cannot trigger an automatic crash loop.
+    private static final String GUARD_PREFS = "offline_tts_guard";
+    private static final String GUARD_ACTIVE = "supertonic_active_stage";
+    private static final String GUARD_CRASH = "supertonic_crash_stage";
+    private SharedPreferences guardPrefs() { return getContext().getSharedPreferences(GUARD_PREFS, Context.MODE_PRIVATE); }
+    private void enterSupertonicNative(String stage) { guardPrefs().edit().putString(GUARD_ACTIVE, stage).commit(); }
+    private void leaveSupertonicNative() { guardPrefs().edit().remove(GUARD_ACTIVE).commit(); }
+    private void clearSupertonicCrash() { guardPrefs().edit().remove(GUARD_CRASH).remove(GUARD_ACTIVE).commit(); }
+    private String supertonicCrashStage() { return guardPrefs().getString(GUARD_CRASH, ""); }
+
+    @Override public void load() {
+        SharedPreferences prefs = guardPrefs();
+        String interrupted = prefs.getString(GUARD_ACTIVE, "");
+        if (interrupted != null && !interrupted.isEmpty()) {
+            android.util.Log.e("OfflineTts", "Previous run ended inside native Supertonic stage: " + interrupted);
+            prefs.edit().putString(GUARD_CRASH, interrupted).remove(GUARD_ACTIVE).commit();
+        }
+    }
+
     @PluginMethod public void getStatus(PluginCall call) {
         statusWorker.execute(() -> {
             JSObject out = new JSObject();
@@ -146,6 +167,7 @@ public class OfflineTtsPlugin extends Plugin {
             out.put("phononBytes", phonon.isFile() ? phonon.length() : 0);
             out.put("supertonicBytes", supertonicBytes());
             out.put("pocketBytes", pocket.isFile() ? pocket.length() : 0);
+            out.put("supertonicCrashStage", supertonicCrashStage());
             call.resolve(out);
         });
     }
@@ -244,6 +266,7 @@ public class OfflineTtsPlugin extends Plugin {
             }
             if ("pocket".equals(model)) { pocketDigestFile().delete(); pocketVerifiedFingerprint = ""; pocketVerifiedValid = false; }
             clearModelVerification(model);
+            if (SUPERTONIC.equals(model)) clearSupertonicCrash();
             call.resolve(new JSObject().put("deleted", true));
         }));
     }
@@ -269,10 +292,19 @@ public class OfflineTtsPlugin extends Plugin {
                         String language = SupertonicText.languageForLocale(locale);
                         if (language == null) throw new IllegalStateException("Supertonic does not support this language (" + locale + ").");
                         if (!isSupertonicInstalled()) throw new IllegalStateException("Selected offline voice model is not installed.");
-                        SupertonicEngine supertonic = getSupertonicEngine();
-                        float[] pcm = supertonic.synthesize(text, language, voice, 1.0f, SupertonicEngine.DEFAULT_STEPS, () -> {
-                            if (!foreground && pendingPlaybackRequests.get() > 0) throw new SynthesisPreemptedException();
-                        });
+                        SupertonicEngine supertonic;
+                        enterSupertonicNative("loading");
+                        try { supertonic = getSupertonicEngine(); }
+                        finally { leaveSupertonicNative(); }
+
+                        float[] pcm;
+                        enterSupertonicNative("synthesizing");
+                        try {
+                            pcm = supertonic.synthesize(text, language, voice, 1.0f, SupertonicEngine.DEFAULT_STEPS, () -> {
+                                if (!foreground && pendingPlaybackRequests.get() > 0) throw new SynthesisPreemptedException();
+                            });
+                        } finally { leaveSupertonicNative(); }
+                        clearSupertonicCrash();
                         WavData audio = wavFromFloats(pcm, supertonic.sampleRate);
                         if (audio.samples == 0) throw new IllegalStateException("Offline TTS returned empty audio.");
                         String encoded = Base64.encodeToString(audio.bytes, Base64.NO_WRAP);
@@ -491,10 +523,15 @@ public class OfflineTtsPlugin extends Plugin {
     private void selfTestSupertonic(File dir) throws Exception {
         synchronized (engineLock) {
             closeEngine();
-            try { SupertonicEngine.selfTest(dir); }
-            catch (Exception | LinkageError e) {
+            enterSupertonicNative("self-test");
+            try {
+                SupertonicEngine.selfTest(dir);
+                clearSupertonicCrash();
+            } catch (Exception | LinkageError e) {
                 String detail = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
                 throw new IllegalStateException("The Supertonic model files were verified but could not run on this device: " + detail);
+            } finally {
+                leaveSupertonicNative();
             }
         }
     }
