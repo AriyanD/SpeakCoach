@@ -1081,11 +1081,12 @@ export function renderShadowingView(
     getOfflineAudioPrepBlockReason(getShadowingLanguage(state.languageCode).locale),
     loadAppSettings()
   ]).then(([reason, latestSettings]) => {
+    if (viewGeneration !== shadowingViewGeneration || !container.isConnected) return;
     const blockReason = reason ?? getAudioPrepPriorityBlockReason(latestSettings.ttsPriority);
     state.autoDownloadShadowingAudio = latestSettings.autoDownloadShadowingAudio;
     state.ttsPriority = latestSettings.ttsPriority;
     autoAudioBlockReason = blockReason;
-    if (viewGeneration === shadowingViewGeneration && container.isConnected) applyAutoAudioAvailability(container, blockReason);
+    applyAutoAudioAvailability(container, blockReason);
   }).catch(() => undefined);
   void isBuiltInVoiceGeneratorAvailable(getShadowingLanguage(state.languageCode).locale).then(available => {
     // Update even while this view is being attached; a detached render can be
