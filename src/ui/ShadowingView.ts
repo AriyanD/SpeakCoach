@@ -284,7 +284,8 @@ async function startShadowingAudioSetGeneration(
   state.ttsPriority = latestSettings.ttsPriority;
   if (state.ttsPriority === 'api-first') {
     const toggle = container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
-    toggle?.classList.add('is-unavailable');
+    toggle?.classList.add('is-unavailable', 'is-off');
+    toggle?.classList.remove('is-on');
     toggle?.setAttribute('aria-disabled', 'true');
     toggle?.setAttribute('aria-pressed', 'false');
     const message = 'Unavailable with API priority: this button only generates offline audio in the background. Change Speech source priority to Built-in Voice Generator first to use it.';
