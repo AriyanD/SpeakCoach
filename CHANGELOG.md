@@ -1,11 +1,16 @@
-## Unreleased
+## 1.4.4 — 2026-12-07
 
-### Changed
-- Replaced the Kokoro 82M offline voice model with Supertonic 3 (ONNX Runtime, int8 CPU build, about 190 MB download). It covers 31 languages with ten voices (F1–F5, M1–M5); the model is still downloaded on demand and is not packaged in the APK.
+### Added
+- Added offline Shadowing sentence banks for 14 additional languages, with 300 approved starter sentences per language (Easy, Medium and Hard; five sets of 20 sentences per level). Together with the existing English bank, 15 practice languages now have about 4,500 offline starter sentences.
+- Added a native Supertonic crash guard that detects interrupted native model operations and prevents automatic retries from repeatedly crashing the app. Manual voice preview remains available as an explicit recovery attempt.
+
+### Improved
+- Replaced the Kokoro 82M offline voice model with Supertonic 3 (ONNX Runtime, int8 CPU build, about 190 MB download). It covers 31 languages with ten voices (F1–F5, M1–M5); the model is downloaded on demand and is not packaged in the APK.
 - Existing Kokoro settings and backups migrate to Supertonic (voice F1); a leftover Kokoro file is deleted to free about 295 MB.
+- Existing Shadowing histories are upgraded to the new starter sets without discarding AI-generated sets, saved translations or the learner's current position. Built-in starter sets are retained when new AI sets are added.
 
 ### Known gaps
-- Supertonic 3 has no Persian or Chinese voice. Chinese was covered by Kokoro; those languages now use the configured API or Android system voice.
+- Supertonic 3 has no Persian or Chinese voice. Those languages use the configured API or Android system voice when available.
 
 ## 1.4.3 — 2026-12-06
 
