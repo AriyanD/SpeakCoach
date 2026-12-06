@@ -145,6 +145,8 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     toggle?.click();
     await vi.waitFor(() => expect(toggle?.classList.contains('show-unavailable-tooltip')).toBe(true), { timeout: 1500 });
     expect(root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.getAttribute('aria-pressed')).toBe('false');
+    expect(toggle?.dataset.tooltip).toContain('Unavailable with API priority');
+    expect(toggle?.getAttribute('aria-label')).toContain('only generates offline audio in the background');
     expect(document.querySelector('.app-toast')).toBeNull();
     expect(prepareSpy).not.toHaveBeenCalled();
 
