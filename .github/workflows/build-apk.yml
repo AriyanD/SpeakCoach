@@ -18,6 +18,7 @@ on:
       - setting+questiongeneration
       - jadid
       - jadid-backup-5
+      - NEW2movazi
     tags:
       - 'v*'
   pull_request:
