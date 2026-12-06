@@ -127,6 +127,8 @@ Six independent provider slots, each with its own configuration and **API 1 → 
 
 **SpeakCoach can turn written sentences and examiner prompts into spoken audio using its own downloadable neural voice models. You do not have to connect a TTS API to use this feature.** Once a compatible model is downloaded, speech is synthesized on the phone itself; generation does not send the text to an online TTS provider.
 
+There is **no SpeakCoach server and no subscription**. For online voice or other AI features, you connect your own providers (for example Google Gemini or Groq/Whisper); the app communicates with them directly from your device. The built-in offline TTS engine is separate and does not need an external provider.
+
 - Open **Settings → Built-in Voice Generator**, choose a model and download it. The available models are **Phonon (about 84 MiB, English US)**, **Kokoro (about 295 MB, nine locales)** and **PocketTTS (about 156 MB, English US)**.
 - The default **Built-in Voice Generator first** priority uses the downloaded local model first, then configured API providers, then Android system TTS. You can choose **Built-in Voice Generator → Android (no API)** to keep speech generation off online APIs, or **API → Built-in Voice Generator → Android** if you prefer online voices first.
 - For a language supported by the selected installed model, the built-in generator works without an API key and can synthesize speech offline. Phonon and PocketTTS support English (US); Kokoro supports English (US/UK), Spanish, French, Hindi, Italian, Brazilian Portuguese, Mandarin Chinese and Japanese.
