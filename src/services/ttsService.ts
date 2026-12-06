@@ -882,6 +882,9 @@ export async function speakSentenceWithTierFallback(
         } finally {
           await releaseActiveSetAudioPlaying(options.shadowingSetAudio.setId, offlineCached.hash);
         }
+        if (playbackGeneration !== activePlaybackGeneration) {
+          return { activeTier: { ...androidTier, reason: 'Playback was cancelled.' }, fromCache: true, durationEstimateMs, cancelled: true };
+        }
         const modelName = ttsPreferences.offlineTtsModel === 'kokoro' ? 'Kokoro 82M' : ttsPreferences.offlineTtsModel === 'pocket' ? 'PocketTTS 100M' : 'Phonon 31M';
         return {
           activeTier: { slotId:'voice_tts', providerId:`offline_${ttsPreferences.offlineTtsModel}_tts`, providerName:modelName, tier:3, label:'Basic offline', detailLabel:`Offline neural · ${modelName} · saved sentence audio`, isFallback:false },
@@ -912,6 +915,9 @@ export async function speakSentenceWithTierFallback(
         await playAudioDataUrl(cachedSetAudio.dataUrl, playbackRate, 30000, options.onPlaybackStart, false, playbackGeneration);
       } finally {
         await releaseActiveSetAudioPlaying(options.shadowingSetAudio.setId, cachedSetAudio.hash);
+      }
+      if (playbackGeneration !== activePlaybackGeneration) {
+        return { activeTier: { ...androidTier, reason: 'Playback was cancelled.' }, fromCache: true, durationEstimateMs, cancelled: true };
       }
       return {
         activeTier: cachedTier,
