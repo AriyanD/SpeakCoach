@@ -29,7 +29,7 @@ export type AppThemePreference = 'system' | 'light' | 'dark';
 export type AppLanguage = 'en' | 'fa' | null;
 export type ShadowingDifficultyPreference = 'easy' | 'medium' | 'hard' | 'ielts';
 export type TtsPriorityPreference = 'offline-first' | 'api-first' | 'offline-only' | 'android-only';
-export type OfflineTtsModelPreference = 'phonon' | 'kokoro' | 'pocket';
+export type OfflineTtsModelPreference = 'phonon' | 'supertonic' | 'pocket';
 export type OfflineTtsDelegatePreference = 'auto' | 'cpu' | 'gpu';
 
 const SHADOWING_DIFFICULTIES = new Set<ShadowingDifficultyPreference>(['easy', 'medium', 'hard', 'ielts']);
@@ -162,9 +162,10 @@ export async function loadAppSettings(): Promise<AppSettings> {
       autoDownloadShadowingAudio: typeof parsed.autoDownloadShadowingAudio === 'boolean' ? parsed.autoDownloadShadowingAudio : DEFAULTS.autoDownloadShadowingAudio,
       explainGrammarInTranslationLanguage: typeof parsed.explainGrammarInTranslationLanguage === 'boolean' ? parsed.explainGrammarInTranslationLanguage : DEFAULTS.explainGrammarInTranslationLanguage,
       ttsPriority: TTS_PRIORITIES.has(parsed.ttsPriority as TtsPriorityPreference) ? parsed.ttsPriority as TtsPriorityPreference : DEFAULTS.ttsPriority,
-      offlineTtsModel: parsed.offlineTtsModel === 'kokoro' ? 'kokoro' : parsed.offlineTtsModel === 'pocket' ? 'pocket' : DEFAULTS.offlineTtsModel,
+      // Kokoro was replaced by Supertonic 3; settings saved by older versions migrate automatically.
+      offlineTtsModel: (parsed.offlineTtsModel as string) === 'supertonic' || (parsed.offlineTtsModel as string) === 'kokoro' ? 'supertonic' : parsed.offlineTtsModel === 'pocket' ? 'pocket' : DEFAULTS.offlineTtsModel,
       offlineTtsLanguage: typeof parsed.offlineTtsLanguage === 'string' && /^[a-z]{2,3}(?:-[A-Z]{2,4})?$/.test(parsed.offlineTtsLanguage) ? parsed.offlineTtsLanguage : DEFAULTS.offlineTtsLanguage,
-      offlineTtsVoice: typeof parsed.offlineTtsVoice === 'string' && /^[a-z0-9_]{2,40}$/i.test(parsed.offlineTtsVoice) ? parsed.offlineTtsVoice : DEFAULTS.offlineTtsVoice,
+      offlineTtsVoice: (parsed.offlineTtsModel as string) === 'kokoro' ? 'F1' : typeof parsed.offlineTtsVoice === 'string' && /^[a-z0-9_]{2,40}$/i.test(parsed.offlineTtsVoice) ? parsed.offlineTtsVoice : DEFAULTS.offlineTtsVoice,
       offlineTtsDelegate: parsed.offlineTtsDelegate === 'cpu' || parsed.offlineTtsDelegate === 'gpu' ? parsed.offlineTtsDelegate : DEFAULTS.offlineTtsDelegate
     };
     try { if (typeof localStorage !== 'undefined') localStorage.setItem(THEME_MIRROR_KEY, settings.theme); } catch { /* Best-effort first-paint hint only. */ }
@@ -196,7 +197,7 @@ export async function saveAppSettings(settings: Partial<AppSettings>): Promise<A
     autoDownloadShadowingAudio: settings.autoDownloadShadowingAudio ?? current.autoDownloadShadowingAudio,
     explainGrammarInTranslationLanguage: settings.explainGrammarInTranslationLanguage ?? current.explainGrammarInTranslationLanguage,
     ttsPriority: settings.ttsPriority && TTS_PRIORITIES.has(settings.ttsPriority) ? settings.ttsPriority : current.ttsPriority,
-    offlineTtsModel: settings.offlineTtsModel === 'kokoro' || settings.offlineTtsModel === 'pocket' ? settings.offlineTtsModel : settings.offlineTtsModel === 'phonon' ? 'phonon' : current.offlineTtsModel,
+    offlineTtsModel: settings.offlineTtsModel === 'supertonic' || settings.offlineTtsModel === 'pocket' ? settings.offlineTtsModel : settings.offlineTtsModel === 'phonon' ? 'phonon' : current.offlineTtsModel,
     offlineTtsLanguage: typeof settings.offlineTtsLanguage === 'string' && /^[a-z]{2,3}(?:-[A-Z]{2,4})?$/.test(settings.offlineTtsLanguage) ? settings.offlineTtsLanguage : current.offlineTtsLanguage,
     offlineTtsVoice: typeof settings.offlineTtsVoice === 'string' && /^[a-z0-9_]{2,40}$/i.test(settings.offlineTtsVoice) ? settings.offlineTtsVoice : current.offlineTtsVoice,
     offlineTtsDelegate: settings.offlineTtsDelegate === 'cpu' || settings.offlineTtsDelegate === 'auto' || settings.offlineTtsDelegate === 'gpu' ? settings.offlineTtsDelegate : current.offlineTtsDelegate

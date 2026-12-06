@@ -226,25 +226,22 @@ describe('Offline TTS preferences', () => {
   it('persists offline model, voice, delegate and source priority independently', async () => {
     await saveAppSettings({
       ttsPriority: 'api-first',
-      offlineTtsModel: 'kokoro',
-      offlineTtsVoice: 'af_heart',
+      offlineTtsModel: 'supertonic',
+      offlineTtsVoice: 'M2',
       offlineTtsDelegate: 'cpu'
     });
     await saveAppSettings({ ttsPriority: 'offline-only' });
     await expect(loadAppSettings()).resolves.toMatchObject({
       ttsPriority: 'offline-only',
-      offlineTtsModel: 'kokoro',
-      offlineTtsVoice: 'af_heart',
+      offlineTtsModel: 'supertonic',
+      offlineTtsVoice: 'M2',
       offlineTtsDelegate: 'cpu'
     });
   });
 
-  it('persists explicit Kokoro GPU acceleration while keeping CPU as the default', async () => {
-    await saveAppSettings({ offlineTtsModel: 'kokoro', offlineTtsDelegate: 'gpu' });
-    await expect(loadAppSettings()).resolves.toMatchObject({
-      offlineTtsModel: 'kokoro',
-      offlineTtsDelegate: 'gpu'
-    });
+  it('persists the Supertonic model with its default voice', async () => {
+    await saveAppSettings({ offlineTtsModel: 'supertonic', offlineTtsVoice: 'F1' });
+    await expect(loadAppSettings()).resolves.toMatchObject({ offlineTtsModel: 'supertonic', offlineTtsVoice: 'F1' });
   });
 
   it('sanitizes invalid offline TTS preferences', async () => {

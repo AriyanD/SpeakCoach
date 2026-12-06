@@ -1,3 +1,12 @@
+## Unreleased
+
+### Changed
+- Replaced the Kokoro 82M offline voice model with Supertonic 3 (ONNX Runtime, int8 CPU build, about 190 MB download). It covers 31 languages with ten voices (F1–F5, M1–M5); the model is still downloaded on demand and is not packaged in the APK.
+- Existing Kokoro settings and backups migrate to Supertonic (voice F1); a leftover Kokoro file is deleted to free about 295 MB.
+
+### Known gaps
+- Supertonic 3 has no Persian or Chinese voice. Chinese was covered by Kokoro; those languages now use the configured API or Android system voice.
+
 ## 1.4.3 — 2026-12-06
 
 ### Improved

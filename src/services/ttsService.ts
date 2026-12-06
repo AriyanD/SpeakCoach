@@ -241,7 +241,7 @@ async function ensureAndroidTtsLanguageAvailable(locale: string): Promise<void> 
 }
 
 function offlineModelName(model: string): string {
-  return model === 'kokoro' ? 'Kokoro 82M' : model === 'pocket' ? 'PocketTTS 100M' : 'Phonon 31M';
+  return model === 'supertonic' ? 'Supertonic 3' : model === 'pocket' ? 'PocketTTS 100M' : 'Phonon 31M';
 }
 
 /**
@@ -264,7 +264,7 @@ export async function getOfflineAudioPrepBlockReason(locale: string): Promise<st
   }
   const model = prefs.offlineTtsModel;
   const name = offlineModelName(model);
-  const installed = model === 'kokoro' ? status.kokoroInstalled
+  const installed = model === 'supertonic' ? status.supertonicInstalled
     : model === 'pocket' ? Boolean(status.pocketInstalled) : status.phononInstalled;
   if (!installed) return `${name} is not downloaded. Download it in Settings → Offline voice setting first.`;
   const voiceId = resolveOfflineVoice(model, locale, prefs.offlineTtsVoice);
@@ -967,7 +967,7 @@ export async function speakSentenceWithTierFallback(
         if (playbackGeneration !== activePlaybackGeneration) {
           return { activeTier: { ...androidTier, reason: 'Playback was cancelled.' }, fromCache: true, durationEstimateMs, cancelled: true };
         }
-        const modelName = ttsPreferences.offlineTtsModel === 'kokoro' ? 'Kokoro 82M' : ttsPreferences.offlineTtsModel === 'pocket' ? 'PocketTTS 100M' : 'Phonon 31M';
+        const modelName = ttsPreferences.offlineTtsModel === 'supertonic' ? 'Supertonic 3' : ttsPreferences.offlineTtsModel === 'pocket' ? 'PocketTTS 100M' : 'Phonon 31M';
         return {
           activeTier: { slotId:'voice_tts', providerId:`offline_${ttsPreferences.offlineTtsModel}_tts`, providerName:modelName, tier:3, label:'Basic offline', detailLabel:`Offline neural · ${modelName} · saved sentence audio`, isFallback:false },
           fromCache:true,
@@ -1021,7 +1021,7 @@ export async function speakSentenceWithTierFallback(
     }
     try {
       const status = await getOfflineTtsStatus();
-      const installed = ttsPreferences.offlineTtsModel === 'kokoro' ? status.kokoroInstalled
+      const installed = ttsPreferences.offlineTtsModel === 'supertonic' ? status.supertonicInstalled
         : ttsPreferences.offlineTtsModel === 'pocket' ? Boolean(status.pocketInstalled) : status.phononInstalled;
       if (!status.supported || !installed) {
         offlineFailureReason = 'The selected offline model is not installed or not supported on this device.';
@@ -1210,7 +1210,7 @@ export async function preloadSentenceAudio(text: string, options?: {
         let localStatus: Awaited<ReturnType<typeof getOfflineTtsStatus>> | null = null;
         try { localStatus = await getOfflineTtsStatus(); } catch (error) { if (offlineStrict) throw error; }
         const modelReady = localStatus
-          ? appPreferences.offlineTtsModel === 'kokoro' ? localStatus.kokoroInstalled
+          ? appPreferences.offlineTtsModel === 'supertonic' ? localStatus.supertonicInstalled
             : appPreferences.offlineTtsModel === 'pocket' ? Boolean(localStatus.pocketInstalled) : localStatus.phononInstalled
           : false;
         const offlineVoiceId = resolveOfflineVoice(appPreferences.offlineTtsModel, locale, appPreferences.offlineTtsVoice);

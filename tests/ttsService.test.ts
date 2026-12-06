@@ -103,7 +103,7 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
       voices: [{ default: true, lang: 'en-US', localService: true, name: 'English', voiceURI: 'test-en' }]
     });
     vi.mocked(TextToSpeech.isLanguageSupported).mockResolvedValue({ supported: false });
-    await saveAppSettings({ ttsPriority: 'offline-first', offlineTtsModel: 'kokoro' });
+    await saveAppSettings({ ttsPriority: 'offline-first', offlineTtsModel: 'supertonic' });
     await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
       .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
     expect(TextToSpeech.speak).not.toHaveBeenCalled();
@@ -116,7 +116,7 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
     });
     // Kokoro supports Spanish, but that does not prove that the Android system
     // voice supports it when the active priority explicitly selects Android.
-    await saveAppSettings({ ttsPriority: 'android-only', offlineTtsModel: 'kokoro' });
+    await saveAppSettings({ ttsPriority: 'android-only', offlineTtsModel: 'supertonic' });
     await expect(speakSentenceWithTierFallback('Hola, ¿cómo estás?', { locale: 'es-ES' }))
       .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
     expect(TextToSpeech.speak).not.toHaveBeenCalled();

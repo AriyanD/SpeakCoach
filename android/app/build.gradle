@@ -42,8 +42,10 @@ dependencies {
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
     implementation project(':capacitor-cordova-android-plugins')
-    // On-device neural text-to-speech (Phonon and Kokoro LiteRT-LM bundles).
+    // On-device neural text-to-speech: Phonon/PocketTTS LiteRT-LM bundles (MediaPipe)
+    // and Supertonic 3 (ONNX Runtime). No model is packaged; models are downloaded on demand.
     implementation 'com.google.mediapipe:tasks-audio:1.3.0'
+    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.23.1'
 }
 
 apply from: 'capacitor.build.gradle'

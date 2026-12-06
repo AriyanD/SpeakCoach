@@ -1,23 +1,23 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { loadAppSettings } from '../src/storage/appSettings';
 import { renderOfflineTtsSettingsHtml } from '../src/ui/offlineTtsSettings';
-import { isOfflineTtsLocaleSupported } from '../src/services/offlineTtsService';
+import { isOfflineTtsLocaleSupported, resolveOfflineVoice } from '../src/services/offlineTtsService';
 
 const status = {
   supported: true,
   androidApi: 34,
   phononInstalled: true,
-  kokoroInstalled: false,
+  supertonicInstalled: false,
   pocketInstalled: false,
   phononBytes: 84 * 1024 * 1024,
-  kokoroBytes: 0,
+  supertonicBytes: 0,
   pocketBytes: 0
 };
 
 describe('Built-in Voice Generators UI', () => {
   beforeEach(() => { localStorage.clear(); });
 
-  it('shows Phonon as a removable download and all source-priority modes without a Kokoro download button', async () => {
+  it('shows Phonon as a removable download and all source-priority modes without a Supertonic download button', async () => {
     const settings = await loadAppSettings();
     const html = renderOfflineTtsSettingsHtml(settings, status);
     expect(html).toContain('Built-in Voice Generator');
@@ -26,7 +26,7 @@ describe('Built-in Voice Generators UI', () => {
     expect(html).toContain('API → Built-in Voice Generator → Android');
     expect(html).toContain('Built-in Voice Generator → Android (no API)');
     expect(html).toContain('Android system voice only');
-    expect(html).not.toContain('Download Kokoro');
+    expect(html).not.toContain('Download Supertonic');
     expect(html).toContain('Freya · English US');
     expect(html).not.toContain('data-offline-picker="offline-tts-language"');
   });
@@ -39,14 +39,14 @@ describe('Built-in Voice Generators UI', () => {
     expect(html).toContain('offline-tts-export-model');
   });
 
-  it('offers the Kokoro download only when Kokoro is the selected model and explains its performance limits', async () => {
-    const settings = { ...(await loadAppSettings()), offlineTtsModel: 'kokoro' as const, offlineTtsVoice: 'af_heart' };
+  it('offers the Supertonic download only when selected and lists its limits', async () => {
+    const settings = { ...(await loadAppSettings()), offlineTtsModel: 'supertonic' as const, offlineTtsVoice: 'F1' };
     const html = renderOfflineTtsSettingsHtml(settings, status);
-    expect(html).toContain('Download Kokoro');
-    expect(html).toContain('higher-end phones');
-    expect(html).toContain('nine locales');
-    expect(html).toContain('automatically selects a matching voice');
-    expect(html).not.toContain('data-offline-picker="offline-tts-language"');
+    expect(html).toContain('Download Supertonic 3');
+    expect(html).toContain('31 languages');
+    expect(html).toContain('Persian and Chinese');
+    expect(html).toContain('Female 1');
+    expect(html).not.toContain('offline-tts-delegate');
     expect(html).toContain('offline-tts-import-model');
     expect(html).toContain('offline-tts-export-model');
   });
@@ -57,11 +57,11 @@ describe('Built-in Voice Generators UI', () => {
     expect(html).toContain('Download PocketTTS');
     expect(html).toContain('PocketTTS supports English (US) only');
     expect(html).not.toContain('Experimental on Android');
-    expect(html).not.toContain('Download Kokoro');
+    expect(html).not.toContain('Download Supertonic');
   });
 
   it('uses anchored inline provider-style pickers rather than native selects', async () => {
-    const settings = { ...(await loadAppSettings()), offlineTtsModel: 'kokoro' as const, offlineTtsVoice: 'af_heart' };
+    const settings = { ...(await loadAppSettings()), offlineTtsModel: 'supertonic' as const, offlineTtsVoice: 'F1' };
     const html = renderOfflineTtsSettingsHtml(settings, status);
     expect(html).toContain('provider-picker-trigger');
     expect(html).toContain('provider-picker-options');
@@ -85,18 +85,19 @@ describe('Offline TTS model locale compatibility', () => {
     expect(isOfflineTtsLocaleSupported('pocket', 'es', 'alba')).toBe(false);
   });
 
-  it('detects Kokoro language support independently of the saved English voice', () => {
-    expect(isOfflineTtsLocaleSupported('kokoro', 'en-US', 'af_heart')).toBe(true);
-    expect(isOfflineTtsLocaleSupported('kokoro', 'en-GB', 'bf_emma')).toBe(true);
-    expect(isOfflineTtsLocaleSupported('kokoro', 'es', 'ef_dora')).toBe(true);
-    expect(isOfflineTtsLocaleSupported('kokoro', 'fr-FR', 'ff_siwis')).toBe(true);
-    expect(isOfflineTtsLocaleSupported('kokoro', 'zh-CN', 'zf_xiaobei')).toBe(true);
-    expect(isOfflineTtsLocaleSupported('kokoro', 'ja', 'jm_kumo')).toBe(true);
-    expect(isOfflineTtsLocaleSupported('kokoro', 'fr-FR', 'af_heart')).toBe(true);
-    expect(isOfflineTtsLocaleSupported('kokoro', 'ja', 'af_heart')).toBe(true);
-    expect(isOfflineTtsLocaleSupported('kokoro', 'pt-BR', 'af_heart')).toBe(true);
-    expect(isOfflineTtsLocaleSupported('kokoro', 'de-DE', 'af_heart')).toBe(false);
-    expect(isOfflineTtsLocaleSupported('kokoro', 'en-AU', 'af_heart')).toBe(false);
-    expect(isOfflineTtsLocaleSupported('kokoro', 'pt-PT', 'pf_dora')).toBe(false);
+  it('detects Supertonic language support for every region of its 31 languages', () => {
+    for (const locale of ['en-US', 'en-GB', 'de-DE', 'sv-SE', 'nl-NL', 'ru-RU', 'tr-TR', 'ar-SA', 'ko-KR', 'ja-JP', 'es-ES', 'fr-FR', 'it-IT', 'pt-PT', 'pt-BR', 'in-ID']) {
+      expect(isOfflineTtsLocaleSupported('supertonic', locale, 'F1')).toBe(true);
+    }
+  });
+
+  it('does not claim Supertonic supports Persian or Chinese', () => {
+    expect(isOfflineTtsLocaleSupported('supertonic', 'fa-IR', 'F1')).toBe(false);
+    expect(isOfflineTtsLocaleSupported('supertonic', 'zh-CN', 'F1')).toBe(false);
+  });
+
+  it('falls back to voice F1 for unknown or legacy voice ids', () => {
+    expect(resolveOfflineVoice('supertonic', 'de-DE', 'af_heart')).toBe('F1');
+    expect(resolveOfflineVoice('supertonic', 'de-DE', 'M3')).toBe('M3');
   });
 });

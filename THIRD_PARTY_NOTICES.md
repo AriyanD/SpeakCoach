@@ -20,18 +20,14 @@ SpeakCoach includes or can download the following third-party components for loc
 - SHA-256: `b33a9a0d65acec36762db38a2bff6d899f4aab34b196bb56d89fab5665eabebe`
 - The app downloads this model only when selected in Settings, verifies the pinned revision with SHA-256, and stores it in private app storage. It is not bundled in the APK.
 
-## Kokoro 82M model (optional in-app download)
+## Supertonic 3 model (optional in-app download)
 
-- File: `kokoro_int8_fp16.litertlm`
-- Publisher: LiteRT Community; based on the Kokoro-82M model
-- Model card: https://huggingface.co/litert-community/Kokoro-82M
-- License: Apache License 2.0
-- Pinned model revision: `bf1c2405642aa310bd210205c22d3ae1abc253fb`
-- SHA-256: `e7b931ee5d4b7104012a838c9eee240d19ea69cb3ca269041a3274f83dbb7fa1`
-- SpeakCoach verifies this checksum after download and before making the model available.
-
-The Apache 2.0 license permits commercial use and redistribution subject to its conditions. Keep the applicable license and copyright notices with distributed builds. Review the upstream model cards and license files again before each public release; model revisions or packaging can change. This notice is informational and is not legal advice.
-
+- Publisher: Supertone Inc. (https://huggingface.co/Supertone/supertonic-3), pinned revision `724fb5abbf5502583fb520898d45929e62f02c0b`
+- License: BigScience OpenRAIL-M (use-based restrictions apply, including no impersonation without consent and disclosure of machine-generated audio)
+- `text_encoder.onnx` and `vector_estimator.onnx` are unofficial int8 derivatives published by robbiemed (https://huggingface.co/robbiemed/supertonic-3-int8, revision `38303b5434210a3bbd1fa287ffce287e10a943b0`), also under OpenRAIL-M. SHA-256: `d32a22d345ecbc288b5fc121ad0aa27bd4708f9617b6c7372410836f6e02db71` and `9c6408bdf36ef1fa534a93baac7f828c0abb5b1b87b792153497603fcf0f5763`.
+- `duration_predictor.onnx` SHA-256 `c3eb91414d5ff8a7a239b7fe9e34e7e2bf8a8140d8375ffb14718b1c639325db`; `vocoder.onnx` SHA-256 `085de76dd8e8d5836d6ca66826601f615939218f90e519f70ee8a36ed2a4c4ba`.
+- The app downloads these files only when Supertonic is selected, verifies them, runs a short self-test and stores them in private app storage. Nothing is bundled in the APK.
+- Runtime: ONNX Runtime for Android (MIT License), https://onnxruntime.ai
 
 ## PocketTTS 100M English model (optional in-app download)
 
@@ -43,7 +39,7 @@ The Apache 2.0 license permits commercial use and redistribution subject to its 
 - Pinned model revision: `bca93d6756489f9403f94d66826cfa65f80023a1`
 - Approximate download size: 156 MB
 - Bundled English voices: `alba`, `marius`, `javert`, `jean`, `fantine`, `cosette`, `eponine`, and `azelma`
-- The app downloads this model only when selected. The runtime validates that the file can be loaded and stores a SHA-256 digest after installation so later corruption can be detected. The source revision is pinned; unlike Phonon and Kokoro, no upstream SHA-256 was published in the model card.
+- The app downloads this model only when selected. The runtime validates that the file can be loaded and stores a SHA-256 digest after installation so later corruption can be detected. The source revision is pinned; unlike Phonon and Supertonic, no upstream SHA-256 was published in the model card.
 - PocketTTS uses CPU inference; its speed varies by device and has not been validated on mid-range phones.
 
 CC BY 4.0 requires appropriate credit, a link to the license, and an indication of changes where applicable. SpeakCoach's conversion and packaging are not a claim of endorsement by Kyutai.
