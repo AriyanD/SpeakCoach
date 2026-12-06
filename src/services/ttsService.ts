@@ -505,6 +505,12 @@ async function synthesizeOnlineNeuralAudioUnshared(
     }
 
     if (isGroqOrpheus) {
+      const languageCode = locale.split('-')[0].toLowerCase();
+      if (languageCode !== 'en' && languageCode !== 'ar') {
+        throw new Error(
+          `Groq Orpheus TTS supports English and Saudi Arabic only; it cannot synthesize ${locale}. Select a multilingual TTS provider for Persian or another language.`
+        );
+      }
       if (!model.startsWith('canopylabs/orpheus-')) model = 'canopylabs/orpheus-v1-english';
       if (text.length > 200) {
         throw new Error('Groq Orpheus accepts up to 200 characters per request. Use another TTS provider for longer text.');
@@ -767,6 +773,17 @@ export async function playAudioDataUrl(
   });
 }
 
+/**
+ * Android TTS engines can accept a locale they cannot actually speak and resolve
+ * the plugin call almost immediately without producing audio. Ignore very short
+ * words, but treat an implausibly fast completion of a sentence as a missing voice.
+ */
+function nativeSpeechFinishedImplausiblyFast(text: string, elapsedMs: number): boolean {
+  const characters = text.trim().length;
+  if (characters < 12) return false;
+  return elapsedMs < Math.min(1200, characters * 15);
+}
+
 export async function speakOfflineNativeTts(
   text: string,
   locale = 'en-US',
@@ -821,6 +838,8 @@ export async function speakOfflineNativeTts(
     } catch {
       // Some plugin versions do not expose range-start events.
     }
+    const generation = activePlaybackGeneration;
+    const speakStartedAt = Date.now();
     await TextToSpeech.speak({
       text,
       lang: cleanLang,
@@ -829,6 +848,12 @@ export async function speakOfflineNativeTts(
       volume: 1.0,
       category: 'ambient'
     });
+    // Stop/navigation increments the generation, so a cancelled utterance is
+    // never misclassified as a silent, unsupported language.
+    if (Capacitor.isNativePlatform() && !started && generation === activePlaybackGeneration &&
+      nativeSpeechFinishedImplausiblyFast(text, Date.now() - speakStartedAt)) {
+      throw new TtsLanguageRequiresApiError(cleanLang);
+    }
     if (!started) onPlaybackStart?.();
     return;
   } catch (error) {
