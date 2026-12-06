@@ -36,5 +36,9 @@ describe('Shadowing speech language routing', () => {
     expect(getElevenLabsLanguageCode('ja-JP')).toBe('ja');
     expect(getElevenLabsLanguageCode('sv-SE', 'eleven_flash_v2')).toBeNull();
     expect(getElevenLabsLanguageCode('en-US', 'eleven_flash_v2')).toBe('en');
+    expect(getElevenLabsLanguageCode('fa-IR', 'eleven_multilingual_v2')).toBeNull();
+    expect(getElevenLabsLanguageCode('fa-IR', 'eleven_v3')).toBe('fa');
+    expect(getElevenLabsLanguageCode('fa-IR', 'eleven_v4')).toBe('fa');
+    expect(getElevenLabsLanguageCode('fa-IR', 'eleven_flash_v2_5')).toBeNull();
   });
 });
