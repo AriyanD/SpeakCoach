@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearAllProviderAccountHealth, createProviderVerificationFingerprint, markProviderAccountFailure } from '../src/services/providerHealth';
+import { clearAllProviderAccountHealth, createProviderVerificationFingerprint, getProviderAccountHealth, markProviderAccountFailure } from '../src/services/providerHealth';
 import type { SlotConfig, SlotId } from '../src/config/types';
 import { getPreset } from '../src/config/providers';
 import { requestAzurePronunciationAssessment, transcribeWithTier2WhisperOrFallback } from '../src/services/whisperSttService';
@@ -159,6 +159,49 @@ describe('Per-slot secondary API fallback', () => {
     expect(result.account).toBe('secondary');
     expect(result.config.providerId).toBe(secondaryProviderId);
     expect(result.result).toBe('result-from-api-2');
+  });
+
+  it('does not cool down a valid API account when its TTS model does not support the requested language', async () => {
+    const slotId = 'voice_tts' as const;
+    const primaryPreset = getPreset(slotId, 'groq_tts');
+    const secondaryPreset = getPreset(slotId, 'openai_tts');
+    const primaryConfig: SlotConfig = {
+      slotId, providerId: primaryPreset.id,
+      baseUrl: primaryPreset.defaultBaseUrl, modelOrVoice: primaryPreset.defaultModelOrVoice
+    };
+    await saveSlotConfig(primaryConfig);
+    await saveApiKey(slotId, primaryPreset.id, 'groq-primary-key');
+    const primaryFingerprint = await createProviderVerificationFingerprint(primaryConfig, 'groq-primary-key');
+    await saveSlotConnectionTestResult(slotId, {
+      ok: true, slotId, providerId: primaryPreset.id, tier: primaryPreset.tier,
+      label: 'Online AI', latencyMs: 10, message: 'PASS — primary verified',
+      verificationFingerprint: primaryFingerprint ?? undefined
+    });
+    const secondaryConfig = {
+      slotId, providerId: secondaryPreset.id,
+      baseUrl: secondaryPreset.defaultBaseUrl, modelOrVoice: secondaryPreset.defaultModelOrVoice
+    };
+    const secondaryFingerprint = await createProviderVerificationFingerprint(secondaryConfig, 'openai-secondary-key');
+    await saveSecondarySlotConfig(slotId, {
+      providerId: secondaryPreset.id, baseUrl: secondaryPreset.defaultBaseUrl,
+      modelOrVoice: secondaryPreset.defaultModelOrVoice, verified: true,
+      testResult: { ok: true, latencyMs: 10, message: 'PASS — secondary verified', testedAt: Date.now(), verificationFingerprint: secondaryFingerprint ?? undefined }
+    });
+    await saveApiKey(slotId, secondaryPreset.id, 'openai-secondary-key', 'secondary');
+
+    const attempts: string[] = [];
+    const result = await runWithSlotApiFallback(slotId, primaryConfig, async config => {
+      attempts.push(config.providerId);
+      if (config.providerId === 'groq_tts') {
+        throw Object.assign(new Error('Groq Orpheus does not support Persian.'), { code: 'TTS_PROVIDER_LANGUAGE_UNSUPPORTED' });
+      }
+      return 'Persian audio from API 2';
+    });
+
+    expect(attempts).toEqual(['groq_tts', 'openai_tts']);
+    expect(result.account).toBe('secondary');
+    expect(result.result).toBe('Persian audio from API 2');
+    expect(await getProviderAccountHealth(slotId, 'primary')).toBeNull();
   });
 
   it.each([
