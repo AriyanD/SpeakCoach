@@ -24,7 +24,7 @@ import {
 import { recordLastShadowingAttempt } from '../services/shadowingTelemetry';
 import { loadAppSettings, saveAppSettings, type AppSettings } from '../storage/appSettings';
 import type { GlobalTierSummary } from '../services/tierManager';
-import { clearPreloadedSentenceAudio, getOfflineAudioPrepBlockReason, playAudioDataUrl, preloadSentenceAudio, speakSentenceWithTierFallback, stopAllTts } from '../services/ttsService';
+import { clearPreloadedSentenceAudio, getOfflineAudioPrepBlockReason, playAudioDataUrl, preloadSentenceAudio, speakSentenceWithTierFallback, stopAllTts, TtsLanguageRequiresApiError } from '../services/ttsService';
 import { activateShadowingAudioSet, getActiveShadowingAudioSet } from '../services/shadowingAudioStore';
 import type { WordMatchStatus } from '../services/wordAlignment';
 import { translateShadowingText, translateShadowingSentenceBatch, askGrammarFollowUp } from '../services/translationService';
@@ -58,6 +58,7 @@ interface ShadowingState {
   lastRecording: RecordedUtterance | null;
   lastReport: ShadowingScoreReport | null;
   statusMessage: string;
+  playbackPopupError: string | null;
   recognizerOutputNotice: string | null;
   navigationNotice: string | null;
   activeModelPlayback: 'normal' | 'slow' | null;
@@ -109,6 +110,7 @@ const state: ShadowingState = {
   lastRecording: null,
   lastReport: null,
   statusMessage: 'Play the model audio, then record your repetition.',
+  playbackPopupError: null,
   recognizerOutputNotice: null,
   navigationNotice: null,
   activeModelPlayback: null,
@@ -992,6 +994,7 @@ export function renderShadowingView(
       </p>
 
       <div class="btn-row sh-player-controls" aria-label="Sentence playback controls">
+        ${state.playbackPopupError ? `<div class="sh-playback-error-popup" id="sh-playback-error-popup" role="alert" aria-live="assertive">${escapeHtml(state.playbackPopupError)}</div>` : ''}
         <button type="button" class="btn btn-secondary sh-player-icon-btn" id="sh-prev-btn" aria-label="Previous sentence" ${isCaptureBusy ? 'disabled' : ''} title="Previous sentence"><svg class="sh-player-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5 9 12l10 7z"/></svg></button>
         <button type="button" class="btn btn-primary sh-player-icon-btn sh-play-main-btn model-play-btn ${state.activeModelPlayback ? 'is-playing' : ''}" id="sh-play-normal-btn" ${hasSentence && (!isCaptureBusy || state.activeModelPlayback !== null) && (!isPlaybackActive || state.activeModelPlayback !== null) ? '' : 'disabled'} aria-label="${state.activeModelPlayback ? 'Stop model playback' : 'Play model at normal speed'}" title="${state.activeModelPlayback ? 'Stop playback' : 'Play model at normal speed'}" aria-busy="${Boolean(state.activeModelPlayback)}">
           ${state.activeModelPlayback ? '<svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7z"/></svg>' : '<svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>'}
@@ -1670,6 +1673,7 @@ export function renderShadowingView(
     if (isAudioCaptureBusy() || isAudioPlaybackActive()) return;
     state.navigationNotice = null;
     const playbackToken = ++shadowingModelPlaybackToken;
+    state.playbackPopupError = null;
     state.activeModelPlayback = mode;
     state.audioActivity = mode === 'normal' ? 'playingModel(normal)' : 'playingModel(slow)';
     state.statusMessage = 'Generating audio…';
@@ -1703,9 +1707,22 @@ export function renderShadowingView(
         : `Played slow model audio (0.72x) via ${playbackTierLabel}.${offlineVoiceNote}`;
     } catch (error) {
       if (playbackToken !== shadowingModelPlaybackToken) return;
-      reopenSpeechApiNoticeForError(error);
+      if (error instanceof TtsLanguageRequiresApiError) {
+        const language = getShadowingLanguage(error.locale.split('-')[0]).label;
+        const message = `No offline voice is available for ${language}. Connect and test a TTS API in Settings → Voice/TTS.`;
+        state.playbackPopupError = message;
+        const popupToken = playbackToken;
+        window.setTimeout(() => {
+          if (popupToken === shadowingModelPlaybackToken && state.playbackPopupError === message && container.isConnected) {
+            state.playbackPopupError = null;
+            renderShadowingView(container, summary);
+          }
+        }, 6500);
+      } else {
+        reopenSpeechApiNoticeForError(error);
+        state.statusMessage = 'Audio playback failed. Check Voice / TTS settings and open Troubleshooting for help.';
+      }
       console.error('[Shadowing] Model playback failed.', error);
-      state.statusMessage = 'Audio playback failed. Check Voice / TTS settings and open Troubleshooting for help.';
     } finally {
       if (playbackToken === shadowingModelPlaybackToken) {
         state.activeModelPlayback = null;
@@ -2037,6 +2054,7 @@ export function resetShadowingViewState(): void {
   // the module-level sentence history has already been initialized.
   shadowingViewMounted = false;
   state.forceSpeechApiNotice = false;
+  state.playbackPopupError = null;
   shadowingModelPlaybackToken++;
   stopAllTts();
   state.activeModelPlayback = null;
