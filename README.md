@@ -117,11 +117,21 @@ Six independent provider slots, each with its own configuration and **API 1 → 
 | Slot | What it does | Basic fallback |
 |---|---|---|
 | Voice / TTS | Reads model sentences and examiner prompts | Built-in neural voice models; Android Text-to-Speech if unavailable |
-| Pronunciation / Shadowing | Transcribes and aligns your shadowing attempt | Android speech recognition + approximate alignment |
-| IELTS Speech-to-Text | Transcribes IELTS answers | Android speech recognition |
+| Pronunciation / Shadowing | Transcribes and aligns your shadowing attempt | Built-in Android speech recognition + approximate alignment (no SpeakCoach STT API key required) |
+| IELTS Speech-to-Text | Transcribes IELTS answers | Built-in Android speech recognition (no SpeakCoach STT API key required) |
 | IELTS Evaluator | Fluency, Lexical Resource, Grammar feedback | None – answers are saved for retry |
 | Question & Sentence Generator | Creates IELTS sets and shadowing sentences | Previously generated sets stay available |
 | Translation & Grammar | Translates sentences, selected words and generated sets; explains grammar and supports follow-up tutor chat | No offline translation or AI explanation; configure an online provider |
+
+### Built-in speech-to-text — no API key required
+
+**You can record your speech and get it converted into text without connecting Groq, Whisper or any other speech-to-text API.** SpeakCoach already uses the speech-recognition service built into Android as its basic transcription engine for Shadowing and IELTS answers. This is a real, ready-to-use fallback—not a demo or a feature that requires an API account.
+
+- When no verified online STT provider is available, SpeakCoach switches to Android's system speech recognizer automatically. You can start practising and receive a transcript without entering an API key.
+- On Android 12 and newer, if the phone exposes a compatible on-device recognition service, SpeakCoach attempts to use it. Otherwise it asks the standard Android recognition service to prefer offline recognition.
+- **Important offline detail:** Android decides which recognition service is installed and whether its language model is downloaded. Some phones/languages can recognise speech fully on-device; others may use the phone manufacturer's or Google's network-backed recognition service. Therefore, no separate SpeakCoach API is required, but a fully internet-free result depends on the device and its downloaded language packs.
+- Recognition quality is often sufficient for everyday practice, but varies by phone, Android speech service, language, accent, microphone and background noise. A tested Whisper-compatible STT API is optional and can provide more consistent results; Shadowing word-level timing and recording replay also need the online STT path.
+- Speech-to-text and text-to-speech are separate. The built-in speech recognizer converts **your voice to text**; the downloadable Built-in Voice Generator creates **spoken audio from text**.
 
 API 2 is an **opt-in backup account** per slot. A connection test is tied to the exact provider, endpoint, model/voice and key, and stays valid for 30 days; when an API needs a re-test, is cooling down after a rate limit, or the app falls back to the offline tier, SpeakCoach tells you why instead of failing silently. **Settings → Test all APIs** re-tests every configured account in one go and saves a slot only when all its configured online accounts pass.
 
@@ -140,6 +150,7 @@ Supported provider types include OpenAI-compatible endpoints, custom OpenAI-comp
 - No analytics backend and no SpeakCoach-operated server; requests go straight to the providers you configure.
 - API keys are stored with **Android Keystore (AES-GCM)** and are never silently downgraded to plaintext.
 - Android automatic cloud backup is disabled; use the manual backup instead.
+- **Updates are user-initiated:** the app checks for updates only when you tap the check button in Settings. Downloading and installing are separate actions; before installation, the APK's SHA-256 digest is checked and Android's own package installer asks for confirmation. SpeakCoach does not silently reinstall itself or launch at device boot.
 - Microphone and TTS are released when the app goes to the background.
 - Saved AI voice audio is a device-local cache for up to three sentence sets, including the active set (budgeted at roughly 30 MB per set); when another set is cached, the oldest inactive set is evicted. The cache is never included in backups, and your own microphone recordings are never stored in it.
 
@@ -151,7 +162,7 @@ SpeakCoach is a practice tool, not an exam:
 - **Pronunciation is not given an IELTS band.** Speech-recognition confidence is not a valid pronunciation measure, so the app marks it "Not assessed".
 - **Shadowing scores are approximate** (word matching, alignment, timing); there is no phoneme-level assessment.
 - **Only five bundled IELTS starter tests.** Generating new question sets and evaluating answers need an online AI provider; sets you generated earlier stay available offline.
-- **Offline recognition depends on your phone.** Android's recognizer may still need a network connection.
+- **Built-in speech-to-text does not require an API key.** Android's system recognizer is used automatically for basic transcription. Fully offline recognition depends on the Android version, installed recognition service and downloaded language model; some devices may still use network recognition.
 - Online AI features use **your** provider accounts and quota. A successful connection test does not certify a provider's accuracy.
 
 ## Install
@@ -167,7 +178,7 @@ Requires Android 6.0 (API 23) or newer. Android 5.1 (API 22) and older are not s
 
 ## Quick start
 
-1. **Get an API key.** Free-tier friendly options: [Google AI Studio](https://aistudio.google.com/app/apikey) (Gemini) and [Groq](https://console.groq.com/keys) (Whisper transcription).
+1. **Start without an API key if you like.** Built-in Android speech recognition can transcribe Shadowing and IELTS answers without configuring an STT API. API keys are optional for better/online speech services and are needed for AI generation, IELTS evaluation, translation and other online features. If you want an online STT provider, options include [Groq](https://console.groq.com/keys) (Whisper-compatible transcription) and other OpenAI-compatible endpoints; [Google AI Studio](https://aistudio.google.com/app/apikey) provides Gemini for supported AI features.
 2. In **Settings**, configure each of the **six slots separately**: choose its provider, enter its API key (and Base URL/model when required), tap **Test**, then **Save**. The six slots are Voice/TTS, Shadowing analysis, IELTS Speech-to-Text, IELTS Evaluator, Question & Sentence Generator, and **Shadowing Translator**. The translator has its own independent API configuration; set it up too if you want sentence/word translation. You can enable API 2 as a fallback inside each slot. After restoring a backup, or when a test is older than 30 days, use **Settings → Test all APIs** to re-check everything at once. **Quick Setup** can pre-fill API 1 and API 2 for you.
 3. **Shadowing:** choose a language, topic and level, or switch to the English-only IELTS sentence mode. Listen, use Translate / Explain Grammar when needed, then record yourself. Enable automatic next-sentence playback if you prefer hands-free practice.
 4. **IELTS Speaking:** start one of the five bundled starter tests right away, or tap *Get new question sets* for fresh AI-generated ones. Choose a test mode, practise, then review the result screen and *Test History*.
