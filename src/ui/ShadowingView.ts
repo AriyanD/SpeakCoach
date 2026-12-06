@@ -1673,6 +1673,7 @@ export function renderShadowingView(
     if (isAudioCaptureBusy() || isAudioPlaybackActive()) return;
     state.navigationNotice = null;
     const playbackToken = ++shadowingModelPlaybackToken;
+    const previousStatusMessage = state.statusMessage;
     state.playbackPopupError = null;
     state.activeModelPlayback = mode;
     state.audioActivity = mode === 'normal' ? 'playingModel(normal)' : 'playingModel(slow)';
@@ -1709,7 +1710,8 @@ export function renderShadowingView(
       if (playbackToken !== shadowingModelPlaybackToken) return;
       if (error instanceof TtsLanguageRequiresApiError) {
         const language = getShadowingLanguage(error.locale.split('-')[0]).label;
-        const message = `No offline voice is available for ${language}. Connect and test a TTS API in Settings → Voice/TTS.`;
+        const message = `No offline voice supports ${language}. Connect and test a TTS API in Settings → Voice/TTS, and choose a priority that allows API playback.`;
+        state.statusMessage = previousStatusMessage;
         state.playbackPopupError = message;
         const popupToken = playbackToken;
         window.setTimeout(() => {
