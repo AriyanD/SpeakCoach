@@ -167,7 +167,7 @@ function reopenSpeechApiNoticeForError(error: unknown): void {
 }
 
 function getPlaybackFailureMessage(error: unknown): string {
-  const detail = (error instanceof Error ? error.message : String(error)).replace(/\\s+/g, ' ').trim();
+  const detail = (error instanceof Error ? error.message : String(error)).replace(/\s+/g, ' ').trim();
   return detail
     ? `Audio playback failed: ${detail.slice(0, 360)}`
     : 'Audio playback failed. Check Voice / TTS settings and open Troubleshooting for help.';
