@@ -1935,6 +1935,9 @@ export async function pauseShadowingRecordingForBackground(): Promise<void> {
 }
 
 export function resetShadowingViewState(): void {
+  // A fresh app/view instance must reload persisted speech priority even when
+  // the module-level sentence history has already been initialized.
+  shadowingViewMounted = false;
   state.forceSpeechApiNotice = false;
   shadowingModelPlaybackToken++;
   stopAllTts();
