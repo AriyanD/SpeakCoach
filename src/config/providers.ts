@@ -113,9 +113,9 @@ export const SLOT_DEFINITIONS: Record<SlotId, SlotDefinition> = {
           'EXAVITQu4vr4xnSDxMaL:eleven_v3',
           'EXAVITQu4vr4xnSDxMaL:eleven_v4'
         ],
-        modelFieldLabel: 'Voice ID (or voiceId:modelId; use eleven_v3/v4 for Persian)',
+        modelFieldLabel: 'Voice ID (or voiceId:modelId)',
         baseUrlPlaceholder: 'https://api.elevenlabs.io/v1',
-        description: 'ElevenLabs neural speech synthesis. Persian requires the Eleven v3 or v4 model; Multilingual v2 does not support Persian.'
+        description: 'ElevenLabs neural speech synthesis. Language compatibility is determined by the selected model and the ElevenLabs service.'
       },
       {
         id: 'gemini_tts',
