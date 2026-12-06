@@ -209,26 +209,18 @@ async function findCachedOfflineActiveSetAudio(
 async function ensureAndroidTtsLanguageAvailable(locale: string): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
 
-  // Offline neural synthesis is checked separately against the actually selected,
-  // installed model before reaching this fallback. Never let a different model's
-  // theoretical locale support bypass verification of the Android system voice.
-  // Android's voice catalogue is device/engine-specific. Only an explicitly
-  // local voice is sufficient here; a network voice is not an offline fallback.
-  // Fail closed when the catalogue is empty, malformed, or unavailable. The old
-  // fail-open behavior silently called speak(), which can resolve without audio
-  // when the requested language data is not installed on the device.
+  // Ask Android's TTS engine directly whether it can synthesize this BCP-47
+  // locale. getSupportedVoices() is only a catalogue and can become empty/stale
+  // on some devices (notably after a cancelled utterance); conversely, a voice
+  // entry alone does not prove that the engine has the language data installed.
+  // The plugin's isLanguageSupported() delegates to Android
+  // TextToSpeech.isLanguageAvailable(), which checks the engine's actual locale
+  // resources before we call speak().
   try {
-    const result = await TextToSpeech.getSupportedVoices();
-    const voices = Array.isArray(result?.voices) ? result.voices : [];
-    const languageCode = locale.split('-')[0].toLowerCase();
-    const hasLocalAndroidVoice = voices.some(voice =>
-      voice?.localService === true &&
-      typeof voice.lang === 'string' &&
-      voice.lang.split('-')[0].toLowerCase() === languageCode
-    );
-    if (hasLocalAndroidVoice) return;
+    const result = await TextToSpeech.isLanguageSupported({ lang: locale });
+    if (result?.supported === true) return;
   } catch (error) {
-    console.warn('[ttsService] Could not verify installed local Android TTS voices.', error);
+    console.warn('[ttsService] Android TTS language capability check failed.', error);
   }
 
   throw new TtsLanguageRequiresApiError(locale);
