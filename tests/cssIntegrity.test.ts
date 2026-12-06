@@ -162,6 +162,18 @@ describe('stylesheet integrity', () => {
     expect(withoutComments).not.toContain('var(--bg-secondary)');
   });
 
+  it('keeps the Shadowing playback warning anchored to the player row after all: unset', () => {
+    const shadowCss = readFileSync(resolve(stylesDirectory, 'stitch-shadowing.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const playerRules = [...shadowCss.matchAll(/\.sc-ui\.sc-shadowing \.sh-player-controls\s*\{[^}]*\}/g)].map(match => match[0]);
+    expect(playerRules.some(rule => /position\s*:\s*relative/i.test(rule))).toBe(true);
+    const popupRule = shadowCss.match(/\.sc-ui\.sc-shadowing \.sh-playback-error-popup\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(popupRule).toMatch(/position\s*:\s*absolute/i);
+    expect(popupRule).toMatch(/bottom\s*:\s*calc\(100%/i);
+    expect(popupRule).toMatch(/left\s*:\s*0/i);
+    expect(popupRule).toMatch(/right\s*:\s*0/i);
+    expect(popupRule).toMatch(/pointer-events\s*:\s*none/i);
+  });
+
   it('removes the bottom navigation backing panel without removing the three glass tabs', () => {
     const glassCss = readFileSync(resolve(stylesDirectory, 'glass-buttons.css'), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '');
