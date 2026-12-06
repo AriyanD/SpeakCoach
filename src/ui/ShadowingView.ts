@@ -272,15 +272,14 @@ function updateShadowingAudioGenerationProgress(container: HTMLElement, progress
   button.setAttribute('aria-description', 'Hold or focus this button to read what automatic audio preparation does.');
 }
 
-function startShadowingAudioSetGeneration(
+async function startShadowingAudioSetGeneration(
   container: HTMLElement,
   set: { id: string; createdAt?: number; sentences: ShadowingSentence[] },
   languageCode: string,
   difficulty: ShadowingDifficulty
-): void {
+): Promise<void> {
   // This batch operation is intentionally offline-only; it must never bypass
   // the user's API-first source priority by generating local audio in background.
-  if (state.ttsPriority === 'api-first') return;
   const latestSettings = await loadAppSettings();
   state.ttsPriority = latestSettings.ttsPriority;
   if (state.ttsPriority === 'api-first') {
@@ -1446,7 +1445,7 @@ export function renderShadowingView(
       renderShadowingView(container, summary);
       if (generatedSetForAudio && state.autoDownloadShadowingAudio && container.isConnected &&
           sentenceSetHistory?.[state.difficulty].activeSetId === generatedSetForAudio.id) {
-        startShadowingAudioSetGeneration(container, generatedSetForAudio, state.languageCode, state.difficulty);
+        void startShadowingAudioSetGeneration(container, generatedSetForAudio, state.languageCode, state.difficulty);
       }
     }
   });
@@ -1464,7 +1463,7 @@ export function renderShadowingView(
     const selectedEntry = sentenceSetHistory?.[state.difficulty];
     const selectedSet = selectedEntry?.sets.find(set => set.id === selectedEntry.activeSetId);
     if (state.autoDownloadShadowingAudio && selectedSet && !state.customDrillText) {
-      startShadowingAudioSetGeneration(container, selectedSet, state.languageCode, state.difficulty);
+      void startShadowingAudioSetGeneration(container, selectedSet, state.languageCode, state.difficulty);
     }
   });
 
@@ -1493,7 +1492,7 @@ export function renderShadowingView(
     const selectedEntry = sentenceSetHistory?.[state.difficulty];
     const selectedSet = selectedEntry?.sets.find(set => set.id === selectedEntry.activeSetId);
     if (state.autoDownloadShadowingAudio && selectedSet && !state.customDrillText) {
-      startShadowingAudioSetGeneration(container, selectedSet, state.languageCode, state.difficulty);
+      void startShadowingAudioSetGeneration(container, selectedSet, state.languageCode, state.difficulty);
     }
   });
 
@@ -1883,7 +1882,7 @@ export function renderShadowingView(
   // A persisted enabled setting also applies to the set currently selected from history,
   // not only to sets generated after the toggle was enabled.
   if (state.autoDownloadShadowingAudio && activeSet && !state.customDrillText) {
-    startShadowingAudioSetGeneration(container, activeSet, state.languageCode, state.difficulty);
+    void startShadowingAudioSetGeneration(container, activeSet, state.languageCode, state.difficulty);
   }
 
   // The main router invokes this when leaving Shadowing. Invalidate pending
@@ -1898,7 +1897,6 @@ export function renderShadowingView(
     shadowingModelPlaybackToken++;
     state.activeModelPlayback = null;
     state.audioActivity = 'idle';
-    shadowingViewMounted = false;
     stopAllTts();
     shadowingPrefetchEpoch++;
     shadowingPrefetchWindowKey = '';
