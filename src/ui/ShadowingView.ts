@@ -1175,7 +1175,11 @@ export function renderShadowingView(
     const latestSettings = await loadAppSettings();
     state.ttsPriority = latestSettings.ttsPriority;
     if (state.ttsPriority === 'api-first') {
-      showToast('This button only generates offline audio in the background. It does not use the API. Change Speech source priority to Built-in Voice Generator to enable it.', 'info', 4200);
+      const toggle = container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
+      if (toggle) {
+        toggle.classList.add('show-unavailable-tooltip');
+        window.setTimeout(() => toggle.classList.remove('show-unavailable-tooltip'), 4200);
+      }
       return;
     }
     state.autoDownloadShadowingAudio = !state.autoDownloadShadowingAudio;
