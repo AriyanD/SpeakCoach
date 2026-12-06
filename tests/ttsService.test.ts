@@ -133,7 +133,7 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
     expect(isTtsLanguageRequiresApiError(new Error('unrelated'))).toBe(false);
   });
 
-  it('requires an online API when Android returns an empty voice catalogue for an unsupported language', async () => {
+  it('requires an online API when Android reports an unsupported locale despite an empty voice catalogue', async () => {
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
     vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({ voices: [] });
     vi.mocked(TextToSpeech.isLanguageSupported).mockResolvedValue({ supported: false });
@@ -155,7 +155,7 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
     expect(TextToSpeech.speak).not.toHaveBeenCalled();
   });
 
-  it('requires an online API when Android voice discovery fails for an unsupported language', async () => {
+  it('requires an online API when Android's language capability check fails', async () => {
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
     vi.mocked(TextToSpeech.getSupportedVoices).mockRejectedValue(new Error('TTS engine is not initialized'));
     vi.mocked(TextToSpeech.isLanguageSupported).mockRejectedValue(new Error('TTS engine is not initialized'));
@@ -165,7 +165,7 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
     expect(TextToSpeech.speak).not.toHaveBeenCalled();
   });
 
-  it('allows Persian Android playback when an explicitly local Persian voice exists', async () => {
+  it('allows Persian Android playback when the engine confirms support even if voice enumeration is empty', async () => {
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
     // The engine capability check, not the possibly stale voice catalogue, is authoritative.
     vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({ voices: [] });
