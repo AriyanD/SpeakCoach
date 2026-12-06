@@ -30,16 +30,14 @@ describe('Shadowing speech language routing', () => {
     expect(isAzurePronunciationLocaleSupported('tr-TR')).toBe(false);
   });
 
-  it('does not route unsupported languages to ElevenLabs multilingual voices', () => {
+  it('passes valid language hints without a stale model-specific allow-list', () => {
     expect(getElevenLabsLanguageCode('sv-SE')).toBe('sv');
-    expect(getElevenLabsLanguageCode('fa-IR')).toBeNull();
+    expect(getElevenLabsLanguageCode('fa-IR')).toBe('fa');
     expect(getElevenLabsLanguageCode('ja-JP')).toBe('ja');
-    expect(getElevenLabsLanguageCode('sv-SE', 'eleven_flash_v2')).toBeNull();
-    expect(getElevenLabsLanguageCode('en-US', 'eleven_flash_v2')).toBe('en');
-    expect(getElevenLabsLanguageCode('fa-IR', 'eleven_multilingual_v2')).toBeNull();
+    expect(getElevenLabsLanguageCode('fa-IR', 'eleven_multilingual_v2')).toBe('fa');
     expect(getElevenLabsLanguageCode('fa-IR', 'eleven_v3')).toBe('fa');
     expect(getElevenLabsLanguageCode('fa-IR', 'eleven_v4')).toBe('fa');
-    expect(getElevenLabsLanguageCode('fa-IR', 'eleven_flash_v2_5')).toBeNull();
-    expect(getElevenLabsLanguageCode('sv-SE', 'eleven_flash_v2_5')).toBe('sv');
+    expect(getElevenLabsLanguageCode('fa-IR', 'future_model_id')).toBe('fa');
+    expect(getElevenLabsLanguageCode('not-a-locale')).toBeNull();
   });
 });
