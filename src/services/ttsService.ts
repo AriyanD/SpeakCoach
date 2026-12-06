@@ -202,6 +202,9 @@ async function ensureAndroidTtsLanguageAvailable(locale: string): Promise<void> 
   if (!Capacitor.isNativePlatform()) return;
   try {
     const { voices } = await TextToSpeech.getSupportedVoices();
+    // An empty catalogue can mean the Android engine is still initializing; do not
+    // misclassify that transient state as a language limitation.
+    if (!voices.length) return;
     const languageCode = locale.split('-')[0].toLowerCase();
     const hasLocalAndroidVoice = voices.some(voice =>
       voice.localService && voice.lang.split('-')[0].toLowerCase() === languageCode
