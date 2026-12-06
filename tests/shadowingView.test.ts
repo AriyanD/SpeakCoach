@@ -127,6 +127,47 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     prefetchSpy.mockRestore();
   });
 
+  it('disables offline background audio preparation in API-first mode and explains why when clicked', async () => {
+    const { saveAppSettings } = await import('../src/storage/appSettings');
+    await saveAppSettings({ ttsPriority: 'api-first' });
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const prepareSpy = vi.spyOn(ttsService, 'preloadSentenceAudio').mockResolvedValue(true);
+    await bootstrapApp(root, 'shadowing');
+    await new Promise(resolve => setTimeout(resolve, 50));
+
+    const toggle = root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
+    expect(toggle).not.toBeNull();
+    expect(toggle?.getAttribute('aria-disabled')).toBe('true');
+    expect(toggle?.classList.contains('is-unavailable')).toBe(true);
+    expect(toggle?.getAttribute('aria-pressed')).toBe('false');
+
+    toggle?.click();
+    expect(root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.getAttribute('aria-pressed')).toBe('false');
+    expect(document.querySelector('.app-toast')?.textContent).toContain('only generates offline audio in the background');
+    expect(prepareSpy).not.toHaveBeenCalled();
+
+    const { loadAppSettings } = await import('../src/storage/appSettings');
+    await expect(loadAppSettings()).resolves.toMatchObject({ ttsPriority: 'api-first', autoDownloadShadowingAudio: false });
+    root.remove();
+    prepareSpy.mockRestore();
+  });
+
+  it('does not resume a previously enabled offline background batch while API-first priority is selected', async () => {
+    const { saveAppSettings } = await import('../src/storage/appSettings');
+    await saveAppSettings({ ttsPriority: 'api-first', autoDownloadShadowingAudio: true });
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const prepareSpy = vi.spyOn(ttsService, 'preloadSentenceAudio').mockResolvedValue(true);
+    await bootstrapApp(root, 'shadowing');
+    await new Promise(resolve => setTimeout(resolve, 80));
+
+    expect(root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.getAttribute('aria-disabled')).toBe('true');
+    expect(prepareSpy).not.toHaveBeenCalled();
+    root.remove();
+    prepareSpy.mockRestore();
+  });
+
   it('starts preparing the active set immediately when automatic audio is enabled', async () => {
     const root = document.createElement('div');
     document.body.appendChild(root);
