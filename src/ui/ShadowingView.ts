@@ -24,7 +24,7 @@ import {
 import { recordLastShadowingAttempt } from '../services/shadowingTelemetry';
 import { loadAppSettings, saveAppSettings, type AppSettings } from '../storage/appSettings';
 import type { GlobalTierSummary } from '../services/tierManager';
-import { clearPreloadedSentenceAudio, playAudioDataUrl, preloadSentenceAudio, speakSentenceWithTierFallback, stopAllTts } from '../services/ttsService';
+import { clearPreloadedSentenceAudio, getOfflineAudioPrepBlockReason, playAudioDataUrl, preloadSentenceAudio, speakSentenceWithTierFallback, stopAllTts } from '../services/ttsService';
 import { activateShadowingAudioSet, getActiveShadowingAudioSet } from '../services/shadowingAudioStore';
 import type { WordMatchStatus } from '../services/wordAlignment';
 import { translateShadowingText, translateShadowingSentenceBatch, askGrammarFollowUp } from '../services/translationService';
@@ -271,7 +271,49 @@ function updateShadowingAudioGenerationProgress(container: HTMLElement, progress
   button.setAttribute('aria-description', 'Hold or focus this button to read what automatic audio preparation does.');
 }
 
-async function startShadowingAudioSetGeneration(
+// Why automatic audio preparation cannot run right now (null = it can). Refreshed
+// asynchronously after every render; the click handler reads this cached value.
+let autoAudioBlockReason: string | null = null;
+const DETERMINISTIC_AUDIO_PREP_ERROR = /not installed|does not support|not supported on this device|Android system voice only/i;
+
+function applyAutoAudioAvailability(container: HTMLElement, reason: string | null): void {
+  const button = container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
+  if (!button) return;
+  button.classList.toggle('is-unavailable', Boolean(reason));
+  button.setAttribute('aria-disabled', String(Boolean(reason)));
+  if (reason) {
+    button.dataset.unavailableReason = reason;
+    if (button.dataset.availableTooltip === undefined) button.dataset.availableTooltip = button.title;
+    const message = `Unavailable: ${reason}`;
+    button.title = message;
+    button.dataset.tooltip = message;
+    button.setAttribute('aria-label', message);
+  } else if (button.dataset.unavailableReason !== undefined) {
+    delete button.dataset.unavailableReason;
+    const restored = button.dataset.availableTooltip ?? '';
+    delete button.dataset.availableTooltip;
+    button.title = restored;
+    button.dataset.tooltip = restored;
+    button.setAttribute('aria-label', restored);
+  }
+}
+
+function startShadowingAudioSetGeneration(
+  container: HTMLElement,
+  set: { id: string; createdAt?: number; sentences: ShadowingSentence[] },
+  languageCode: string,
+  difficulty: ShadowingDifficulty
+): void {
+  const locale = getShadowingLanguage(languageCode).locale;
+  void getOfflineAudioPrepBlockReason(locale).then(reason => {
+    autoAudioBlockReason = reason;
+    if (container.isConnected) applyAutoAudioAvailability(container, reason);
+    if (reason) return;
+    void runShadowingAudioSetGeneration(container, set, languageCode, difficulty);
+  }).catch(() => undefined);
+}
+
+async function runShadowingAudioSetGeneration(
   container: HTMLElement,
   set: { id: string; createdAt?: number; sentences: ShadowingSentence[] },
   languageCode: string,
@@ -331,10 +373,12 @@ async function startShadowingAudioSetGeneration(
             if (!saved && !progress.errorMessage) {
               progress.errorMessage = 'Check that the selected offline model is downloaded and supports this language, or that an online TTS API is configured.';
             }
+            if (!saved && DETERMINISTIC_AUDIO_PREP_ERROR.test(progress.errorMessage)) break;
             if (!saved && attempt < 2) await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
           } catch (error) {
             progress.errorMessage = error instanceof Error ? error.message : String(error);
             console.warn('[Shadowing] Could not prepare generated sentence audio.', progress.errorMessage);
+            if (DETERMINISTIC_AUDIO_PREP_ERROR.test(progress.errorMessage)) break;
             if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
           }
         }
@@ -1014,6 +1058,11 @@ export function renderShadowingView(
   `;
 
   bindApiHealthLamps(container);
+  applyAutoAudioAvailability(container, autoAudioBlockReason);
+  void getOfflineAudioPrepBlockReason(getShadowingLanguage(state.languageCode).locale).then(reason => {
+    autoAudioBlockReason = reason;
+    if (viewGeneration === shadowingViewGeneration && container.isConnected) applyAutoAudioAvailability(container, reason);
+  }).catch(() => undefined);
   void isBuiltInVoiceGeneratorAvailable(getShadowingLanguage(state.languageCode).locale).then(available => {
     // Update even while this view is being attached; a detached render can be
     // inserted after the async model-status lookup has already completed.
@@ -1171,9 +1220,14 @@ export function renderShadowingView(
     renderShadowingView(container, summary);
   });
   container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.addEventListener('click', async () => {
+    if (!state.autoDownloadShadowingAudio && autoAudioBlockReason) {
+      state.statusMessage = `Automatic audio preparation is unavailable: ${autoAudioBlockReason}`;
+      renderShadowingView(container, summary);
+      return;
+    }
     const latestSettings = await loadAppSettings();
     state.ttsPriority = latestSettings.ttsPriority;
-    if (state.ttsPriority === 'api-first') {
+    if (state.ttsPriority === 'api-first' && !state.autoDownloadShadowingAudio) {
       const toggle = container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
       if (toggle) {
         const message = 'Unavailable with API priority: this button only generates offline audio in the background. Change Speech source priority to Built-in Voice Generator first to use it.';

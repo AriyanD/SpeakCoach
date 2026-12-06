@@ -4824,6 +4824,7 @@ html.sc-session-focus .bottom-nav { display: none !important; }
 .sh-auto-download-toggle:focus-visible::after,
 .sh-auto-download-toggle:active::after,
 .sh-auto-download-toggle.show-unavailable-tooltip::after { opacity:1; visibility:visible; transform:translate(-50%,0); }
+.sh-auto-download-toggle.is-unavailable { opacity:.45; cursor:not-allowed; }
 /* Heartbeat while audio is being prepared in the background (lub-dub fade on the icon only). */
 #sh-auto-download-audio-toggle.is-processing .sh-auto-audio-icon { animation:sh-audio-heartbeat 1100ms ease-in-out infinite; transform-origin:center; }
 @keyframes sh-audio-heartbeat {

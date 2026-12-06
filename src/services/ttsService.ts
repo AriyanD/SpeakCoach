@@ -191,6 +191,36 @@ function offlineModelName(model: string): string {
   return model === 'kokoro' ? 'Kokoro 82M' : model === 'pocket' ? 'PocketTTS 100M' : 'Phonon 31M';
 }
 
+/**
+ * Why "automatic sentence-audio preparation" cannot work right now, or null when it can.
+ * That feature only uses the offline neural model (never an online API), so the answer
+ * depends on: platform, priority setting, device support, model installed, language.
+ */
+export async function getOfflineAudioPrepBlockReason(locale: string): Promise<string | null> {
+  if (!Capacitor.isNativePlatform()) return 'Offline neural voices run only in the Android app.';
+  const prefs = await loadAppSettings();
+  if (prefs.ttsPriority === 'android-only') {
+    return 'Speech source priority is set to "Android system voice only". Choose an option that includes the offline voice in Settings → Offline voice setting.';
+  }
+  if (prefs.ttsPriority === 'api-first') {
+    return 'Automatic sentence-audio preparation is unavailable with API-first priority. Choose Built-in Voice Generator first in Settings to prepare offline audio in the background.';
+  }
+  const status = await getOfflineTtsStatus();
+  if (!status.supported) {
+    return 'Offline neural voices are not supported on this device (they need Android 9+ and a supported 64-bit ARM64 or x86_64 processor).';
+  }
+  const model = prefs.offlineTtsModel;
+  const name = offlineModelName(model);
+  const installed = model === 'kokoro' ? status.kokoroInstalled
+    : model === 'pocket' ? Boolean(status.pocketInstalled) : status.phononInstalled;
+  if (!installed) return `${name} is not downloaded. Download it in Settings → Offline voice setting first.`;
+  const voiceId = resolveOfflineVoice(model, locale, prefs.offlineTtsVoice);
+  if (!isOfflineTtsLocaleSupported(model, locale, voiceId)) {
+    return `${name} does not support this practice language (${locale}). Pick another offline model or practise in a supported language.`;
+  }
+  return null;
+}
+
 async function getOrSynthesizeOfflineAudio(params: {
   text: string; locale: string; voiceId: string;
   preferences: Awaited<ReturnType<typeof loadAppSettings>>;
@@ -643,12 +673,14 @@ export async function playAudioDataUrl(
   playbackRate = 1.0,
   safetyTimeoutMs = 30000,
   onPlaybackStart?: () => void,
-  stopPreviousPlayback = true
+  stopPreviousPlayback = true,
+  /** Generation the caller captured before any await; a Stop that happened since cancels this playback. */
+  expectedGeneration?: number
 ): Promise<void> {
   if (typeof Audio === 'undefined') throw new Error('Audio playback is not available on this device.');
   if (stopPreviousPlayback) await stopAllTts();
   else await pendingTtsStopPromise;
-  const currentGen = activePlaybackGeneration;
+  const currentGen = expectedGeneration ?? activePlaybackGeneration;
   await new Promise<void>((resolve, reject) => {
     let settled = false;
     let playbackStarted = false;
@@ -811,7 +843,6 @@ export async function speakSentenceWithTierFallback(
     locale?: string;
     shadowingSetAudio?: { setId: string; generation: number; kind: 'sentence' | 'extra' };
     onSynthesisStart?: () => void;
-    useOfflineCache?: boolean;
   }
 ): Promise<SpeakResult> {
   // Stop the previous utterance once, before taking this request's generation token.
@@ -847,7 +878,7 @@ export async function speakSentenceWithTierFallback(
       if (activeSet.setId === options.shadowingSetAudio.setId && activeSet.generation === options.shadowingSetAudio.generation) {
         markActiveSetAudioPlaying(options.shadowingSetAudio.setId, offlineCached.hash);
         try {
-          await playAudioDataUrl(offlineCached.dataUrl, playbackRate, 30000, options.onPlaybackStart, false);
+          await playAudioDataUrl(offlineCached.dataUrl, playbackRate, 30000, options.onPlaybackStart, false, playbackGeneration);
         } finally {
           await releaseActiveSetAudioPlaying(options.shadowingSetAudio.setId, offlineCached.hash);
         }
@@ -878,7 +909,7 @@ export async function speakSentenceWithTierFallback(
       };
       markActiveSetAudioPlaying(options.shadowingSetAudio.setId, cachedSetAudio.hash);
       try {
-        await playAudioDataUrl(cachedSetAudio.dataUrl, playbackRate, 30000, options.onPlaybackStart, false);
+        await playAudioDataUrl(cachedSetAudio.dataUrl, playbackRate, 30000, options.onPlaybackStart, false, playbackGeneration);
       } finally {
         await releaseActiveSetAudioPlaying(options.shadowingSetAudio.setId, cachedSetAudio.hash);
       }
@@ -916,7 +947,7 @@ export async function speakSentenceWithTierFallback(
       if (playbackGeneration !== activePlaybackGeneration) { offlinePlaybackCancelled = true; return null; }
       const setAudio = options?.shadowingSetAudio;
       if (setAudio && audio.persistedToActiveSet) markActiveSetAudioPlaying(setAudio.setId, audio.hash);
-      try { await playAudioDataUrl(audio.dataUrl, playbackRate, 60000, options?.onPlaybackStart, false); }
+      try { await playAudioDataUrl(audio.dataUrl, playbackRate, 60000, options?.onPlaybackStart, false, playbackGeneration); }
       finally { if (setAudio && audio.persistedToActiveSet) await releaseActiveSetAudioPlaying(setAudio.setId, audio.hash); }
       if (playbackGeneration !== activePlaybackGeneration) { offlinePlaybackCancelled = true; return null; }
       const modelName = offlineModelName(ttsPreferences.offlineTtsModel);
@@ -981,7 +1012,7 @@ export async function speakSentenceWithTierFallback(
       // Online providers always generate/cache normal audio. Slow mode is a
       // local playback transform, so the same cached file serves both modes.
       try {
-        await playAudioDataUrl(dataUrl, playbackRate, 30000, options?.onPlaybackStart, false);
+        await playAudioDataUrl(dataUrl, playbackRate, 30000, options?.onPlaybackStart, false, playbackGeneration);
       } finally {
         if (options?.shadowingSetAudio && activeSetAudioHash) {
           await releaseActiveSetAudioPlaying(options.shadowingSetAudio.setId, activeSetAudioHash);

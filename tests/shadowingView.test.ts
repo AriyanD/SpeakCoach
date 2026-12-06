@@ -18,6 +18,27 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     await clearLastShadowingAttempt();
     audioRecorder.setMockRecognizerOutputForTest(null);
     networkMonitor.setOnline(true);
+    // Automatic audio preparation is available unless a test says otherwise.
+    vi.spyOn(ttsService, 'getOfflineAudioPrepBlockReason').mockResolvedValue(null);
+  });
+
+  it('explains why automatic audio preparation is unavailable instead of starting a doomed batch', async () => {
+    const root = document.createElement('div'); document.body.appendChild(root);
+    const reason = 'Phonon 31M is not downloaded. Download it in Settings → Offline voice setting first.';
+    vi.spyOn(ttsService, 'getOfflineAudioPrepBlockReason').mockResolvedValue(reason);
+    const prepareSpy = vi.spyOn(ttsService, 'preloadSentenceAudio').mockResolvedValue(true);
+    await bootstrapApp(root, 'shadowing');
+    await new Promise(resolve => setTimeout(resolve, 60));
+    const toggle = root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
+    expect(toggle?.classList.contains('is-unavailable')).toBe(true);
+    expect(toggle?.dataset.tooltip).toContain(reason);
+    toggle?.click();
+    const after = root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
+    expect(after?.getAttribute('aria-pressed')).toBe('false');
+    expect(root.querySelector('#sh-status-msg')?.textContent).toContain(reason);
+    await new Promise(resolve => setTimeout(resolve, 60));
+    expect(prepareSpy).not.toHaveBeenCalled();
+    root.remove();
   });
 
 
