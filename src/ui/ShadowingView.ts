@@ -1243,6 +1243,7 @@ export function renderShadowingView(
   });
   container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.addEventListener('click', async () => {
     const latestSettings = await loadAppSettings();
+    state.autoDownloadShadowingAudio = latestSettings.autoDownloadShadowingAudio;
     state.ttsPriority = latestSettings.ttsPriority;
     if (!state.autoDownloadShadowingAudio && autoAudioBlockReason && state.ttsPriority !== 'api-first') {
       state.statusMessage = `Automatic audio preparation is unavailable: ${autoAudioBlockReason}`;
