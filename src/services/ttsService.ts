@@ -507,9 +507,11 @@ async function synthesizeOnlineNeuralAudioUnshared(
     if (isGroqOrpheus) {
       const languageCode = locale.split('-')[0].toLowerCase();
       if (languageCode !== 'en' && languageCode !== 'ar') {
-        throw new Error(
+        const unsupportedLanguageError = new Error(
           `Groq Orpheus TTS supports English and Saudi Arabic only; it cannot synthesize ${locale}. Select a multilingual TTS provider for Persian or another language.`
         );
+        Object.assign(unsupportedLanguageError, { code: 'TTS_PROVIDER_LANGUAGE_UNSUPPORTED' });
+        throw unsupportedLanguageError;
       }
       if (!model.startsWith('canopylabs/orpheus-')) model = 'canopylabs/orpheus-v1-english';
       if (text.length > 200) {
