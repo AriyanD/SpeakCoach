@@ -94,6 +94,35 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
       .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
   });
 
+  it('requires an online API when Android returns an empty voice catalogue for an unsupported language', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({ voices: [] });
+    await saveAppSettings({ ttsPriority: 'android-only' });
+    await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
+      .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
+    expect(TextToSpeech.speak).not.toHaveBeenCalled();
+  });
+
+  it('requires an online API when Android voice discovery fails for an unsupported language', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    vi.mocked(TextToSpeech.getSupportedVoices).mockRejectedValue(new Error('TTS engine is not initialized'));
+    await saveAppSettings({ ttsPriority: 'android-only' });
+    await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
+      .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
+    expect(TextToSpeech.speak).not.toHaveBeenCalled();
+  });
+
+  it('allows Persian Android playback when an explicitly local Persian voice exists', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({
+      voices: [{ default: true, lang: 'fa-IR', localService: true, name: 'Persian', voiceURI: 'test-fa' }]
+    });
+    await saveAppSettings({ ttsPriority: 'android-only' });
+    await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
+      .resolves.toMatchObject({ activeTier: { providerId: 'android_native_tts' } });
+    expect(TextToSpeech.speak).toHaveBeenCalledWith(expect.objectContaining({ lang: 'fa-IR' }));
+  });
+
   it('uses Tier 3 Android Native TTS when no API key is configured', async () => {
     const res = await speakSentenceWithTierFallback(
       'I usually start my morning with a cup of hot coffee.',
