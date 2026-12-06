@@ -1248,9 +1248,9 @@ export function renderShadowingView(
       return;
     }
     state.autoDownloadShadowingAudio = !state.autoDownloadShadowingAudio;
+    if (!state.autoDownloadShadowingAudio) shadowingAudioGenerationToken++;
     if (activeAudioSetId && !state.autoDownloadShadowingAudio) shadowingAudioSetStatus.set(activeAudioSetId, 'interrupted');
     if (!state.autoDownloadShadowingAudio && shadowingAudioGenerationProgress?.active) {
-      shadowingAudioGenerationToken++;
       shadowingAudioGenerationProgress.active = false;
       if (activeAudioSetId) shadowingAudioSetStatus.set(activeAudioSetId, 'interrupted');
       updateShadowingAudioGenerationProgress(container, shadowingAudioGenerationProgress);
