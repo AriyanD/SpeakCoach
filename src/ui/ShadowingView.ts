@@ -1242,13 +1242,13 @@ export function renderShadowingView(
     renderShadowingView(container, summary);
   });
   container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.addEventListener('click', async () => {
-    if (!state.autoDownloadShadowingAudio && autoAudioBlockReason) {
+    const latestSettings = await loadAppSettings();
+    state.ttsPriority = latestSettings.ttsPriority;
+    if (!state.autoDownloadShadowingAudio && autoAudioBlockReason && state.ttsPriority !== 'api-first') {
       state.statusMessage = `Automatic audio preparation is unavailable: ${autoAudioBlockReason}`;
       renderShadowingView(container, summary);
       return;
     }
-    const latestSettings = await loadAppSettings();
-    state.ttsPriority = latestSettings.ttsPriority;
     if (state.ttsPriority === 'api-first' && !state.autoDownloadShadowingAudio) {
       const toggle = container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
       if (toggle) {
