@@ -88,6 +88,7 @@ There is **no SpeakCoach server and no subscription**. You connect your own AI p
 - A dedicated **IELTS sentence practice mode** with English-only, AI-generated 20-sentence sets and its own history. It does not mix in the multilingual offline starter library.
 - Optional **automatic next-sentence playback** keeps a practice session moving hands-free.
 - Playback with **speed control** (normal and 0.72×), word-by-word alignment and timing, and replay of your own recording where available. Word replay indicates when a word is loading and when it is playing.
+- **Built-in offline Voice Generator:** choose and download an on-device neural voice model in Settings, then preview the selected voice. The built-in engines provide good English speech, so a separate TTS API is generally unnecessary for English practice. Phonon and PocketTTS are English-only; Kokoro supports more languages but has a larger download and may be slower on mid-range phones.
 - A **compact score strip** right under the Record button: overall score, colour-coded word chips (tap a word to hear it) and details below.
 - Approximate scores for pronunciation, fluency, pace and completeness, with weak words highlighted for a quick retry.
 - **Translation and grammar help:** translate a sentence or selected words, or translate a generated set in one batch. Choose the translation language and whether grammar explanations appear in the practice language or translation language; ask follow-up questions in the built-in tutor chat.
@@ -115,7 +116,7 @@ Six independent provider slots, each with its own configuration and **API 1 → 
 
 | Slot | What it does | Basic fallback |
 |---|---|---|
-| Voice / TTS | Reads model sentences and examiner prompts | Android Text-to-Speech |
+| Voice / TTS | Reads model sentences and examiner prompts | Built-in neural voice models; Android Text-to-Speech if unavailable |
 | Pronunciation / Shadowing | Transcribes and aligns your shadowing attempt | Android speech recognition + approximate alignment |
 | IELTS Speech-to-Text | Transcribes IELTS answers | Android speech recognition |
 | IELTS Evaluator | Fluency, Lexical Resource, Grammar feedback | None – answers are saved for retry |
@@ -127,7 +128,7 @@ API 2 is an **opt-in backup account** per slot. A connection test is tied to the
 Supported provider types include OpenAI-compatible endpoints, custom OpenAI-compatible gateways, Azure, ElevenLabs, Google Gemini, Whisper-style transcription (for example Groq) and Android's built-in speech services.
 
 ### Built for real phones
-- **Guided first launch** in **English or فارسی** with a 7-page setup guide (where to get API keys, which slot does what, a ready-to-paste prompt for asking a chatbot for help).
+- **Guided first launch** in **English or فارسی** with an 8-page setup guide (where to get API keys, which slot does what, a ready-to-paste prompt for asking a chatbot for help).
 - **Light / Dark / System** theme.
 - **API health indicators:** a small lamp on each Shadowing and IELTS card shows whether the APIs it needs are connected (green), partly connected (amber) or not connected (red); tap it to see which API needs attention.
 - **Quick Setup** in Settings pre-fills API 1 and API 2 for compatible slots with Google Gemini and Groq (IELTS Evaluator uses Groq first); you still add your own keys and run the tests.

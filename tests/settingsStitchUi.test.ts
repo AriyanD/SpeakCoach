@@ -17,6 +17,41 @@ describe('Settings visual refresh (Stitch)', () => {
     localStorage.clear();
   });
 
+  it('keeps Quick Setup inside one API card directly below Offline voice settings', async () => {
+    const container = await renderSettings();
+    const offline = container.querySelector('.offline-tts-card');
+    const api = container.querySelector('.settings-api-card');
+    const quickSetup = container.querySelector('.quick-setup-disclosure');
+    expect(offline).not.toBeNull();
+    expect(api).not.toBeNull();
+    expect(quickSetup?.closest('.settings-api-card')).toBe(api);
+    expect(quickSetup?.parentElement?.classList.contains('settings-api-card')).toBe(true);
+    expect(api?.classList.contains('settings-intro-card')).toBe(true);
+    expect(api?.querySelector('#ai-provider-settings-title')?.textContent).toBe('AI provider settings');
+    expect(container.querySelectorAll('.settings-intro-card')).toHaveLength(1);
+    expect(container.querySelector('.settings-intro-card')).toBe(api);
+    expect(offline!.compareDocumentPosition(api!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(api?.querySelectorAll('.settings-api-subsection')).toHaveLength(2);
+    expect(api?.querySelector('.settings-api-test-subsection #test-all-apis-btn')).not.toBeNull();
+    const exportRow = api?.querySelector('.api-backup-export-row');
+    expect(exportRow?.querySelector('#export-ai-backup')).not.toBeNull();
+    expect(exportRow?.querySelector('#export-ai-backup-no-keys')).not.toBeNull();
+    expect(api?.querySelector('.settings-api-backup-subsection > #import-ai-backup')).not.toBeNull();
+    expect(container.querySelector('.test-all-api-card')).toBeNull();
+  });
+
+  it('keeps generated questions, Shadowing sentences and IELTS results in one explained backup card', async () => {
+    const container = await renderSettings();
+    const backup = container.querySelector('.test-data-backup-card');
+    expect(backup).not.toBeNull();
+    expect(backup?.querySelector('#export-test-backup')).not.toBeNull();
+    expect(backup?.querySelector('#import-test-backup')).not.toBeNull();
+    expect(backup?.textContent).toContain('saved Shadowing sentence sets');
+    expect(backup?.textContent).toContain('completed IELTS test results');
+    expect(container.querySelector('.generated-content-backup-card')).toBeNull();
+    expect(container.querySelector('.ielts-history-backup-card')).toBeNull();
+  });
+
   it('scopes the new look to the Settings screen only', async () => {
     const container = await renderSettings();
     expect(container.firstElementChild?.classList.contains('stitch-scope')).toBe(true);
@@ -93,7 +128,8 @@ describe('Settings visual refresh (Stitch)', () => {
     expect(container.querySelector('#install-speakcoach-update')).not.toBeNull();
     expect(container.querySelector('#speakcoach-release-link')).not.toBeNull();
     expect(container.querySelector('#settings-open-diagnostics-btn')).not.toBeNull();
-    expect(container.querySelector('#settings-buy-me-coffee')?.textContent).toBe('Buy Me a Coffee');
+    expect(container.querySelector('#settings-buy-me-coffee')?.textContent).toBe('Buy Me a Coffe (for Iran)');
+    expect(container.querySelectorAll('[data-copy-address]')).toHaveLength(2);
     expect(container.textContent).toContain('not an official IELTS score');
   });
 });

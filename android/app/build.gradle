@@ -1,5 +1,8 @@
 apply plugin: 'com.android.application'
 
+def speakCoachAbis = ['armeabi-v7a', 'arm64-v8a']
+if (project.hasProperty('includeEmulatorAbis')) speakCoachAbis.addAll(['x86', 'x86_64'])
+
 android {
     namespace "com.ariyand.speakcoach"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,12 +10,14 @@ android {
         applicationId "com.ariyand.speakcoach"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 26
-        versionName "1.4.2"
+        ndk { abiFilters(*speakCoachAbis) }
+        versionCode 27
+        versionName "1.4.3"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+            noCompress 'litertlm'
         }
     }
     buildTypes {
@@ -37,6 +42,8 @@ dependencies {
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
     implementation project(':capacitor-cordova-android-plugins')
+    // On-device neural text-to-speech (Phonon and Kokoro LiteRT-LM bundles).
+    implementation 'com.google.mediapipe:tasks-audio:1.3.0'
 }
 
 apply from: 'capacitor.build.gradle'
@@ -49,3 +56,6 @@ try {
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }
+
+
+

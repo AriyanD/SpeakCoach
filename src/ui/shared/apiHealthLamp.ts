@@ -3,14 +3,17 @@ import { escapeHtml } from './html';
 export interface ApiHealthLampItem {
   name: string;
   connected: boolean;
+  /** A non-API local fallback can provide the capability while the API is down. */
+  fallbackAvailable?: boolean;
 }
 
 export type ApiHealthLampState = 'connected' | 'partial' | 'disconnected';
 
 export function getApiHealthLampState(items: ApiHealthLampItem[]): ApiHealthLampState {
   const connected = items.filter(item => item.connected).length;
+  const available = items.filter(item => item.connected || item.fallbackAvailable).length;
   if (connected === items.length && items.length > 0) return 'connected';
-  if (connected > 0) return 'partial';
+  if (available > 0) return 'partial';
   return 'disconnected';
 }
 
@@ -54,8 +57,12 @@ export function bindApiHealthLamps(root: HTMLElement): void {
       const name = document.createElement('span');
       name.textContent = item.name;
       const status = document.createElement('span');
-      status.className = item.connected ? 'is-connected' : 'is-disconnected';
-      status.textContent = item.connected ? 'Connected' : 'Needs connection / test';
+      status.className = item.connected ? 'is-connected' : item.fallbackAvailable ? 'is-fallback' : 'is-disconnected';
+      status.textContent = item.connected
+        ? 'API connected'
+        : item.fallbackAvailable
+          ? 'API unavailable · Built-in Voice Generator available'
+          : 'API unavailable — configure and verify a provider';
       row.append(name, status);
       popover.appendChild(row);
     });
@@ -64,4 +71,23 @@ export function bindApiHealthLamps(root: HTMLElement): void {
   };
   root.addEventListener('click', handler);
   handlers.set(root, handler);
+}
+
+
+/** Update only the local TTS fallback state; API connection truth remains untouched. */
+export function setApiHealthLampFallbackAvailability(root: HTMLElement, id: string, available: boolean): void {
+  root.querySelectorAll<HTMLButtonElement>('[data-api-health-lamp]').forEach(button => {
+    if (button.dataset.apiHealthLamp !== id) return;
+    let items: ApiHealthLampItem[] = [];
+    try { items = JSON.parse(decodeURIComponent(button.dataset.apiHealthDetails ?? '[]')) as ApiHealthLampItem[]; } catch { return; }
+    const updated = items.map(item => item.name === 'Voice / TTS' ? { ...item, fallbackAvailable: available } : item);
+    button.dataset.apiHealthDetails = encodeURIComponent(JSON.stringify(updated));
+    const state = getApiHealthLampState(updated);
+    button.classList.remove('is-connected', 'is-partial', 'is-disconnected', 'api-health-attention');
+    button.classList.add(`is-${state}`);
+    if (state === 'disconnected') button.classList.add('api-health-attention');
+    const label = state === 'connected' ? 'Connected' : state === 'partial' ? 'Partially available' : 'Disconnected';
+    button.setAttribute('aria-label', `${id}: ${label}`);
+    button.title = `${id}: ${label}`;
+  });
 }

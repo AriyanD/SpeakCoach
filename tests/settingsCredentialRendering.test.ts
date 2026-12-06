@@ -42,9 +42,12 @@ describe('Settings credential rendering', () => {
     expect(container.querySelectorAll('#quick-setup-checklist [data-quick-setup-slot]')).toHaveLength(6);
     expect(container.querySelector('.settings-advanced-settings')).toBeNull();
     expect(container.querySelector('.settings-provider-cards')).not.toBeNull();
-    expect(container.querySelector('.settings-provider-cards')?.closest('.settings-intro-card')).not.toBeNull();
+    expect(container.querySelector('.settings-provider-cards')?.closest('.settings-api-card')).not.toBeNull();
     const coffeeLink = container.querySelector<HTMLAnchorElement>('#settings-buy-me-coffee');
-    expect(coffeeLink?.textContent).toBe('Buy Me a Coffee');
+    expect(coffeeLink?.textContent).toBe('Buy Me a Coffe (for Iran)');
+    expect(container.querySelector('.settings-crypto-donations')?.textContent).toContain('USDT');
+    expect(container.querySelector('.settings-crypto-donations')?.textContent).toContain('BNB');
+    expect(container.querySelectorAll('[data-copy-address]')).toHaveLength(2);
     expect(coffeeLink?.href).toBe('https://www.coffeebede.com/ariyand');
     expect(coffeeLink?.target).toBe('_blank');
     expect(coffeeLink?.rel).toContain('noopener');

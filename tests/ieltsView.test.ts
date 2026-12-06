@@ -273,6 +273,10 @@ describe('IeltsView UI Component (Question Set Library)', () => {
   });
 
   it('keeps examiner question text hidden until the user reveals it for that question', async () => {
+    vi.spyOn(ttsService, 'speakSentenceWithTierFallback').mockResolvedValue({
+  activeTier: { slotId: 'voice_tts', providerId: 'native_tts', providerName: 'Native TTS', tier: 3, label: 'Basic offline', detailLabel: 'Native offline', isFallback: false },
+  fromCache: false, durationEstimateMs: 1000
+});
     const cleanup = renderIeltsView(container, mockGlobalTierSummary, {
       onComplete: vi.fn(),
       onViewHistory: vi.fn()
@@ -343,6 +347,10 @@ describe('IeltsView UI Component (Question Set Library)', () => {
   });
 
   it('renders explicit error screen with Retry and Quit buttons when recording fails and never silently exits', async () => {
+    vi.spyOn(ttsService, 'speakSentenceWithTierFallback').mockResolvedValue({
+  activeTier: { slotId: 'voice_tts', providerId: 'native_tts', providerName: 'Native TTS', tier: 3, label: 'Basic offline', detailLabel: 'Native offline', isFallback: false },
+  fromCache: false, durationEstimateMs: 1000
+});
     vi.spyOn(audioRecorder, 'start').mockRejectedValue(new Error('Permission denied by user'));
 
     const cleanup = renderIeltsView(container, mockGlobalTierSummary, {

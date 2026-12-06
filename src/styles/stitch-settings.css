@@ -325,6 +325,46 @@ html .stitch-scope .settings-about-coffee { display:grid; grid-template-columns:
 html .stitch-scope .settings-about-coffee .stitch-icon { grid-row:1 / 3; width:20px; height:20px; color:var(--accent); }
 html .stitch-scope .settings-about-coffee::after { content:attr(data-subtitle); grid-column:2; color:var(--text-secondary); font-size:12px; font-weight:500; }
 
+html .stitch-scope .settings-crypto-donations {
+  display:flex; flex-direction:column; gap:9px; width:100%; padding:11px;
+  border:1px solid var(--border); border-radius:14px; background:var(--bg-elevated);
+  text-align:start;
+}
+html .stitch-scope .settings-crypto-donation { display:flex; flex-direction:column; gap:6px; min-width:0; }
+html .stitch-scope .settings-crypto-donation + .settings-crypto-donation {
+  padding-top:9px; border-top:1px solid var(--border);
+}
+html .stitch-scope .settings-crypto-donation-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0;
+  color:var(--text-primary); font-size:12px;
+}
+html .stitch-scope .settings-crypto-donation-heading strong { font-size:13px; font-weight:700; }
+html .stitch-scope .settings-crypto-donation-heading span { color:var(--text-secondary); font-size:10px; text-align:end; }
+html .stitch-scope .settings-crypto-address-row {
+  display:flex; align-items:center; gap:6px; min-width:0;
+}
+html .stitch-scope .settings-crypto-address {
+  display:block; flex:1 1 auto; min-width:0; padding:7px 8px; overflow-wrap:anywhere;
+  border:1px solid var(--border); border-radius:8px; background:var(--bg-card, transparent);
+  color:var(--text-primary); font-family:var(--stitch-mono); font-size:10px; line-height:1.45;
+  text-align:start; unicode-bidi:plaintext;
+}
+html .stitch-scope .settings-crypto-copy {
+  flex:0 0 auto; min-height:34px; padding:0 9px; border:1px solid var(--border);
+  border-radius:8px; background:transparent; color:var(--accent); font:inherit;
+  font-size:11px; font-weight:650; cursor:pointer;
+}
+html .stitch-scope .settings-crypto-copy:hover { background:color-mix(in srgb,var(--accent) 9%,transparent); }
+html .stitch-scope .settings-crypto-copy:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+html .stitch-scope .settings-crypto-warning {
+  margin:0; color:var(--text-secondary); font-size:10px; line-height:1.5;
+}
+@media(max-width:360px) {
+  html .stitch-scope .settings-crypto-donations { padding:8px; }
+  html .stitch-scope .settings-crypto-address { font-size:9px; padding:6px; }
+  html .stitch-scope .settings-crypto-copy { padding-inline:7px; }
+}
+
 /* Diagnostics entry row */
 html .stitch-scope .settings-diagnostics-card { padding:0; }
 html .stitch-scope .settings-diagnostics-row {

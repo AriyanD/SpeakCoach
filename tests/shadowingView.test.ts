@@ -1,13 +1,17 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Preferences } from '@capacitor/preferences';
 import { bootstrapApp } from '../src/main';
 import { audioRecorder } from '../src/services/audioRecorder';
 import { networkMonitor } from '../src/services/networkMonitor';
 import { clearLastShadowingAttempt } from '../src/services/shadowingTelemetry';
 import { clearAllRuntimeFailures } from '../src/services/tierManager';
 import { saveSelectedShadowingLanguage } from '../src/services/shadowingLanguageHistory';
+import * as ttsService from '../src/services/ttsService';
 
 describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallback & Diagnostics)', () => {
+  afterEach(() => vi.restoreAllMocks());
   beforeEach(async () => {
+    await Preferences.clear();
     localStorage.clear();
     await saveSelectedShadowingLanguage('en');
     clearAllRuntimeFailures();
@@ -81,7 +85,10 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(grammarAction?.nextElementSibling).toBe(grammarLanguageToggle);
     expect(grammarLanguageToggle?.classList.contains('is-off')).toBe(true);
     expect(grammarLanguageToggle?.getAttribute('aria-pressed')).toBe('false');
-    expect(root.querySelector('#sh-auto-translate-toggle')?.classList.contains('is-off')).toBe(true);
+    expect(root.querySelector('#sh-auto-download-audio-toggle')?.classList.contains('is-off')).toBe(true);
+    expect(root.querySelector('#sh-auto-download-audio-toggle')?.nextElementSibling?.id).toBe('sh-auto-translate-toggle');
+    expect(root.querySelector<HTMLElement>('#sh-auto-download-audio-status')).toBeNull();
+    expect(root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.dataset.tooltip).toContain('new or previously saved sets');
     expect(transcript).toBeNull();
     expect(root.querySelector('#sh-record-btn')?.classList.contains('btn-record')).toBe(true);
     expect(root.querySelector('#sh-translate-btn')?.classList.contains('btn-secondary')).toBe(true);
@@ -92,12 +99,18 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     guidance?.querySelector<HTMLButtonElement>('#sh-guidance-move-bottom-btn')?.click();
     expect(guidance?.open).toBe(false);
     expect(trainer?.lastElementChild).toBe(guidance);
+    root.remove();
   });
 
-  it('persists the Shadowing auto-play and auto-translation toggles', async () => {
+  it('persists Auto-play and prefetches upcoming sentences as soon as it is enabled', async () => {
     const root = document.createElement('div'); document.body.appendChild(root);
+    const prefetchSpy = vi.spyOn(ttsService, 'preloadSentenceAudio').mockResolvedValue(true);
     await bootstrapApp(root, 'shadowing');
+    await new Promise(resolve => setTimeout(resolve, 40));
     root.querySelector<HTMLButtonElement>('#sh-autoplay-next-btn')?.click();
+    await vi.waitFor(() => expect(prefetchSpy).toHaveBeenCalledTimes(4), { timeout: 3000 });
+    expect(prefetchSpy.mock.calls[0][1]?.shadowingSetAudio).toBeDefined();
+    expect(prefetchSpy.mock.calls.every(([, options]) => options?.preferOfflineModel === true)).toBe(true);
     const autoTranslateToggle = root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle');
     expect(autoTranslateToggle?.classList.contains('is-off')).toBe(true);
     root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.click();
@@ -107,7 +120,90 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     await new Promise(resolve => setTimeout(resolve, 30));
     const { loadAppSettings } = await import('../src/storage/appSettings');
     await expect(loadAppSettings()).resolves.toMatchObject({ autoPlayNextShadowing: true, autoTranslateSentenceSets: true });
+    root.querySelector<HTMLButtonElement>('#sh-autoplay-next-btn')?.click();
+    root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.click();
+    await new Promise(resolve => setTimeout(resolve, 30));
     root.remove();
+    prefetchSpy.mockRestore();
+  });
+
+  it('disables offline background audio preparation in API-first mode and explains why when clicked', async () => {
+    const { saveAppSettings } = await import('../src/storage/appSettings');
+    await saveAppSettings({ ttsPriority: 'api-first' });
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const prepareSpy = vi.spyOn(ttsService, 'preloadSentenceAudio').mockResolvedValue(true);
+    await bootstrapApp(root, 'shadowing');
+    await vi.waitFor(() => expect(root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.getAttribute('aria-disabled')).toBe('true'), { timeout: 1500 });
+
+    const toggle = root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
+    expect(toggle).not.toBeNull();
+    expect(toggle?.getAttribute('aria-disabled')).toBe('true');
+    expect(toggle?.classList.contains('is-unavailable')).toBe(true);
+    expect(toggle?.getAttribute('aria-pressed')).toBe('false');
+
+    toggle?.click();
+    await vi.waitFor(() => expect(toggle?.classList.contains('show-unavailable-tooltip')).toBe(true), { timeout: 1500 });
+    expect(root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.getAttribute('aria-pressed')).toBe('false');
+    expect(toggle?.dataset.tooltip).toContain('Unavailable with API priority');
+    expect(toggle?.getAttribute('aria-label')).toContain('only generates offline audio in the background');
+    expect(document.querySelector('.app-toast')).toBeNull();
+    expect(prepareSpy).not.toHaveBeenCalled();
+
+    const { loadAppSettings } = await import('../src/storage/appSettings');
+    await expect(loadAppSettings()).resolves.toMatchObject({ ttsPriority: 'api-first', autoDownloadShadowingAudio: false });
+    root.remove();
+    prepareSpy.mockRestore();
+  });
+
+  it('does not resume a previously enabled offline background batch while API-first priority is selected', async () => {
+    const { saveAppSettings } = await import('../src/storage/appSettings');
+    await saveAppSettings({ ttsPriority: 'api-first', autoDownloadShadowingAudio: true });
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const prepareSpy = vi.spyOn(ttsService, 'preloadSentenceAudio').mockResolvedValue(true);
+    await bootstrapApp(root, 'shadowing');
+    await vi.waitFor(() => expect(root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.getAttribute('aria-disabled')).toBe('true'), { timeout: 1500 });
+
+    expect(root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.getAttribute('aria-disabled')).toBe('true');
+    expect(prepareSpy).not.toHaveBeenCalled();
+    root.remove();
+    prepareSpy.mockRestore();
+  });
+
+  it('starts preparing the active set immediately when automatic audio is enabled', async () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const prepareSpy = vi.spyOn(ttsService, 'preloadSentenceAudio').mockResolvedValue(true);
+    await bootstrapApp(root, 'shadowing');
+    await new Promise(resolve => setTimeout(resolve, 40));
+    expect(prepareSpy).not.toHaveBeenCalled();
+    const toggle = root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
+    expect(toggle?.getAttribute('aria-pressed')).toBe('false');
+    const initialAutoTranslation = root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.getAttribute('aria-pressed');
+    toggle?.click();
+    await vi.waitFor(() => expect(root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.classList.contains('is-on')).toBe(true), { timeout: 1500 });
+    const updated = root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
+    expect(updated?.classList.contains('is-on')).toBe(true);
+    expect(updated?.getAttribute('aria-pressed')).toBe('true');
+    expect(root.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.getAttribute('aria-pressed')).toBe(initialAutoTranslation);
+    await vi.waitFor(() => expect(prepareSpy).toHaveBeenCalledTimes(20), { timeout: 5000 });
+    expect(prepareSpy.mock.calls.some(([text, options]) => text === 'Could you please tell me where the nearest train station is?' && options?.offlineOnly === true)).toBe(true);
+    // The enabled setting also prepares an already-saved set when the user
+    // navigates to it; it is not restricted to newly generated sets.
+    root.querySelector<HTMLButtonElement>('#sh-history-next-btn')?.click();
+    await vi.waitFor(() => expect(prepareSpy).toHaveBeenCalledTimes(40), { timeout: 5000 });
+    const { loadAppSettings } = await import('../src/storage/appSettings');
+    await expect(loadAppSettings()).resolves.toMatchObject({ autoDownloadShadowingAudio: true });
+    root.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle')?.click();
+    await new Promise(resolve => setTimeout(resolve, 30));
+    // Restore the shared in-memory history cursor so later view tests still
+    // begin with the default first sentence set.
+    root.querySelector<HTMLButtonElement>('#sh-history-prev-btn')?.click();
+    await new Promise(resolve => setTimeout(resolve, 30));
+    expect(root.querySelector('#sh-history-position')?.textContent).toContain('Set 1 of');
+    root.remove();
+    prepareSpy.mockRestore();
   });
 
   it('starts with offline sentence sets, removes source choice, and reports missing AI configuration', async () => {
