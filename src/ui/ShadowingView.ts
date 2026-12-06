@@ -166,6 +166,13 @@ function reopenSpeechApiNoticeForError(error: unknown): void {
   if (isSpeechApiRelatedError(error)) state.forceSpeechApiNotice = true;
 }
 
+function getPlaybackFailureMessage(error: unknown): string {
+  const detail = (error instanceof Error ? error.message : String(error)).replace(/\\s+/g, ' ').trim();
+  return detail
+    ? `Audio playback failed: ${detail.slice(0, 360)}`
+    : 'Audio playback failed. Check Voice / TTS settings and open Troubleshooting for help.';
+}
+
 /**
  * Displays the API-required warning beside the player without shifting the layout.
  * A newer playback attempt or leaving Shadowing invalidates the pending dismissal.
@@ -1486,7 +1493,7 @@ export function renderShadowingView(
           showApiRequiredPlaybackPopup(container, summary, error, wordPlaybackToken);
         } else {
           reopenSpeechApiNoticeForError(error);
-          state.statusMessage = 'Audio playback failed. Check Voice / TTS settings and open Troubleshooting for help.';
+          state.statusMessage = getPlaybackFailureMessage(error);
         }
       } finally {
         if (wordPlaybackToken === shadowingModelPlaybackToken && state.audioActivity === 'playingWord') {
@@ -1739,7 +1746,7 @@ export function renderShadowingView(
         showApiRequiredPlaybackPopup(container, summary, error, playbackToken);
       } else {
         reopenSpeechApiNoticeForError(error);
-        state.statusMessage = 'Audio playback failed. Check Voice / TTS settings and open Troubleshooting for help.';
+        state.statusMessage = getPlaybackFailureMessage(error);
       }
       console.error('[Shadowing] Model playback failed.', error);
     } finally {
