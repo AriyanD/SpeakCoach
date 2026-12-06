@@ -165,6 +165,27 @@ function isSpeechApiRelatedError(error: unknown): boolean {
 function reopenSpeechApiNoticeForError(error: unknown): void {
   if (isSpeechApiRelatedError(error)) state.forceSpeechApiNotice = true;
 }
+
+/**
+ * Displays the API-required warning beside the player without shifting the layout.
+ * A newer playback attempt or leaving Shadowing invalidates the pending dismissal.
+ */
+function showApiRequiredPlaybackPopup(
+  container: HTMLElement,
+  summary: GlobalTierSummary,
+  error: { locale: string },
+  token: number
+): void {
+  const language = getShadowingLanguage(error.locale.split('-')[0]).label;
+  const message = `No compatible offline voice is available or could be verified for ${language}. Connect and test a TTS API in Settings → Voice/TTS, and choose a priority that allows API playback.`;
+  state.playbackPopupError = message;
+  window.setTimeout(() => {
+    if (token === shadowingModelPlaybackToken && state.playbackPopupError === message && container.isConnected) {
+      state.playbackPopupError = null;
+      renderShadowingView(container, summary);
+    }
+  }, 6500);
+}
 async function persistCurrentShadowingHistory(): Promise<void> {
   if (!sentenceSetHistory) return;
   sentenceLanguageHistories = setShadowingHistoryForLanguage(sentenceLanguageHistories, state.languageCode, sentenceSetHistory);
@@ -1459,9 +1480,14 @@ export function renderShadowingView(
         });
         state.statusMessage = `Played “${word}” via ${result.activeTier.detailLabel}.`;
       } catch (error) {
-        reopenSpeechApiNoticeForError(error);
         console.error('[Shadowing] Word playback failed.', error);
-      state.statusMessage = 'Audio playback failed. Check Voice / TTS settings and open Troubleshooting for help.';
+        if (wordPlaybackToken !== shadowingModelPlaybackToken) return;
+        if (isTtsLanguageRequiresApiError(error)) {
+          showApiRequiredPlaybackPopup(container, summary, error, wordPlaybackToken);
+        } else {
+          reopenSpeechApiNoticeForError(error);
+          state.statusMessage = 'Audio playback failed. Check Voice / TTS settings and open Troubleshooting for help.';
+        }
       } finally {
         if (wordPlaybackToken === shadowingModelPlaybackToken && state.audioActivity === 'playingWord') {
           state.audioActivity = 'idle';
@@ -1709,17 +1735,8 @@ export function renderShadowingView(
     } catch (error) {
       if (playbackToken !== shadowingModelPlaybackToken) return;
       if (isTtsLanguageRequiresApiError(error)) {
-        const language = getShadowingLanguage(error.locale.split('-')[0]).label;
-        const message = `No compatible offline voice is available or could be verified for ${language}. Connect and test a TTS API in Settings → Voice/TTS, and choose a priority that allows API playback.`;
         state.statusMessage = previousStatusMessage;
-        state.playbackPopupError = message;
-        const popupToken = playbackToken;
-        window.setTimeout(() => {
-          if (popupToken === shadowingModelPlaybackToken && state.playbackPopupError === message && container.isConnected) {
-            state.playbackPopupError = null;
-            renderShadowingView(container, summary);
-          }
-        }, 6500);
+        showApiRequiredPlaybackPopup(container, summary, error, playbackToken);
       } else {
         reopenSpeechApiNoticeForError(error);
         state.statusMessage = 'Audio playback failed. Check Voice / TTS settings and open Troubleshooting for help.';
