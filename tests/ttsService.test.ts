@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { TextToSpeech } from '@capacitor-community/text-to-speech';
 import { Preferences } from '@capacitor/preferences';
 import { saveAppSettings } from '../src/storage/appSettings';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,7 +15,8 @@ import {
   synthesizeOnlineNeuralAudio,
   preloadSentenceAudio,
   clearPreloadedSentenceAudio,
-  clearGeminiLanguageFailures
+  clearGeminiLanguageFailures,
+  TtsLanguageRequiresApiError
 } from '../src/services/ttsService';
 import { IeltsSessionController } from '../src/services/ieltsSessionEngine';
 import { generateIeltsSessionPlan } from './fixtures/legacyIeltsQuestionBank';
@@ -72,6 +74,14 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
     clearAllRuntimeFailures();
     networkMonitor.setOnline(true);
     await saveAppSettings({ ttsPriority: 'api-first' });
+  });
+
+  it('requires an online API when Android has no voice for the selected language', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    vi.spyOn(TextToSpeech, 'isLanguageSupported').mockResolvedValue({ supported: false });
+    await saveAppSettings({ ttsPriority: 'android-only' });
+    await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
+      .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
   });
 
   it('uses Tier 3 Android Native TTS when no API key is configured', async () => {
