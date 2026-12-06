@@ -5,11 +5,6 @@ const AZURE_PRONUNCIATION_LOCALES = new Set([
   'pt-BR', 'pt-PT', 'ru-RU', 'es-MX', 'es-ES', 'sv-SE', 'ta-IN', 'th-TH', 'vi-VN'
 ]);
 
-const ELEVENLABS_MULTILINGUAL_LANGUAGES = new Set([
-  'en', 'ja', 'zh', 'de', 'hi', 'fr', 'ko', 'pt', 'it', 'es', 'id', 'nl',
-  'tr', 'fil', 'pl', 'sv', 'bg', 'ro', 'ar', 'cs', 'el', 'fi', 'hr', 'ms',
-  'sk', 'da', 'ta', 'uk', 'ru'
-]);
 
 export function normalizeSpeechLocale(locale: string | null | undefined, fallback = 'en-US'): string {
   const candidate = (locale ?? '').trim();
@@ -20,14 +15,12 @@ export function isAzurePronunciationLocaleSupported(locale: string): boolean {
   return AZURE_PRONUNCIATION_LOCALES.has(locale);
 }
 
-export function getElevenLabsLanguageCode(locale: string, modelId = 'eleven_multilingual_v2'): string | null {
+export function getElevenLabsLanguageCode(locale: string, _modelId?: string): string | null {
+  // Do not maintain a client-side language allow-list. ElevenLabs model support
+  // changes independently of app releases; pass a valid ISO-639-1 hint and let
+  // the selected model/service decide whether it can synthesize the language.
   const code = locale.split('-')[0]?.toLowerCase() ?? '';
-  const model = modelId.toLowerCase();
-  // Flash v2 is English-only. Persian is supported by Eleven v3/v4, but not
-  // by Multilingual v2 or Flash v2.5, so keep the model-specific gate explicit.
-  if (model === 'eleven_flash_v2') return code === 'en' ? code : null;
-  if (code === 'fa') return model === 'eleven_v3' || model === 'eleven_v4' ? code : null;
-  return ELEVENLABS_MULTILINGUAL_LANGUAGES.has(code) ? code : null;
+  return /^[a-z]{2,3}$/.test(code) ? code : null;
 }
 
 export function toWhisperLanguageCode(locale: string): string {
