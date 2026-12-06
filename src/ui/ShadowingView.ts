@@ -323,16 +323,16 @@ async function runShadowingAudioSetGeneration(
   // the user's API-first source priority by generating local audio in background.
   const latestSettings = await loadAppSettings();
   state.ttsPriority = latestSettings.ttsPriority;
-  if (state.ttsPriority === 'api-first') {
+  if (state.ttsPriority === 'api-first' || state.ttsPriority === 'android-only') {
     const toggle = container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
-    toggle?.classList.add('is-unavailable', 'is-off');
+    const reason = state.ttsPriority === 'api-first'
+      ? 'Unavailable with API priority: this button only generates offline audio in the background. Change Speech source priority to Built-in Voice Generator first to use it.'
+      : 'Speech source priority is set to Android system voice only. Choose an option that includes the offline voice in Settings → Offline voice setting.';
+    autoAudioBlockReason = reason;
+    applyAutoAudioAvailability(container, reason);
+    toggle?.classList.add('is-off');
     toggle?.classList.remove('is-on');
-    toggle?.setAttribute('aria-disabled', 'true');
     toggle?.setAttribute('aria-pressed', 'false');
-    const message = 'Unavailable with API priority: this button only generates offline audio in the background. Change Speech source priority to Built-in Voice Generator first to use it.';
-    toggle?.setAttribute('aria-label', message);
-    toggle?.setAttribute('title', message);
-    toggle?.setAttribute('data-tooltip', message);
     return;
   }
   const setId = `${languageCode}:${difficulty}:${set.id}`;

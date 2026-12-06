@@ -203,7 +203,7 @@ export async function getOfflineAudioPrepBlockReason(locale: string): Promise<st
     return 'Speech source priority is set to "Android system voice only". Choose an option that includes the offline voice in Settings → Offline voice setting.';
   }
   if (prefs.ttsPriority === 'api-first') {
-    return 'Automatic sentence-audio preparation is unavailable with API-first priority. Choose Built-in Voice Generator first in Settings to prepare offline audio in the background.';
+    return 'Unavailable with API priority: this button only generates offline audio in the background. Change Speech source priority to Built-in Voice Generator first to use it.';
   }
   const status = await getOfflineTtsStatus();
   if (!status.supported) {
