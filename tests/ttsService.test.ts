@@ -155,7 +155,7 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
     expect(TextToSpeech.speak).not.toHaveBeenCalled();
   });
 
-  it('requires an online API when Android's language capability check fails', async () => {
+  it("requires an online API when Android's language capability check fails", async () => {
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
     vi.mocked(TextToSpeech.getSupportedVoices).mockRejectedValue(new Error('TTS engine is not initialized'));
     vi.mocked(TextToSpeech.isLanguageSupported).mockRejectedValue(new Error('TTS engine is not initialized'));
