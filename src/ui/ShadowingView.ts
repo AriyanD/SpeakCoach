@@ -276,6 +276,16 @@ function updateShadowingAudioGenerationProgress(container: HTMLElement, progress
 let autoAudioBlockReason: string | null = null;
 const DETERMINISTIC_AUDIO_PREP_ERROR = /not installed|does not support|not supported on this device|Android system voice only/i;
 
+function getAudioPrepPriorityBlockReason(priority: AppSettings['ttsPriority']): string | null {
+  if (priority === 'api-first') {
+    return 'Unavailable with API priority: this button only generates offline audio in the background. Change Speech source priority to Built-in Voice Generator first to use it.';
+  }
+  if (priority === 'android-only') {
+    return 'Speech source priority is set to Android system voice only. Choose an option that includes the offline voice in Settings → Offline voice setting.';
+  }
+  return null;
+}
+
 function applyAutoAudioAvailability(container: HTMLElement, reason: string | null): void {
   const button = container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
   if (!button) return;
@@ -310,12 +320,14 @@ function startShadowingAudioSetGeneration(
   const requestToken = ++shadowingAudioGenerationToken;
   const locale = getShadowingLanguage(languageCode).locale;
   void Promise.all([getOfflineAudioPrepBlockReason(locale), loadAppSettings()]).then(([reason, latestSettings]) => {
-    if (requestToken !== shadowingAudioGenerationToken || !container.isConnected || state.languageCode !== languageCode || !latestSettings.autoDownloadShadowingAudio) return;
-    state.autoDownloadShadowingAudio = true;
+    if (requestToken !== shadowingAudioGenerationToken || !container.isConnected || state.languageCode !== languageCode ||
+        (!state.autoDownloadShadowingAudio && !latestSettings.autoDownloadShadowingAudio)) return;
+    state.autoDownloadShadowingAudio = state.autoDownloadShadowingAudio || latestSettings.autoDownloadShadowingAudio;
     state.ttsPriority = latestSettings.ttsPriority;
-    autoAudioBlockReason = reason;
-    applyAutoAudioAvailability(container, reason);
-    if (reason) return;
+    const blockReason = reason ?? getAudioPrepPriorityBlockReason(latestSettings.ttsPriority);
+    autoAudioBlockReason = blockReason;
+    applyAutoAudioAvailability(container, blockReason);
+    if (blockReason) return;
     void runShadowingAudioSetGeneration(container, set, languageCode, difficulty, requestToken);
   }).catch(() => undefined);
 }
@@ -332,13 +344,11 @@ async function runShadowingAudioSetGeneration(
   const latestSettings = await loadAppSettings();
   if (token !== shadowingAudioGenerationToken || !container.isConnected || state.languageCode !== languageCode || !state.autoDownloadShadowingAudio) return;
   state.ttsPriority = latestSettings.ttsPriority;
-  if (state.ttsPriority === 'api-first' || state.ttsPriority === 'android-only') {
+  const priorityBlockReason = getAudioPrepPriorityBlockReason(state.ttsPriority);
+  if (priorityBlockReason) {
     const toggle = container.querySelector<HTMLButtonElement>('#sh-auto-download-audio-toggle');
-    const reason = state.ttsPriority === 'api-first'
-      ? 'Unavailable with API priority: this button only generates offline audio in the background. Change Speech source priority to Built-in Voice Generator first to use it.'
-      : 'Speech source priority is set to Android system voice only. Choose an option that includes the offline voice in Settings → Offline voice setting.';
-    autoAudioBlockReason = reason;
-    applyAutoAudioAvailability(container, reason);
+    autoAudioBlockReason = priorityBlockReason;
+    applyAutoAudioAvailability(container, priorityBlockReason);
     toggle?.classList.add('is-off');
     toggle?.classList.remove('is-on');
     toggle?.setAttribute('aria-pressed', 'false');
@@ -1067,9 +1077,13 @@ export function renderShadowingView(
 
   bindApiHealthLamps(container);
   applyAutoAudioAvailability(container, autoAudioBlockReason);
-  void getOfflineAudioPrepBlockReason(getShadowingLanguage(state.languageCode).locale).then(reason => {
-    autoAudioBlockReason = reason;
-    if (viewGeneration === shadowingViewGeneration && container.isConnected) applyAutoAudioAvailability(container, reason);
+  void Promise.all([
+    getOfflineAudioPrepBlockReason(getShadowingLanguage(state.languageCode).locale),
+    loadAppSettings()
+  ]).then(([reason, latestSettings]) => {
+    const blockReason = reason ?? getAudioPrepPriorityBlockReason(latestSettings.ttsPriority);
+    autoAudioBlockReason = blockReason;
+    if (viewGeneration === shadowingViewGeneration && container.isConnected) applyAutoAudioAvailability(container, blockReason);
   }).catch(() => undefined);
   void isBuiltInVoiceGeneratorAvailable(getShadowingLanguage(state.languageCode).locale).then(available => {
     // Update even while this view is being attached; a detached render can be
@@ -1256,7 +1270,7 @@ export function renderShadowingView(
       updateShadowingAudioGenerationProgress(container, shadowingAudioGenerationProgress);
     }
     if (!state.autoDownloadShadowingAudio && activeAudioSetId) shadowingAudioSetStatus.set(activeAudioSetId, 'interrupted');
-    void persistShadowingSettings();
+    await persistShadowingSettings();
     renderShadowingView(container, summary);
   });
   container.querySelector<HTMLButtonElement>('#sh-auto-translate-toggle')?.addEventListener('click', () => {
