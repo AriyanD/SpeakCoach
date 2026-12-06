@@ -29,7 +29,7 @@ vi.mock('@capacitor-community/text-to-speech', () => ({
     speak: vi.fn().mockResolvedValue(undefined),
     stop: vi.fn().mockResolvedValue(undefined),
     addListener: vi.fn().mockResolvedValue({ remove: vi.fn() }),
-    isLanguageSupported: vi.fn().mockResolvedValue({ supported: true })
+    getSupportedVoices: vi.fn().mockResolvedValue({ voices: [{ lang: 'en-US', localService: true }] })
   }
 }));
 
@@ -72,7 +72,7 @@ class ImmediateAudioMock {
 describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', () => {
   beforeEach(async () => {
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(false);
-    vi.mocked(TextToSpeech.isLanguageSupported).mockResolvedValue({ supported: true });
+    vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({ voices: [{ lang: 'en-US', localService: true }] });
     // Capacitor Preferences has its own persistent store in jsdom; clearing only
     // localStorage leaves stale provider configs, API keys and verification data.
     await Preferences.clear();
@@ -88,7 +88,7 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
 
   it('requires an online API when Android has no voice for the selected language', async () => {
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
-    vi.mocked(TextToSpeech.isLanguageSupported).mockResolvedValue({ supported: false });
+    vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({ voices: [] });
     await saveAppSettings({ ttsPriority: 'android-only' });
     await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
       .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
