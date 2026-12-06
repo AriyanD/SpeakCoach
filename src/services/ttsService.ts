@@ -17,12 +17,22 @@ import { getElevenLabsLanguageCode, normalizeSpeechLocale } from './shadowingSpe
 import { getOfflineTtsStatus, stopOfflineNeuralTts, synthesizeOfflineNeuralTtsAudio, isOfflineTtsLocaleSupported, resolveOfflineVoice, type OfflineTtsModelId, type OfflineTtsDelegate } from './offlineTtsService';
 
 export class TtsLanguageRequiresApiError extends Error {
+  readonly code = 'TTS_LANGUAGE_REQUIRES_API';
   readonly locale: string;
   constructor(locale: string) {
     super(`No compatible offline voice is available for ${locale}. An online TTS API is required.`);
     this.name = 'TtsLanguageRequiresApiError';
     this.locale = locale;
+    // Preserve instanceof across older Android WebView / ES5-style Error subclass transforms.
+    Object.setPrototypeOf(this, new.target.prototype);
   }
+}
+
+export function isTtsLanguageRequiresApiError(error: unknown): error is TtsLanguageRequiresApiError {
+  if (!error || typeof error !== 'object') return false;
+  const candidate = error as { name?: unknown; code?: unknown; locale?: unknown };
+  return (candidate.code === 'TTS_LANGUAGE_REQUIRES_API' || candidate.name === 'TtsLanguageRequiresApiError') &&
+    typeof candidate.locale === 'string' && candidate.locale.length > 0;
 }
 
 export interface SpeakResult {
@@ -199,13 +209,9 @@ async function findCachedOfflineActiveSetAudio(
 async function ensureAndroidTtsLanguageAvailable(locale: string): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
 
-  // If any bundled neural model supports this language, Android voice discovery
-  // is irrelevant: the app has an offline synthesis route for it.
-  const supportedByAnyOfflineModel = (['phonon', 'kokoro', 'pocket'] as const).some(modelId =>
-    isOfflineTtsLocaleSupported(modelId, locale, resolveOfflineVoice(modelId, locale, undefined))
-  );
-  if (supportedByAnyOfflineModel) return;
-
+  // Offline neural synthesis is checked separately against the actually selected,
+  // installed model before reaching this fallback. Never let a different model's
+  // theoretical locale support bypass verification of the Android system voice.
   // Android's voice catalogue is device/engine-specific. Only an explicitly
   // local voice is sufficient here; a network voice is not an offline fallback.
   // Fail closed when the catalogue is empty, malformed, or unavailable. The old
