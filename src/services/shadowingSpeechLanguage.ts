@@ -25,7 +25,7 @@ export function getElevenLabsLanguageCode(locale: string, modelId = 'eleven_mult
   const model = modelId.toLowerCase();
   // Flash v2 is English-only. Persian is supported by Eleven v3/v4, but not
   // by Multilingual v2 or Flash v2.5, so keep the model-specific gate explicit.
-  if (model === 'eleven_flash_v2' || model === 'eleven_flash_v2_5') return code === 'en' ? code : null;
+  if (model === 'eleven_flash_v2') return code === 'en' ? code : null;
   if (code === 'fa') return model === 'eleven_v3' || model === 'eleven_v4' ? code : null;
   return ELEVENLABS_MULTILINGUAL_LANGUAGES.has(code) ? code : null;
 }
