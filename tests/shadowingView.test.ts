@@ -25,10 +25,13 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
 
   it('shows a non-layout popup near Play when the selected language requires an online TTS API', async () => {
     const root = document.createElement('div'); document.body.appendChild(root);
-    vi.spyOn(ttsService, 'speakSentenceWithTierFallback').mockRejectedValue(new TtsLanguageRequiresApiError('fa-IR'));
+    const speakSpy = vi.spyOn(ttsService, 'speakSentenceWithTierFallback').mockRejectedValue(new TtsLanguageRequiresApiError('fa-IR'));
     await bootstrapApp(root, 'shadowing');
-    root.querySelector<HTMLButtonElement>('#sh-play-normal-btn')?.click();
-    await vi.waitFor(() => expect(root.querySelector('#sh-playback-error-popup')?.textContent).toContain('Persian'));
+    const playButton = root.querySelector<HTMLButtonElement>('#sh-play-normal-btn');
+    await vi.waitFor(() => expect(playButton?.disabled).toBe(false));
+    playButton?.click();
+    await vi.waitFor(() => expect(speakSpy).toHaveBeenCalled());
+    await vi.waitFor(() => expect(root.querySelector('#sh-playback-error-popup')?.textContent ?? '').toContain('Persian'));
     const popup = root.querySelector<HTMLElement>('#sh-playback-error-popup');
     expect(popup?.getAttribute('role')).toBe('alert');
     expect(popup?.parentElement?.classList.contains('sh-player-controls')).toBe(true);
