@@ -29,7 +29,7 @@ vi.mock('@capacitor-community/text-to-speech', () => ({
     speak: vi.fn().mockResolvedValue(undefined),
     stop: vi.fn().mockResolvedValue(undefined),
     addListener: vi.fn().mockResolvedValue({ remove: vi.fn().mockResolvedValue(undefined) }),
-    getSupportedVoices: vi.fn().mockResolvedValue({ voices: [{ lang: 'en-US', localService: true }] })
+    getSupportedVoices: vi.fn().mockResolvedValue({ voices: [{ default: true, lang: 'en-US', localService: true, name: 'English', voiceURI: 'test-en' }] })
   }
 }));
 
@@ -72,7 +72,7 @@ class ImmediateAudioMock {
 describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', () => {
   beforeEach(async () => {
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(false);
-    vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({ voices: [{ lang: 'en-US', localService: true }] });
+    vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({ voices: [{ default: true, lang: 'en-US', localService: true, name: 'English', voiceURI: 'test-en' }] });
     // Capacitor Preferences has its own persistent store in jsdom; clearing only
     // localStorage leaves stale provider configs, API keys and verification data.
     await Preferences.clear();
