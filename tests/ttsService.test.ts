@@ -94,6 +94,17 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
       .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
   });
 
+  it('requires an online API on the normal offline-first path when Persian has no local voice or bundled model', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({
+      voices: [{ default: true, lang: 'en-US', localService: true, name: 'English', voiceURI: 'test-en' }]
+    });
+    await saveAppSettings({ ttsPriority: 'offline-first', offlineTtsModel: 'kokoro' });
+    await expect(speakSentenceWithTierFallback('سلام، حال شما چطور است؟', { locale: 'fa-IR' }))
+      .rejects.toBeInstanceOf(TtsLanguageRequiresApiError);
+    expect(TextToSpeech.speak).not.toHaveBeenCalled();
+  });
+
   it('requires an online API when Android returns an empty voice catalogue for an unsupported language', async () => {
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
     vi.mocked(TextToSpeech.getSupportedVoices).mockResolvedValue({ voices: [] });
