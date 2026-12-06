@@ -4801,6 +4801,12 @@ html.sc-session-focus .bottom-nav { display: none !important; }
 .shadowing-main-card #sh-generate-ai-btn { flex:1 1 0; min-width:0; padding-inline:9px; white-space:nowrap; }
 .shadowing-main-card #sh-auto-download-audio-toggle,
 .shadowing-main-card #sh-auto-translate-toggle { flex:0 0 44px; width:44px; min-width:44px; padding:6px; }
+/* When background audio preparation is unavailable, remove its control from the row.
+   The flex row then gives the freed space to the remaining controls without changing row position. */
+.shadowing-main-card .sh-generate-actions #sh-auto-download-audio-toggle.is-unavailable {
+  display:none !important;
+}
+
 /* Auto-prepare audio toggle (icon with progress ring + "n/20" counter inside the button).
    .sc-ui .btn in stitch-ui.css uses `all: unset`, which resets position, overflow,
    backdrop-filter and animation on the button. Without `position: relative` the
