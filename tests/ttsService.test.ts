@@ -198,18 +198,68 @@ describe('Voice TTS Service (Online Neural Caching + Offline Native Fallback)', 
       .resolves.toMatchObject({ activeTier: { providerId: 'android_native_tts' } });
   });
 
-  it('rejects Persian for Groq Orpheus before making a request because its models only support English and Arabic', async () => {
-    let calls = 0;
-    await expect(synthesizeOnlineNeuralAudio('سلام، حال شما چطور است؟', {
+  it('lets Groq decide whether a language is supported instead of blocking it in the app', async () => {
+    let request: any;
+    const result = await synthesizeOnlineNeuralAudio('سلام، حال شما چطور است؟', {
       slotId: 'voice_tts',
       providerId: 'groq_tts',
       baseUrl: 'https://api.groq.com/openai/v1',
       modelOrVoice: 'canopylabs/orpheus-v1-english'
     }, 'groq-key', 1, async opts => {
-      calls++;
+      request = opts;
       return { url: opts.url, status: 200, headers: {}, data: 'UklGRg==' };
-    }, 'fa-IR', false, undefined, true)).rejects.toThrow('supports English and Saudi Arabic only');
-    expect(calls).toBe(0);
+    }, 'fa-IR', false, undefined, true);
+    expect(request.url).toBe('https://api.groq.com/openai/v1/audio/speech');
+    expect(request.data.model).toBe('canopylabs/orpheus-v1-english');
+    expect(result.dataUrl).toContain('data:audio/wav;base64,');
+  });
+
+  it('marks an explicit Groq language/model rejection as a language compatibility error', async () => {
+    await expect(synthesizeOnlineNeuralAudio('سلام', {
+      slotId: 'voice_tts',
+      providerId: 'groq_tts',
+      baseUrl: 'https://api.groq.com/openai/v1',
+      modelOrVoice: 'canopylabs/orpheus-v1-english'
+    }, 'groq-key', 1, async opts => ({
+      url: opts.url, status: 400, headers: {},
+      data: { error: { message: 'The selected model does not support this language.' } }
+    }), 'fa-IR', false, undefined, true)).rejects.toMatchObject({
+      code: 'TTS_PROVIDER_LANGUAGE_UNSUPPORTED'
+    });
+  });
+
+  it('sends Persian to ElevenLabs without a local model-language allow-list', async () => {
+    let request: any;
+    await synthesizeOnlineNeuralAudio('سلام، حال شما چطور است؟', {
+      slotId: 'voice_tts',
+      providerId: 'elevenlabs_tts',
+      baseUrl: 'https://api.elevenlabs.io/v1',
+      modelOrVoice: 'voice-id:eleven_multilingual_v2'
+    }, 'eleven-key', 1, async opts => {
+      request = opts;
+      return {
+        url: opts.url, status: 200, headers: {},
+        data: 'SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA'
+      };
+    }, 'fa-IR', false, undefined, true);
+    expect(request.url).toContain('/text-to-speech/voice-id');
+    expect(request.data.model_id).toBe('eleven_multilingual_v2');
+    // ElevenLabs documents that multilingual_v2 does not accept language_code.
+    expect(request.data).not.toHaveProperty('language_code');
+  });
+
+  it('marks an explicit ElevenLabs language/model rejection without blocking future models locally', async () => {
+    await expect(synthesizeOnlineNeuralAudio('سلام', {
+      slotId: 'voice_tts',
+      providerId: 'elevenlabs_tts',
+      baseUrl: 'https://api.elevenlabs.io/v1',
+      modelOrVoice: 'voice-id:eleven_v4'
+    }, 'eleven-key', 1, async opts => ({
+      url: opts.url, status: 422, headers: {},
+      data: { detail: { message: 'The selected model does not support this language.' } }
+    }), 'fa-IR', false, undefined, true)).rejects.toMatchObject({
+      code: 'TTS_PROVIDER_LANGUAGE_UNSUPPORTED'
+    });
   });
 
   it('uses Tier 3 Android Native TTS when no API key is configured', async () => {
