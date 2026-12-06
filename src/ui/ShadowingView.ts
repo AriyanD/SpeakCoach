@@ -24,7 +24,7 @@ import {
 import { recordLastShadowingAttempt } from '../services/shadowingTelemetry';
 import { loadAppSettings, saveAppSettings, type AppSettings } from '../storage/appSettings';
 import type { GlobalTierSummary } from '../services/tierManager';
-import { clearPreloadedSentenceAudio, getOfflineAudioPrepBlockReason, playAudioDataUrl, preloadSentenceAudio, speakSentenceWithTierFallback, stopAllTts, TtsLanguageRequiresApiError } from '../services/ttsService';
+import { clearPreloadedSentenceAudio, getOfflineAudioPrepBlockReason, playAudioDataUrl, preloadSentenceAudio, speakSentenceWithTierFallback, stopAllTts, isTtsLanguageRequiresApiError } from '../services/ttsService';
 import { activateShadowingAudioSet, getActiveShadowingAudioSet } from '../services/shadowingAudioStore';
 import type { WordMatchStatus } from '../services/wordAlignment';
 import { translateShadowingText, translateShadowingSentenceBatch, askGrammarFollowUp } from '../services/translationService';
@@ -1708,7 +1708,7 @@ export function renderShadowingView(
         : `Played slow model audio (0.72x) via ${playbackTierLabel}.${offlineVoiceNote}`;
     } catch (error) {
       if (playbackToken !== shadowingModelPlaybackToken) return;
-      if (error instanceof TtsLanguageRequiresApiError) {
+      if (isTtsLanguageRequiresApiError(error)) {
         const language = getShadowingLanguage(error.locale.split('-')[0]).label;
         const message = `No compatible offline voice is available or could be verified for ${language}. Connect and test a TTS API in Settings → Voice/TTS, and choose a priority that allows API playback.`;
         state.statusMessage = previousStatusMessage;
