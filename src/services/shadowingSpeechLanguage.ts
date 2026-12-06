@@ -19,8 +19,9 @@ export function getElevenLabsLanguageCode(locale: string, _modelId?: string): st
   // Do not maintain a client-side language allow-list. ElevenLabs model support
   // changes independently of app releases; pass a valid ISO-639-1 hint and let
   // the selected model/service decide whether it can synthesize the language.
-  const code = locale.split('-')[0]?.toLowerCase() ?? '';
-  return /^[a-z]{2,3}$/.test(code) ? code : null;
+  const normalized = locale.trim();
+  if (!/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(normalized)) return null;
+  return normalized.split('-')[0].toLowerCase();
 }
 
 export function toWhisperLanguageCode(locale: string): string {
