@@ -28,7 +28,7 @@ describe('bundled multilingual Shadowing sentence bank', () => {
             const focusTargetMatch = sentence.phoneticFocus.match(/“([^”]+)”|«([^»]+)»/u);
             const focusTarget = focusTargetMatch?.[1] ?? focusTargetMatch?.[2];
             expect(focusTarget, `${languageCode}/${level}/${index + 1} missing sentence-specific target`).toBeTruthy();
-            const normalizeFocusTarget = (value: string): string => value.normalize('NFD').replace(/\\p{M}/gu, '');
+            const normalizeFocusTarget = (value: string): string => value.normalize('NFD').replace(/\p{M}/gu, '');
             expect(
               normalizeFocusTarget(sentence.text),
               `${languageCode}/${level}/${index + 1} target is not in sentence`
