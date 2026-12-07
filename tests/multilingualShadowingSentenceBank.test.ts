@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import {
+  getInitialMultilingualShadowingSets,
+  getSupportedMultilingualSentenceLanguages
+} from '../src/data/multilingualShadowingSentenceSets';
+
+describe('bundled multilingual Shadowing sentence bank', () => {
+  it('ships five complete 20-sentence sets at each level for every bundled language', () => {
+    const languages = getSupportedMultilingualSentenceLanguages();
+    expect(languages).toHaveLength(14);
+
+    for (const languageCode of languages) {
+      const allSentences: string[] = [];
+
+      for (const level of ['easy', 'medium', 'hard'] as const) {
+        const sets = getInitialMultilingualShadowingSets(languageCode, level);
+        expect(sets, `${languageCode}/${level} set count`).toHaveLength(5);
+
+        for (const [index, set] of sets.entries()) {
+          expect(set, `${languageCode}/${level}/${index + 1} sentence count`).toHaveLength(20);
+          for (const sentence of set) {
+            expect(sentence.text.trim(), `${languageCode}/${level}/${index + 1} blank sentence`).not.toBe('');
+            allSentences.push(sentence.text);
+          }
+        }
+      }
+
+      const normalize = (value: string): string => value
+        .normalize('NFD')
+        .toLocaleLowerCase()
+        .replace(/\\p{M}/gu, '')
+        .replace(/[^\\p{L}\\p{N}]/gu, '');
+
+      const normalizedSentences = allSentences.map(normalize);
+      expect(
+        new Set(normalizedSentences).size,
+        `${languageCode} duplicate sentences (ignoring punctuation and diacritics)`
+      ).toBe(300);
+    }
+  });
+});
