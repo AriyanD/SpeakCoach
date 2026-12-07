@@ -74,10 +74,19 @@ describe('API key storage safety and migration', () => {
     await saveApiKey('voice_tts', 'openai_tts', '');
   });
 
-  it('persists and reads browser keys through verified Preferences storage', async () => {
+  it('keeps browser API keys in memory without persisting plaintext credentials', async () => {
     await saveApiKey('voice_tts', 'openai_tts', ' browser-secret ');
     await expect(loadApiKey('voice_tts', 'openai_tts')).resolves.toBe('browser-secret');
-    expect(mocks.preferenceValues.get(keyId)).toBe('browser-secret');
+    expect(mocks.preferenceValues.has(keyId)).toBe(false);
+    expect(localStorage.getItem(keyId)).toBeNull();
+  });
+
+  it('migrates and removes legacy browser plaintext keys on first read', async () => {
+    mocks.preferenceValues.set(keyId, 'legacy-browser-secret');
+    await expect(loadApiKey('voice_tts', 'openai_tts')).resolves.toBe('legacy-browser-secret');
+    expect(mocks.preferenceValues.has(keyId)).toBe(false);
+    expect(localStorage.getItem(keyId)).toBeNull();
+    await expect(loadApiKey('voice_tts', 'openai_tts')).resolves.toBe('legacy-browser-secret');
   });
 
   it('migrates a legacy Android Preferences key only after secure read-back succeeds', async () => {
