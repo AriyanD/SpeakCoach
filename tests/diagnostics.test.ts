@@ -8,7 +8,7 @@ import { saveApiKey } from '../src/storage/keyStore';
 import { saveSlotConnectionTestResult } from '../src/storage/localStore';
 
 describe('Diagnostics Service & UI', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     localStorage.clear();
     clearAllRuntimeFailures();
     networkMonitor.setOnline(true);
