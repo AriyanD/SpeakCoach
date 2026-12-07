@@ -66,9 +66,30 @@ export interface IeltsGenerationContext {
   part3Angles: [string, string];
 }
 
+function secureRandomInt(maxExclusive: number): number {
+  if (!Number.isSafeInteger(maxExclusive) || maxExclusive <= 0 || maxExclusive > 0x1_0000_0000) {
+    throw new RangeError('maxExclusive must be a positive safe integer no greater than 2^32');
+  }
+
+  const range = 0x1_0000_0000;
+  const limit = Math.floor(range / maxExclusive) * maxExclusive;
+  const value = new Uint32Array(1);
+  let sample: number;
+
+  do {
+    globalThis.crypto.getRandomValues(value);
+    sample = value[0];
+  } while (sample >= limit);
+
+  return sample % maxExclusive;
+}
+
 function shuffled<T>(items: T[]): T[] {
   const result = [...items];
-  for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; }
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = secureRandomInt(i + 1);
+    [result[i], result[j]] = [result[j], result[i]];
+  }
   return result;
 }
 const PART1_TOPIC_POOL = [
