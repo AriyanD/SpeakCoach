@@ -39,13 +39,30 @@ describe('Shadowing sentence-set history', () => {
     }
   });
 
-  it('creates an empty AI-only IELTS history bucket without offline starter sentences', () => {
+  it('seeds five offline IELTS starter sets for English only', () => {
     const history = makeSeedHistory('en');
     expect(history.ielts.sets).toHaveLength(5);
     expect(history.ielts.sets.every(set => set.source === 'builtin' && set.sentences.length === 20)).toBe(true);
     expect(history.ielts.activeSetId).toBe('builtin-ielts-1');
     expect(makeSeedHistory('sv').ielts.sets).toHaveLength(0);
     expect(createEmptyShadowingSetHistory().ielts.sets).toHaveLength(0);
+  });
+
+  it('allows fifteen IELTS sets so five offline starters do not crowd out generated history', () => {
+    let history: ShadowingSetHistory = makeSeedHistory('en');
+    for (let i = 1; i <= 10; i++) {
+      const batch = history.ielts.sets[0].sentences.map((sentence, index) => ({
+        ...sentence,
+        id: `generated-ielts-${i}-${index}`,
+        difficulty: 'ielts' as const,
+        text: `Generated IELTS set ${i}, sentence ${index + 1} is ready for speaking practice.`
+      }));
+      history = appendShadowingSet(history, 'ielts', batch, `generated-ielts-set-${i}`);
+    }
+    expect(history.ielts.sets).toHaveLength(15);
+    expect(history.ielts.sets.slice(0, 5).every(set => set.source === 'builtin')).toBe(true);
+    expect(history.ielts.sets.slice(5).every(set => set.source === 'ai')).toBe(true);
+    expect(history.ielts.sets.at(-1)?.id).toBe('generated-ielts-set-10');
   });
 
   it('round-trips optional per-sentence translations without changing saved sentence data', async () => {
