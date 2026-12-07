@@ -1,5 +1,5 @@
 import type { ShadowingDifficulty, ShadowingSentence } from './shadowingBank';
-import { countShadowingLanguageUnits, getShadowingLanguage, type ShadowingLanguageCode } from './shadowingLanguages';
+import { countShadowingLanguageUnits, type ShadowingLanguageCode } from './shadowingLanguages';
 import { MULTILINGUAL_SHADOWING_SENTENCE_BANKS } from './multilingualShadowingSentenceBankData';
 import { buildMultilingualPhoneticFocus } from './multilingualPhoneticFocus';
 
@@ -22,7 +22,6 @@ export function getInitialMultilingualShadowingSets(
   if (!bank) return [];
   const sourceLevel = difficulty === 'medium' ? 'normal' : difficulty;
   const groups = bank[sourceLevel];
-  const language = getShadowingLanguage(languageCode);
   return groups.map((sentences, groupIndex) => sentences.map((text, sentenceIndex) => ({
     id: `builtin-${languageCode}-${difficulty}-set-${groupIndex + 1}-${sentenceIndex + 1}`,
     difficulty,
