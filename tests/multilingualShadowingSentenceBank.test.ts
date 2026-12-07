@@ -19,7 +19,6 @@ describe('bundled multilingual Shadowing sentence bank', () => {
     for (const languageCode of languages) {
       if (languageCode === 'en') continue;
       const allSentences: string[] = [];
-      const allFocuses: string[] = [];
 
       for (const level of ['easy', 'medium', 'hard'] as const) {
         const sets = getInitialMultilingualShadowingSets(languageCode, level);
@@ -29,18 +28,7 @@ describe('bundled multilingual Shadowing sentence bank', () => {
           expect(set, `${languageCode}/${level}/${index + 1} sentence count`).toHaveLength(20);
           for (const sentence of set) {
             expect(sentence.text.trim(), `${languageCode}/${level}/${index + 1} blank sentence`).not.toBe('');
-            if (languageCode === 'ar' || languageCode === 'de') {
-              expect(sentence.phoneticFocus?.trim(), `${languageCode}/${level}/${index + 1} missing curated focus`).not.toBe('');
-              expect(sentence.phoneticFocus?.length, `${languageCode}/${level}/${index + 1} focus too short`).toBeGreaterThan(55);
-              const focusTargetMatch = sentence.phoneticFocus?.match(/“([^”]+)”|«([^»]+)»/u);
-              const focusTarget = focusTargetMatch?.[1] ?? focusTargetMatch?.[2];
-              expect(focusTarget).toBeTruthy();
-              const normalizeFocusTarget = (value: string): string => value.normalize('NFD').replace(/\p{M}/gu, '');
-              expect(normalizeFocusTarget(sentence.text)).toContain(normalizeFocusTarget(focusTarget ?? ''));
-              allFocuses.push(sentence.phoneticFocus ?? '');
-            } else {
-              expect(sentence.phoneticFocus, `${languageCode}/${level}/${index + 1} should not expose unreviewed focus`).toBeUndefined();
-            }
+            expect(sentence.phoneticFocus, `${languageCode}/${level}/${index + 1} offline sentences must not contain pronunciation notes`).toBeUndefined();
             allSentences.push(sentence.text);
           }
         }
@@ -58,14 +46,6 @@ describe('bundled multilingual Shadowing sentence bank', () => {
         `${languageCode} duplicate sentences (ignoring punctuation and diacritics)`
       ).toBe(300);
 
-      if (languageCode === 'ar' || languageCode === 'de') {
-        const normalizedFocuses = allFocuses.map(normalize);
-        expect(
-          new Set(normalizedFocuses).size,
-          `${languageCode} focus notes must be individually curated for all 300 sentences`
-        ).toBe(300);
-        expect(new Set(allFocuses).size).toBe(300);
-      }
     }
   });
 });
