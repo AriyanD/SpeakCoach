@@ -29,7 +29,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     document.body.appendChild(root);
     const maliciousMarkup = '<img src=x onerror=alert(1)>';
     vi.spyOn(translationService, 'translateShadowingText').mockResolvedValue({
-      text: '[[MEANING]]\\nA grammar explanation.',
+      text: '[[MEANING]]\nA grammar explanation.',
       providerName: 'Test provider',
       modelName: 'test-model',
       account: 'primary'
