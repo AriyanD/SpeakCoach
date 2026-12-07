@@ -1,4 +1,6 @@
 import type { ShadowingLanguageCode } from './shadowingLanguages';
+import { ADDITIONAL_SHADOWING_BANKS_A } from './multilingualShadowingSentenceBankAdditionalA';
+import { ADDITIONAL_SHADOWING_BANKS_B } from './multilingualShadowingSentenceBankAdditionalB';
 
 export type MultilingualSeedLevel = 'easy' | 'normal' | 'hard';
 export type MultilingualSeedGroups = Record<MultilingualSeedLevel, string[][]>;
@@ -4737,5 +4739,7 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Partial<Record<Exclude<Shado
         "在证据不足的情况下，与其急于给出结论，不如承认我们目前的认知仍然有限。"
       ]
     ]
-  }
+  },
+  ...ADDITIONAL_SHADOWING_BANKS_A,
+  ...ADDITIONAL_SHADOWING_BANKS_B
 };
