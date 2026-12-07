@@ -1728,13 +1728,14 @@ export function renderShadowingView(
         }
       });
       if (playbackToken !== shadowingModelPlaybackToken) return;
-      const offlineVoiceNote = res.activeTier.tier >= 3
+      const isAndroidNativeFallback = res.activeTier.providerId === 'android_native_tts';
+      const offlineVoiceNote = isAndroidNativeFallback
         ? shadowingTier3FallbackNoticeShown
           ? ''
           : ` The basic offline system voice is being used. ${res.activeTier.reason ?? 'The online voice is not currently available.'} Open Settings → Voice/TTS to re-test the provider or configure API 2.`
         : res.activeTier.reason ? ` Notice: ${res.activeTier.reason}` : '';
-      if (res.activeTier.tier >= 3) shadowingTier3FallbackNoticeShown = true;
-      const playbackTierLabel = res.activeTier.tier >= 3 ? 'Basic offline' : res.activeTier.detailLabel;
+      if (isAndroidNativeFallback) shadowingTier3FallbackNoticeShown = true;
+      const playbackTierLabel = isAndroidNativeFallback ? 'Basic offline' : res.activeTier.detailLabel;
       if (res.storageWarning) console.warn('[Shadowing] Audio played but could not be retained for offline replay.', res.storageWarning);
       state.statusMessage = mode === 'normal'
         ? `Played model audio via ${playbackTierLabel}${res.fromCache ? ' [Cached]' : ''}.${offlineVoiceNote}`
