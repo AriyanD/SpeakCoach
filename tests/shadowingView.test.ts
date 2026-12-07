@@ -42,6 +42,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     });
 
     await bootstrapApp(root, 'shadowing');
+    await vi.waitFor(() => expect(root.querySelector('#sh-translation-input')).not.toBeNull());
     const translationInput = root.querySelector<HTMLTextAreaElement>('#sh-translation-input');
     expect(translationInput).not.toBeNull();
     translationInput!.value = 'A sample sentence.';
