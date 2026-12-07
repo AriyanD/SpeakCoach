@@ -23,6 +23,7 @@ on:
       - New1
       - New2
       - New3
+      - New4
     tags:
       - 'v*'
   pull_request:
