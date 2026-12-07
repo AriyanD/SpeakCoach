@@ -38,6 +38,23 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Node.js for Capacitor Android sync
+        if: matrix.language == 'java-kotlin'
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install npm dependencies for Android project generation
+        if: matrix.language == 'java-kotlin'
+        run: npm ci
+
+      - name: Generate web assets and Capacitor Android project files
+        if: matrix.language == 'java-kotlin'
+        run: |
+          npm run build
+          npx cap sync android
+
       - name: Set up JDK for Android source analysis
         if: matrix.language == 'java-kotlin'
         uses: actions/setup-java@v5
