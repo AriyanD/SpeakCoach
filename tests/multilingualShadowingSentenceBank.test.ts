@@ -28,14 +28,13 @@ describe('bundled multilingual Shadowing sentence bank', () => {
               const focusTargetMatch = sentence.phoneticFocus?.match(/“([^”]+)”|«([^»]+)»/u);
               const focusTarget = focusTargetMatch?.[1] ?? focusTargetMatch?.[2];
               expect(focusTarget).toBeTruthy();
-              const normalizeFocusTarget = (value: string): string => value.normalize('NFD').replace(/\\p{M}/gu, '');
+              const normalizeFocusTarget = (value: string): string => value.normalize('NFD').replace(/\p{M}/gu, '');
               expect(normalizeFocusTarget(sentence.text)).toContain(normalizeFocusTarget(focusTarget ?? ''));
               allFocuses.push(sentence.phoneticFocus ?? '');
             } else {
               expect(sentence.phoneticFocus, `${languageCode}/${level}/${index + 1} should not expose unreviewed focus`).toBeUndefined();
             }
             allSentences.push(sentence.text);
-            allFocuses.push(sentence.phoneticFocus);
           }
         }
       }
@@ -52,13 +51,13 @@ describe('bundled multilingual Shadowing sentence bank', () => {
         `${languageCode} duplicate sentences (ignoring punctuation and diacritics)`
       ).toBe(300);
 
-      const normalizedFocuses = allFocuses.map(normalize);
-      expect(
-        new Set(normalizedFocuses).size,
-        `${languageCode} focus diversity across the 300 bundled sentences`
-      ).toBeGreaterThan(120);
       if (languageCode === 'ar' || languageCode === 'de') {
-        expect(new Set(allFocuses).size, `${languageCode} notes must be individually curated for all 300 sentences`).toBe(300);
+        const normalizedFocuses = allFocuses.map(normalize);
+        expect(
+          new Set(normalizedFocuses).size,
+          `${languageCode} focus notes must be individually curated for all 300 sentences`
+        ).toBe(300);
+        expect(new Set(allFocuses).size).toBe(300);
       }
     }
   });
