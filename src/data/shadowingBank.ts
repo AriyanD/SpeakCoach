@@ -14,7 +14,7 @@ export interface ShadowingSentence {
   difficulty: ShadowingDifficulty;
   topic: string;
   text: string;
-  phoneticFocus: string;
+  phoneticFocus?: string;
   expectedTotalDurationMs: number;
   speakingTip?: string;
   meaningContext?: string;
