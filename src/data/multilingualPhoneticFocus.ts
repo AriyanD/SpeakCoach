@@ -214,6 +214,7 @@ export function buildMultilingualPhoneticFocus(text: string, languageCode: Exclu
     if (special) candidates.push({ ...special, rule: { pattern: /./u, ...special.rule } });
   }
 
+  candidates.sort((a, b) => b.rule.priority - a.rule.priority || b.match.length - a.match.length);
   const selected = candidates[0];
   const words = tokensOf(text);
   const fallbackTarget = words.reduce((longest, word) => word.length > longest.length ? word : longest, words[0] ?? text.trim());
