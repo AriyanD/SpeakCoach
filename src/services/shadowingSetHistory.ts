@@ -34,7 +34,7 @@ export function createEmptyShadowingSetHistory(): ShadowingSetHistory {
 export function makeSeedHistory(languageCode: ShadowingLanguageCode = 'en'): ShadowingSetHistory {
   const history = {} as ShadowingSetHistory;
   for (const difficulty of DIFFICULTIES) {
-    // Only English has IELTS starter sets; other languages have no IELTS tab.
+    // Offline IELTS starter sets are English-only; IELTS navigation remains available independently of the selected Shadowing language.
     const initialSets = difficulty === 'ielts'
       ? (languageCode === 'en' ? getInitialIeltsShadowingSets() : [])
       : languageCode === 'en'
