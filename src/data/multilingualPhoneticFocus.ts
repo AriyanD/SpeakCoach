@@ -132,13 +132,12 @@ const RULES: Partial<Record<Exclude<ShadowingLanguageCode, 'en'>, FocusRule[]>> 
     { pattern: /[是这吃知中书人日]/u, label: 'retroflex initials', instruction: 'Use the Mandarin retroflex tongue shape for zh/ch/sh/r; keep it distinct from z/c/s', priority: 8 },
     { pattern: /[在再做字早]/u, label: 'alveolar z/c/s contrast', instruction: 'Keep the tongue blade near the upper teeth for the alveolar sibilant; do not curl it back like zh/ch/sh', priority: 7 },
     { pattern: /[ü女去学月]/u, label: 'ü and rounded front vowel', instruction: 'Keep the tongue forward while rounding the lips; do not replace ü with u', priority: 8 },
-    { pattern: /[angengong] /iu, label: 'nasal finals', instruction: 'Keep the final nasal closure clear and distinguish -n from the back -ng ending', priority: 7 },
     { pattern: /[了着过]/u, label: 'unstressed grammatical particle', instruction: 'Pronounce the grammatical particle lightly and attach it to the preceding phrase rather than stressing it as a content word', priority: 6 }
   ],
   ja: [
     { pattern: /っ[か-こさ-そた-とぱ-ぽ]/u, label: 'sokuon and geminate consonant', instruction: 'Hold one mora of silence before the following consonant, then release it sharply', priority: 10 },
     { pattern: /[きしちにひみり]ゃ|[きしちにひみり]ゅ|[きしちにひみり]ょ/u, label: 'contracted yōon mora', instruction: 'Combine the small ゃ/ゅ/ょ with the preceding kana as one mora, not two full syllables', priority: 9 },
-    { pattern: /[あいうえお]ー|[カキクケコサシスセソタチツテト]/u, label: 'long vowel', instruction: 'Maintain the extra mora of vowel length; do not shorten it or add a new stress peak', priority: 7 },
+    { pattern: /[あいうえお]ー|[あいうえお]{2}|[アカサタナハマヤラワ]ー/u, label: 'long vowel', instruction: 'Maintain the extra mora of vowel length; do not shorten it or add a new stress peak', priority: 7 },
     { pattern: /ん[まみむめもばびぶべぼぱぴぷぺぽ]/u, label: 'moraic n before a bilabial', instruction: 'Let ん assimilate toward an m-like closure before the bilabial consonant while keeping its own mora', priority: 10 },
     { pattern: /ん[あいうえおやゆよ]/u, label: 'moraic n before a vowel', instruction: 'Keep ん as its own nasal mora and avoid merging it into the following vowel', priority: 9 },
     { pattern: /です|ます/u, label: 'polite sentence ending', instruction: 'Keep the final vowel devoiced or very light where natural, without adding English-style stress to the ending', priority: 8 },
