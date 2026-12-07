@@ -188,7 +188,7 @@ SpeakCoach ابزار تمرین است، نه آزمون رسمی:
 
 ## ساخت از سورس
 
-نیازمندی‌ها: Node.js 20+ و npm (برای ساخت APK: JDK 21 و Android SDK).
+نیازمندی‌ها: Node.js 22+ و npm (برای ساخت APK: JDK 21 و Android SDK).
 
 </div>
 
