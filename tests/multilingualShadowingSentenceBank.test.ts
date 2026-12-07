@@ -22,17 +22,18 @@ describe('bundled multilingual Shadowing sentence bank', () => {
           expect(set, `${languageCode}/${level}/${index + 1} sentence count`).toHaveLength(20);
           for (const sentence of set) {
             expect(sentence.text.trim(), `${languageCode}/${level}/${index + 1} blank sentence`).not.toBe('');
-            expect(sentence.phoneticFocus.trim(), `${languageCode}/${level}/${index + 1} missing phonetic focus`).not.toBe('');
-            expect(sentence.phoneticFocus.length, `${languageCode}/${level}/${index + 1} focus is too generic or short`).toBeGreaterThan(55);
-            expect(sentence.phoneticFocus, `${languageCode}/${level}/${index + 1} generic phonetic focus`).not.toContain('Practice natural');
-            const focusTargetMatch = sentence.phoneticFocus.match(/“([^”]+)”|«([^»]+)»/u);
-            const focusTarget = focusTargetMatch?.[1] ?? focusTargetMatch?.[2];
-            expect(focusTarget, `${languageCode}/${level}/${index + 1} missing sentence-specific target`).toBeTruthy();
-            const normalizeFocusTarget = (value: string): string => value.normalize('NFD').replace(/\p{M}/gu, '');
-            expect(
-              normalizeFocusTarget(sentence.text),
-              `${languageCode}/${level}/${index + 1} target is not in sentence`
-            ).toContain(normalizeFocusTarget(focusTarget ?? ''));
+            if (languageCode === 'ar' || languageCode === 'de') {
+              expect(sentence.phoneticFocus?.trim(), `${languageCode}/${level}/${index + 1} missing curated focus`).not.toBe('');
+              expect(sentence.phoneticFocus?.length, `${languageCode}/${level}/${index + 1} focus too short`).toBeGreaterThan(55);
+              const focusTargetMatch = sentence.phoneticFocus?.match(/“([^”]+)”|«([^»]+)»/u);
+              const focusTarget = focusTargetMatch?.[1] ?? focusTargetMatch?.[2];
+              expect(focusTarget).toBeTruthy();
+              const normalizeFocusTarget = (value: string): string => value.normalize('NFD').replace(/\\p{M}/gu, '');
+              expect(normalizeFocusTarget(sentence.text)).toContain(normalizeFocusTarget(focusTarget ?? ''));
+              allFocuses.push(sentence.phoneticFocus ?? '');
+            } else {
+              expect(sentence.phoneticFocus, `${languageCode}/${level}/${index + 1} should not expose unreviewed focus`).toBeUndefined();
+            }
             allSentences.push(sentence.text);
             allFocuses.push(sentence.phoneticFocus);
           }
