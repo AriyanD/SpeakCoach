@@ -30,13 +30,15 @@ describe('Shadowing languages for Supertonic 3', () => {
     }
   });
 
-  it('starts new languages with an empty history so the learner generates the first set', () => {
+  it('uses the imported offline sentence banks for newly completed languages', () => {
     for (const code of ['pl', 'hi', 'vi', 'uk'] as const) {
       const history = makeSeedHistory(code);
-      for (const difficulty of ['easy', 'medium', 'hard', 'ielts'] as const) {
-        expect(history[difficulty]).toEqual({ sets: [], activeSetId: '', activeSentenceIndex: 0 });
+      for (const difficulty of ['easy', 'medium', 'hard'] as const) {
+        expect(history[difficulty].sets).toHaveLength(5);
+        expect(history[difficulty].sets.every(set => set.source === 'builtin' && set.sentences.length === 20)).toBe(true);
       }
-      expect(getInitialMultilingualShadowingSets(code, 'easy')).toEqual([]);
+      expect(history.ielts).toEqual({ sets: [], activeSetId: '', activeSentenceIndex: 0 });
+      expect(getInitialMultilingualShadowingSets(code, 'easy')).toHaveLength(5);
     }
   });
 });
