@@ -92,7 +92,8 @@ export function mapShadowingResponseRows(items: unknown[], rowNumbers: number[])
     return index;
   });
 }
-function focusMatchesSentence(focus: string, text: string, language: ShadowingLanguageCode): boolean {
+function focusMatchesSentence(focus: string | undefined, text: string, language: ShadowingLanguageCode): boolean {
+  if (!focus?.trim()) return false;
   const normalizedText = normalizeShadowingSentenceForDuplicateCheck(text);
   const quoted = [...focus.matchAll(/[“"「『‘'«]([^”"」』’'»]{1,40})[”"」』’'»]/gu)]
     .map(match => normalizeShadowingSentenceForDuplicateCheck(match[1]));
