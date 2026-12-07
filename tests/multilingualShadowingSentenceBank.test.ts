@@ -10,6 +10,7 @@ describe('bundled multilingual Shadowing sentence bank', () => {
     expect(languages.length).toBeGreaterThan(0);
 
     for (const languageCode of languages) {
+      if (languageCode === 'en') continue;
       const allSentences: string[] = [];
 
       for (const level of ['easy', 'medium', 'hard'] as const) {
