@@ -2,7 +2,7 @@ import type { ShadowingLanguageCode } from './shadowingLanguages';
 
 type FocusRule = { pattern: RegExp; label: string; instruction: string; priority: number };
 
-const RULES: Record<Exclude<ShadowingLanguageCode, 'en'>, FocusRule[]> = {
+const RULES: Partial<Record<Exclude<ShadowingLanguageCode, 'en'>, FocusRule[]>> = {
   ar: [
     { pattern: /[صضطظ]/u, label: 'emphatic consonants', instruction: 'Retract the back of the tongue for this emphatic sound; keep it clearly darker than س، د، ت or ز', priority: 10 },
     { pattern: /[عغحخ]/u, label: 'pharyngeal and uvular consonants', instruction: 'Make the throat constriction audible but controlled, without inserting a helping vowel', priority: 9 },
@@ -202,7 +202,7 @@ export function buildMultilingualPhoneticFocus(text: string, languageCode: Exclu
     return `${lead} focus on ${selected.rule.label}: ${selected.rule.instruction}.`;
   }
 
-  const fallback: Record<Exclude<ShadowingLanguageCode, 'en'>, string> = {
+  const fallback: Partial<Record<Exclude<ShadowingLanguageCode, 'en'>, string>> = {
     ar: 'Keep the short vowels light, give long vowels their full duration, and connect words without losing the clear consonant boundaries.',
     de: 'Place the main lexical stress clearly, keep unstressed syllables lighter, and preserve the German vowel quality rather than using English reductions.',
     es: 'Keep the five Spanish vowels pure and stable, give the stressed syllable its proper beat, and connect adjacent vowels smoothly across word boundaries.',
@@ -219,5 +219,5 @@ export function buildMultilingualPhoneticFocus(text: string, languageCode: Exclu
     ko: 'Apply Korean syllable linking and final-consonant sound rules, keep the three consonant series distinct, and maintain an even syllable rhythm.'
   };
 
-  return `${lead} ${fallback[languageCode]}`;
+  return `${lead} ${fallback[languageCode] ?? 'Keep the language-specific sound contrasts clear and preserve the natural rhythm of this sentence.'}`;
 }
