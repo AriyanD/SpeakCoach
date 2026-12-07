@@ -190,6 +190,30 @@ export function buildMultilingualPhoneticFocus(text: string, languageCode: Exclu
     .filter((candidate): candidate is { rule: FocusRule; match: string } => Boolean(candidate.match))
     .sort((a, b) => b.rule.priority - a.rule.priority || b.match.length - a.match.length);
 
+  if (languageCode === 'ko') {
+    const syllables = Array.from(text).filter(char => {
+      const code = char.codePointAt(0) ?? 0;
+      return code >= 0xac00 && code <= 0xd7a3;
+    });
+    const tense = syllables.find(char => {
+      const onset = Math.floor(((char.codePointAt(0) ?? 0) - 0xac00) / 588);
+      return [1, 4, 8, 10, 13].includes(onset);
+    });
+    const aspirated = syllables.find(char => {
+      const onset = Math.floor(((char.codePointAt(0) ?? 0) - 0xac00) / 588);
+      return [14, 15, 16, 17].includes(onset);
+    });
+    const batchim = syllables.find(char => ((char.codePointAt(0) ?? 0) - 0xac00) % 28 !== 0);
+    const special = tense
+      ? { match: tense, rule: { label: 'tense Korean consonant', instruction: 'Keep the onset tight and tense with little aspiration; distinguish ㄲ, ㄸ, ㅃ, ㅆ or ㅉ from both plain and aspirated consonants', priority: 11 } }
+      : aspirated
+        ? { match: aspirated, rule: { label: 'aspirated Korean consonant', instruction: 'Release the onset with a clear burst of air and distinguish ㅋ, ㅌ, ㅍ or ㅊ from the plain and tense series', priority: 10 } }
+        : batchim
+          ? { match: batchim, rule: { label: 'Korean batchim', instruction: 'Close the syllable with its correct final consonant; many batchim sounds are unreleased or neutralised rather than pronounced like their initial form', priority: 9 } }
+          : undefined;
+    if (special) candidates.push({ ...special, rule: { ...special.rule, ...special.rule } });
+  }
+
   const selected = candidates[0];
   const words = tokensOf(text);
   const fallbackTarget = words.reduce((longest, word) => word.length > longest.length ? word : longest, words[0] ?? text.trim());
