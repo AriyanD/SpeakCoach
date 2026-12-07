@@ -1015,7 +1015,7 @@ export function renderShadowingView(
       <div class="sentence-box" id="sh-target-text">${escapeHtml(targetText)}</div>
       ${state.customDrillText
         ? '<p class="card-subtitle sh-focus-copy">Weak-word practice is active — choose Full Sentence to return.</p>'
-        : sentence?.phoneticFocus && ['en', 'ar', 'de'].includes(selectedLanguage.code)
+        : sentence?.phoneticFocus
           ? `<p class="card-subtitle sh-focus-copy">Focus: ${escapeHtml(sentence.phoneticFocus)}</p>`
           : ''}
 
