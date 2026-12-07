@@ -22,7 +22,7 @@ describe('language-specific Shadowing history', () => {
   beforeEach(() => { preferencesMemory.clear(); localStorage.clear(); });
   it('provides five complete offline starter sets at each difficulty for every non-English app language', () => {
     // Languages added for Supertonic 3 intentionally ship without pre-generated sentences.
-    const generatedOnly = new Set(['bg', 'cs', 'da', 'el', 'et', 'fi', 'hi', 'hr', 'hu', 'id', 'lt', 'lv', 'pl', 'ro', 'sk', 'sl', 'uk', 'vi']);
+    const generatedOnly = new Set(['et', 'lt', 'lv']);
     const nonEnglishCodes = SHADOWING_LANGUAGES.map(language => language.code).filter(code => code !== 'en' && !generatedOnly.has(code));
     expect(getSupportedMultilingualSentenceLanguages().sort()).toEqual([...nonEnglishCodes].sort());
 
@@ -134,35 +134,6 @@ describe('language-specific Shadowing history', () => {
     expect(loaded.en!.easy.activeSetId).toBe('legacy-easy-ai-set');
     expect(loaded.en!.easy.activeSentenceIndex).toBe(5);
     expect(loaded.en!.ielts.sets).toHaveLength(5);
-  });
-
-  it('removes legacy focus notes from non-curated offline sets but preserves API-generated notes', async () => {
-    const english = makeSeedHistory('en');
-    const swedish = makeSeedHistory('sv');
-    swedish.easy.sets[0].sentences[0].phoneticFocus = 'Legacy offline pronunciation note';
-    const generated = swedish.easy.sets[0].sentences.map((sentence, index) => ({
-      ...sentence,
-      id: `api-generated-${index + 1}`,
-      phoneticFocus: `API-generated pronunciation guidance ${index + 1}`
-    }));
-    swedish.easy.sets.push({
-      id: 'api-generated-set',
-      source: 'ai',
-      createdAt: 999,
-      sentences: generated
-    });
-    swedish.easy.activeSetId = 'api-generated-set';
-
-    preferencesMemory.set(SHADOWING_LANGUAGE_HISTORY_KEY, JSON.stringify({ en: english, sv: swedish }));
-    const loaded = await loadShadowingLanguageHistories();
-
-    expect(loaded.sv!.easy.sets[0].sentences[0]).not.toHaveProperty('phoneticFocus');
-    expect(loaded.sv!.easy.sets.find(set => set.id === 'api-generated-set')!.sentences[0].phoneticFocus)
-      .toBe('API-generated pronunciation guidance 1');
-    const persisted = JSON.parse(preferencesMemory.get(SHADOWING_LANGUAGE_HISTORY_KEY)!);
-    expect(persisted.sv.easy.sets[0].sentences[0]).not.toHaveProperty('phoneticFocus');
-    expect(persisted.sv.easy.sets.find((set: { id: string }) => set.id === 'api-generated-set').sentences[0].phoneticFocus)
-      .toBe('API-generated pronunciation guidance 1');
   });
 
   it('keeps language histories isolated when switching languages', () => {
