@@ -28,6 +28,7 @@ on:
       - main
       - feature/shadowing-fixes-and-ui-cleanup
       - feat/ielts-generation-quality
+      - New1
   workflow_dispatch:
 
 permissions:
@@ -37,11 +38,10 @@ jobs:
   build-apk:
     name: Build Standalone Android APK
     runs-on: ubuntu-24.04
+    # Expose only a non-sensitive availability flag to the whole job.
+    # Actual signing secrets are injected into the signing step only, never npm ci or tests.
     env:
-      SPEAKCOACH_RELEASE_KEYSTORE_BASE64: ${{ secrets.SPEAKCOACH_RELEASE_KEYSTORE_BASE64 }}
-      SPEAKCOACH_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.SPEAKCOACH_RELEASE_KEYSTORE_PASSWORD }}
-      SPEAKCOACH_RELEASE_KEY_ALIAS: ${{ secrets.SPEAKCOACH_RELEASE_KEY_ALIAS }}
-      SPEAKCOACH_RELEASE_KEY_PASSWORD: ${{ secrets.SPEAKCOACH_RELEASE_KEY_PASSWORD }}
+      HAS_RELEASE_SIGNING: ${{ secrets.SPEAKCOACH_RELEASE_KEYSTORE_BASE64 != '' && secrets.SPEAKCOACH_RELEASE_KEYSTORE_PASSWORD != '' && secrets.SPEAKCOACH_RELEASE_KEY_ALIAS != '' && secrets.SPEAKCOACH_RELEASE_KEY_PASSWORD != '' }}
 
     steps:
       - name: Checkout repository
@@ -173,13 +173,13 @@ jobs:
           ./gradlew assembleRelease --no-daemon
 
       - name: Sign Release APK with persistent repository keystore
-        if: ${{ env.SPEAKCOACH_RELEASE_KEYSTORE_BASE64 != '' && env.SPEAKCOACH_RELEASE_KEYSTORE_PASSWORD != '' && env.SPEAKCOACH_RELEASE_KEY_ALIAS != '' && env.SPEAKCOACH_RELEASE_KEY_PASSWORD != '' }}
+        if: ${{ env.HAS_RELEASE_SIGNING == 'true' }}
         working-directory: android
         env:
-          RELEASE_KEYSTORE_BASE64: ${{ env.SPEAKCOACH_RELEASE_KEYSTORE_BASE64 }}
-          RELEASE_KEYSTORE_PASSWORD: ${{ env.SPEAKCOACH_RELEASE_KEYSTORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ env.SPEAKCOACH_RELEASE_KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD: ${{ env.SPEAKCOACH_RELEASE_KEY_PASSWORD }}
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.SPEAKCOACH_RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.SPEAKCOACH_RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.SPEAKCOACH_RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.SPEAKCOACH_RELEASE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
@@ -213,7 +213,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload Stable-Signed Release APK Artifact
-        if: ${{ env.SPEAKCOACH_RELEASE_KEYSTORE_BASE64 != '' && env.SPEAKCOACH_RELEASE_KEYSTORE_PASSWORD != '' && env.SPEAKCOACH_RELEASE_KEY_ALIAS != '' && env.SPEAKCOACH_RELEASE_KEY_PASSWORD != '' }}
+        if: ${{ env.HAS_RELEASE_SIGNING == 'true' }}
         uses: actions/upload-artifact@v6
         with:
           name: SpeakCoach-release-signed-apk
@@ -232,7 +232,7 @@ jobs:
           files: android/app/build/outputs/apk/release/SpeakCoach-v*.apk
 
       - name: Upload unsigned Release APK when stable signing is not configured
-        if: ${{ env.SPEAKCOACH_RELEASE_KEYSTORE_BASE64 == '' || env.SPEAKCOACH_RELEASE_KEYSTORE_PASSWORD == '' || env.SPEAKCOACH_RELEASE_KEY_ALIAS == '' || env.SPEAKCOACH_RELEASE_KEY_PASSWORD == '' }}
+        if: ${{ env.HAS_RELEASE_SIGNING != 'true' }}
         uses: actions/upload-artifact@v6
         with:
           name: SpeakCoach-release-unsigned-apk
