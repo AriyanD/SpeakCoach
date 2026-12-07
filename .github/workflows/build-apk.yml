@@ -147,12 +147,21 @@ jobs:
           path: build-output.log
           if-no-files-found: warn
 
-      - name: Verify retired IELTS question bank is not bundled
+      - name: Verify all five offline IELTS starter tests are bundled
         run: |
-          if grep -R -F "Where is your hometown, and can you tell me a little bit about it?" dist/assets; then
-            echo "A retired prewritten IELTS question was found in the production bundle."
-            exit 1
-          fi
+          set -eu
+          for starter_id in \
+            offline-starter-01 \
+            offline-starter-02 \
+            offline-starter-03 \
+            offline-starter-04 \
+            offline-starter-05; do
+            if ! grep -R -F -q "$starter_id" dist/assets; then
+              echo "A required bundled IELTS starter test is missing: $starter_id"
+              exit 1
+            fi
+          done
+          echo "Verified all five bundled IELTS starter tests are present."
 
       - name: Grant execute permission to Gradlew
         working-directory: android
