@@ -74,6 +74,19 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      - name: Audit all dependencies (report only)
+        run: |
+          npm audit --json > npm-audit-all-report.json 2>&1 || true
+          node -e "try { const r = require('./npm-audit-all-report.json'); const v = r.metadata?.vulnerabilities || {}; console.log('All dependency audit:', JSON.stringify(v)); for (const [name, item] of Object.entries(r.vulnerabilities || {})) console.log(name + ': severity=' + item.severity + ', direct=' + item.isDirect + ', fixAvailable=' + JSON.stringify(item.fixAvailable)); } catch (e) { console.error('Full dependency audit report could not be parsed:', e.message); process.exitCode = 1; }"
+
+      - name: Upload full dependency audit report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: SpeakCoach-all-dependency-audit
+          path: npm-audit-all-report.json
+          if-no-files-found: warn
+
       - name: Verify Android device compatibility
         run: npm run check:android-compat
 
