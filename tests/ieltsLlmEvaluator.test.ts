@@ -1,6 +1,14 @@
 import type { HttpOptions, HttpResponse } from '@capacitor/core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+function isOfficialGeminiUrl(value: string): boolean {
+  try {
+    return new URL(value).hostname.toLowerCase() === 'generativelanguage.googleapis.com';
+  } catch {
+    return false;
+  }
+}
+
   buildIeltsEvaluationPrompt,
   compareIeltsAttempts,
   cleanJsonPayload,
@@ -304,7 +312,7 @@ describe('IELTS LLM Evaluator Engine (Stage 3.4 · Tier 1 & Fallback)', () => {
     const attemptedUrls: string[] = [];
     const transport = async (opts: HttpOptions): Promise<HttpResponse> => {
       attemptedUrls.push(opts.url);
-      if (opts.url.includes('generativelanguage.googleapis.com')) {
+      if (isOfficialGeminiUrl(opts.url)) {
         return { url: opts.url, status: 401, headers: {}, data: { error: { message: 'Primary key rejected' } } };
       }
       return {
@@ -314,7 +322,7 @@ describe('IELTS LLM Evaluator Engine (Stage 3.4 · Tier 1 & Fallback)', () => {
     };
 
     const result = await evaluateIeltsWithTierFallback({ answers: sampleAnswers, transport });
-    expect(attemptedUrls.some(url => url.includes('generativelanguage.googleapis.com'))).toBe(true);
+    expect(attemptedUrls.some(url => isOfficialGeminiUrl(url))).toBe(true);
     expect(attemptedUrls.some(url => url.includes('/chat/completions'))).toBe(true);
     expect(result.activeTier.providerId).toBe('openai_compat_eval');
     expect(result.activeTier.detailLabel).toContain('API 2');

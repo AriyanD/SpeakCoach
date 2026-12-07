@@ -21,9 +21,7 @@ vi.mock('@capacitor/preferences', () => ({
 describe('language-specific Shadowing history', () => {
   beforeEach(() => { preferencesMemory.clear(); localStorage.clear(); });
   it('provides five complete offline starter sets at each difficulty for every non-English app language', () => {
-    // Languages added for Supertonic 3 intentionally ship without pre-generated sentences.
-    const generatedOnly = new Set(['et', 'lt', 'lv']);
-    const nonEnglishCodes = SHADOWING_LANGUAGES.map(language => language.code).filter(code => code !== 'en' && !generatedOnly.has(code));
+    const nonEnglishCodes = SHADOWING_LANGUAGES.map(language => language.code).filter(code => code !== 'en');
     expect(getSupportedMultilingualSentenceLanguages().sort()).toEqual([...nonEnglishCodes].sort());
 
     for (const languageCode of nonEnglishCodes) {

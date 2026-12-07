@@ -49,7 +49,7 @@ import { loadApiKey, loadApiKeyStrict, saveApiKey } from '../src/storage/keyStor
 const keyId = 'speakcoach.securekey.v1.voice_tts.openai_tts';
 
 describe('API key storage safety and migration', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     localStorage.clear();
     mocks.secureValues.clear();
     mocks.preferenceValues.clear();
@@ -71,6 +71,7 @@ describe('API key storage safety and migration', () => {
     mocks.removePreference.mockImplementation(async ({ key }) => {
       mocks.preferenceValues.delete(key);
     });
+    await saveApiKey('voice_tts', 'openai_tts', '');
   });
 
   it('persists and reads browser keys through verified Preferences storage', async () => {

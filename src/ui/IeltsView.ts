@@ -250,7 +250,7 @@ export function renderIeltsView(
       container.innerHTML = `
         <section class="card sc-ui sc-ielts sc-session">
           <div class="card-header">
-            <div class="ielts-session-heading">${state.mode.toUpperCase()} TEST SESSION</div>
+            <div class="ielts-session-heading">${escapeHtml(state.mode.toUpperCase())} TEST SESSION</div>
             <button type="button" class="btn btn-secondary ielts-quit-button" id="ielts-cancel-test-btn">Cancel</button>
           </div>
           <div class="ielts-preparing-state" role="status" aria-live="polite">
@@ -797,7 +797,7 @@ export function renderIeltsView(
     container.innerHTML = `
       <section class="card ielts-session-card sc-ui sc-ielts sc-session">
         <div class="ielts-session-topbar">
-          <span class="ielts-badge-part sc-badge sc-badge-${badge.tone}">${badge.live ? '<span class="sc-live-dot" aria-hidden="true"></span>' : ''}<span>${badge.label}</span></span>
+          <span class="ielts-badge-part sc-badge sc-badge-${escapeHtml(badge.tone)}">${badge.live ? '<span class="sc-live-dot" aria-hidden="true"></span>' : ''}<span>${escapeHtml(badge.label)}</span></span>
           <span class="ielts-session-health-indicator">${renderApiHealthLamp('IELTS test', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI', fallbackAvailable: false }, { name: 'IELTS Speech Recognition / STT', connected: summary.slots.ielts_stt.label === 'Online AI' }, { name: 'IELTS Evaluator', connected: summary.slots.llm_evaluator.label === 'Online AI' }], '<span class="ielts-api-status-dot" aria-hidden="true"></span>')}</span>
           ${state.status !== 'evaluating' ? `<button type="button" class="ielts-session-close" id="ielts-cancel-test-btn" aria-label="Quit test" title="Quit test">${stitchIcon('close')}</button>` : '<span class="ielts-session-close-placeholder"></span>'}
         </div>

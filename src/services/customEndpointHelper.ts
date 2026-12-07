@@ -8,6 +8,14 @@ export interface PreparedEndpointRequest {
   headers: Record<string, string>;
 }
 
+function isOfficialGeminiHost(rawUrl: string): boolean {
+  try {
+    return new URL(rawUrl).hostname.toLowerCase() === 'generativelanguage.googleapis.com';
+  } catch {
+    return false;
+  }
+}
+
 const CUSTOM_PROVIDER_BY_SLOT: Record<SlotId, string> = {
   voice_tts: 'custom_openai_tts',
   pronunciation_scoring: 'custom_openai_pronunciation',
@@ -38,17 +46,7 @@ export function resolveWireFormat(
     return 'gemini';
   }
 
-  try {
-    const parsed = new URL(rawBase);
-    if (parsed.hostname.toLowerCase() === 'generativelanguage.googleapis.com') {
-      return 'gemini';
-    }
-  } catch {
-    if (rawBase.toLowerCase().includes('generativelanguage.googleapis.com')) {
-      return 'gemini';
-    }
-  }
-
+  if (isOfficialGeminiHost(rawBase)) return 'gemini';
   return 'openai';
 }
 
@@ -117,7 +115,7 @@ export function buildGeminiEndpointRequest(params: {
   const apiKey = params.apiKey.trim();
   if (apiKey) {
     const authStyle = params.slotConfig.authStyle ?? 'bearer';
-    if (cleanBase.includes('generativelanguage.googleapis.com')) {
+    if (isOfficialGeminiHost(url)) {
       // Official Gemini endpoints use the API-key header even if an older
       // saved config selected query auth. VPN routing does not change this.
       headers['x-goog-api-key'] = apiKey;

@@ -7,6 +7,14 @@ import { nativeHttpRequest, SpeakCoachHttpError } from './httpClient';
 import { roundToIeltsBand, type IeltsAnswerInput, type IeltsEvaluationResult, type IeltsGrammarCorrection, type IeltsModelAnswer, type IeltsPerAnswerFeedback, type IeltsVocabularyUpgrade } from './ieltsOfflineEvaluator';
 import { buildCustomEndpointRequest, buildGeminiEndpointRequest, resolveWireFormat } from './customEndpointHelper';
 
+function isOfficialGroqHost(rawUrl: string): boolean {
+  try {
+    return new URL(rawUrl).hostname.toLowerCase() === 'api.groq.com';
+  } catch {
+    return false;
+  }
+}
+
 export type { IeltsAnswerInput, IeltsEvaluationResult };
 import { aggregateIeltsSessionMetrics, computeAnswerSpeechMetrics } from './ieltsSpeechMetrics';
 import { logIeltsSessionEvent, sanitizeIeltsEvaluationError } from './ieltsTelemetry';
@@ -238,7 +246,7 @@ export async function requestLlmIeltsEvaluation(params: {
     rawResponseText = res.data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
   } else {
     // OpenAI / Groq / Custom OpenAI-compatible
-    const model = (params.slotConfig.modelOrVoice || (baseUrl.toLowerCase().includes('groq.com') ? 'openai/gpt-oss-120b' : 'gpt-4o-mini')).trim();
+    const model = (params.slotConfig.modelOrVoice || (isOfficialGroqHost(baseUrl) ? 'openai/gpt-oss-120b' : 'gpt-4o-mini')).trim();
     const prepared = buildCustomEndpointRequest({
       baseUrl,
       defaultPath: '/chat/completions',
@@ -546,7 +554,7 @@ export async function retryIeltsEvaluation(
       providerChoice: options?.providerChoice ?? 'auto'
     });
     const historyEntry = {
-      id: `evaluation_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      id: `evaluation_${Date.now()}_${globalThis.crypto.randomUUID()}`,
       evaluatedAt: Date.now(),
       mode: 'api',
       providerChoice: options?.providerChoice ?? 'auto',
@@ -742,7 +750,7 @@ Return this JSON shape:
       const body = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
       raw = body?.candidates?.[0]?.content?.parts?.map((part: any) => part?.text ?? '').join('\n') ?? '';
     } else {
-      const model = (apiConfig.modelOrVoice || (baseUrl.toLowerCase().includes('groq.com') ? 'openai/gpt-oss-120b' : 'gpt-4o-mini')).trim();
+      const model = (apiConfig.modelOrVoice || (isOfficialGroqHost(baseUrl) ? 'openai/gpt-oss-120b' : 'gpt-4o-mini')).trim();
       const prepared = buildCustomEndpointRequest({ baseUrl, defaultPath: '/chat/completions', apiKey, slotConfig: apiConfig, defaultHeaders: { 'Content-Type': 'application/json' } });
       const response = await nativeHttpRequest<any>({
         url: prepared.url,

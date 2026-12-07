@@ -555,7 +555,7 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
       const statusMark = w.status === 'match' ? '✓' : w.status === 'mispronounced' ? '!' : w.status === 'missing' ? '−' : '+';
       const speedBadge =
         !drillMode && !isOfflineMode && w.speedLabel
-          ? `<span class="speed-tag ${w.speedLabel.replace(' ', '-')}">${w.speedLabel}</span>`
+          ? `<span class="speed-tag ${escapeHtml(w.speedLabel.replace(' ', '-'))}">${escapeHtml(w.speedLabel)}</span>`
           : '';
       const durationText = !drillMode && !isOfflineMode && w.spokenDurationMs ? ` · ${w.spokenDurationMs}ms` : '';
       const previous = w.referenceWord ? previousStatuses[w.referenceWord] : undefined;
@@ -572,11 +572,11 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
       const replayText = (w.referenceWord ?? w.spokenWord ?? '').trim();
       const activeWord = state.wordPlayback?.index === wordIndex;
       return `
-        <button type="button" class="word-chip ${w.status} ${activeWord ? 'sh-word-pending' : ''}" data-word-status="${w.status}" data-word-index="${wordIndex}" data-word-replay="${escapeHtml(replayText)}" ${activeWord && state.wordPlayback?.phase === 'loading' ? 'aria-busy="true"' : ''} aria-label="Play pronunciation of ${escapeHtml(replayText)}" ${replayText && !audioBusy && (!playbackActive || (wordPlayback && activeWord)) ? '' : 'disabled'}>
+        <button type="button" class="word-chip ${escapeHtml(w.status)} ${activeWord ? 'sh-word-pending' : ''}" data-word-status="${escapeHtml(w.status)}" data-word-index="${wordIndex}" data-word-replay="${escapeHtml(replayText)}" ${activeWord && state.wordPlayback?.phase === 'loading' ? 'aria-busy="true"' : ''} aria-label="Play pronunciation of ${escapeHtml(replayText)}" ${replayText && !audioBusy && (!playbackActive || (wordPlayback && activeWord)) ? '' : 'disabled'}>
           <span class="word-chip-status" aria-hidden="true">${statusMark}</span>
           <span>${escapeHtml(text)}</span>
           ${activeWord && state.wordPlayback?.phase === 'loading' ? '<span class="sh-word-spinner" aria-hidden="true"></span>' : ''}${speedBadge}
-          <span class="word-chip-meta">${meta}</span>${progress ? `<span class="drill-word-progress">${progress}</span>` : ""}
+          <span class="word-chip-meta">${escapeHtml(meta)}</span>${progress ? `<span class="drill-word-progress">${escapeHtml(progress)}</span>` : ""}
         </button>
       `;
     })
@@ -606,10 +606,10 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
                <div class="timing-row">
                  <div class="timing-row-head">
                    <span>
-                     <strong>${escapeHtml(w.referenceWord ?? '')}</strong> (${w.status})
-                     ${w.speedLabel ? `<span class="speed-pill ${speedClass}">${w.speedLabel}</span>` : ''}
+                     <strong>${escapeHtml(w.referenceWord ?? '')}</strong> (${escapeHtml(w.status)})
+                     ${w.speedLabel ? `<span class="speed-pill ${escapeHtml(speedClass)}">${escapeHtml(w.speedLabel)}</span>` : ''}
                    </span>
-                   <span>${spokenTimes} vs ${modelTimes} (${ratioPct}%)${speedText}</span>
+                   <span>${escapeHtml(spokenTimes)} vs ${escapeHtml(modelTimes)} (${ratioPct}%)${escapeHtml(speedText)}</span>
                  </div>
                  <div class="timing-track">
                    <div class="timing-fill ${speedClass}" style="width: ${barWidth}%"></div>
@@ -627,11 +627,11 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
         <span class="card-subtitle sh-report-subtitle">
           Scored via <strong>${escapeHtml(report.activeTier.detailLabel)}</strong> · Overall Pace: <strong>${Math.round(
             report.overallPaceRatio * 100
-          )}% (${report.overallPaceLabel})</strong>
+          )}% (${escapeHtml(report.overallPaceLabel)})</strong>
         </span>
         <span class="tier-badge ${report.activeTier.label === 'Online AI' ? 'online' : 'offline'}">
           <span class="tier-dot"></span>
-          ${report.activeTier.label}
+          ${escapeHtml(report.activeTier.label)}
         </span>
         ${stitchIcon('chevronDown', 'sc-chevron')}
       </summary>

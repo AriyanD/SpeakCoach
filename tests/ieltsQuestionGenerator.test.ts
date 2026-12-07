@@ -1,6 +1,14 @@
 import type { HttpOptions, HttpResponse } from '@capacitor/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+function isOfficialGeminiUrl(value: string): boolean {
+  try {
+    return new URL(value).hostname.toLowerCase() === 'generativelanguage.googleapis.com';
+  } catch {
+    return false;
+  }
+}
+
   parseLlmSessionPlanResponse,
   requestLlmSessionPlan,
   generateIeltsPlanWithTierFallback,
@@ -450,7 +458,7 @@ describe('IELTS Question Generator (Slot 5 Online AI + Deduplication + Tier Fall
     const attemptedUrls: string[] = [];
     const transport = async (opts: HttpOptions): Promise<HttpResponse> => {
       attemptedUrls.push(opts.url);
-      if (opts.url.includes('generativelanguage.googleapis.com')) {
+      if (isOfficialGeminiUrl(opts.url)) {
         return { url: opts.url, status: 401, headers: {}, data: { error: { message: 'Primary key rejected' } } };
       }
       return {
@@ -462,7 +470,7 @@ describe('IELTS Question Generator (Slot 5 Online AI + Deduplication + Tier Fall
     };
 
     const result = await generateIeltsPlanWithTierFallback({ transport });
-    expect(attemptedUrls.some(url => url.includes('generativelanguage.googleapis.com'))).toBe(true);
+    expect(attemptedUrls.some(url => isOfficialGeminiUrl(url))).toBe(true);
     expect(attemptedUrls.some(url => url.includes('/chat/completions'))).toBe(true);
     expect(result.source).toBe('online_ai');
     expect(result.providerName).toContain('OpenAI-Compatible Generator');
