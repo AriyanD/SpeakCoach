@@ -25,7 +25,8 @@ describe('bundled multilingual Shadowing sentence bank', () => {
             expect(sentence.phoneticFocus.trim(), `${languageCode}/${level}/${index + 1} missing phonetic focus`).not.toBe('');
             expect(sentence.phoneticFocus.length, `${languageCode}/${level}/${index + 1} focus is too generic or short`).toBeGreaterThan(55);
             expect(sentence.phoneticFocus, `${languageCode}/${level}/${index + 1} generic phonetic focus`).not.toContain('Practice natural');
-            const focusTarget = sentence.phoneticFocus.match(/“([^”]+)”/u)?.[1];
+            const focusTargetMatch = sentence.phoneticFocus.match(/“([^”]+)”|«([^»]+)»/u);
+            const focusTarget = focusTargetMatch?.[1] ?? focusTargetMatch?.[2];
             expect(focusTarget, `${languageCode}/${level}/${index + 1} missing sentence-specific target`).toBeTruthy();
             expect(sentence.text, `${languageCode}/${level}/${index + 1} target is not in sentence`).toContain(focusTarget);
             allSentences.push(sentence.text);
@@ -51,6 +52,9 @@ describe('bundled multilingual Shadowing sentence bank', () => {
         new Set(normalizedFocuses).size,
         `${languageCode} focus diversity across the 300 bundled sentences`
       ).toBeGreaterThan(120);
+      if (languageCode === 'ar') {
+        expect(new Set(allFocuses).size, 'Arabic notes must be individually curated for all 300 sentences').toBe(300);
+      }
     }
   });
 });
