@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { IELTS_OFFLINE_STARTER_SETS } from '../src/data/ieltsOfflineStarterSets';
 import {
   generateIeltsSessionPlan,
   getPart1Topics,
@@ -131,5 +132,28 @@ describe('IELTS Question Bank (Stage 3.1 Offline Asset Pack)', () => {
     expect(replacement.id).not.toBe(currentQ.id);
     expect(plan.part1Questions.map((q) => q.id)).not.toContain(replacement.id);
     expect(getSeenQuestions().seenPart1Ids).toContain(replacement.id);
+  });
+});
+
+describe('Bundled offline IELTS starter tests', () => {
+  it('keeps exactly five complete starter tests available for first launch', () => {
+    expect(IELTS_OFFLINE_STARTER_SETS).toHaveLength(5);
+    expect(IELTS_OFFLINE_STARTER_SETS.map((set) => set.id)).toEqual([
+      'offline-starter-01',
+      'offline-starter-02',
+      'offline-starter-03',
+      'offline-starter-04',
+      'offline-starter-05'
+    ]);
+
+    for (const set of IELTS_OFFLINE_STARTER_SETS) {
+      expect(set.part1Questions).toHaveLength(4);
+      expect(set.part2CueCard.title).toBeTruthy();
+      expect(set.part2CueCard.bullets).toHaveLength(4);
+      expect(set.part3Questions).toHaveLength(4);
+      for (const question of set.part3Questions) {
+        expect(question.cueCardId).toBe(set.part2CueCard.id);
+      }
+    }
   });
 });
