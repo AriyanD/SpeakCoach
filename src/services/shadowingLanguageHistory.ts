@@ -41,7 +41,7 @@ function isDifficultyHistory(value: unknown): boolean {
         item.sentences.every(sentence => {
           const row = sentence as Record<string, unknown> | null;
           return !!row && typeof row.id === 'string' && typeof row.text === 'string' &&
-            typeof row.topic === 'string' && typeof row.phoneticFocus === 'string' &&
+            typeof row.topic === 'string' && (row.phoneticFocus === undefined || typeof row.phoneticFocus === 'string') &&
             typeof row.expectedTotalDurationMs === 'number';
         });
     });
