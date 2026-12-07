@@ -20,7 +20,7 @@ let inMemorySessionLogs: IeltsSessionLogEntry[] = [];
 export function sanitizeIeltsEvaluationError(value: string | null | undefined): string | null {
   if (value == null || value.trim() === '') return null;
   const message = value.trim();
-  if (/^API [12] is not ready\\b/i.test(message)) return message;
+  if (/^API [12] is not ready\b/i.test(message)) return message;
   if (/an AI API is required for IELTS evaluation/i.test(message)) {
     return 'An AI API is required for IELTS evaluation. Configure and test API 1 or API 2, then retry the saved answers.';
   }

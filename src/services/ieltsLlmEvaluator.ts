@@ -66,7 +66,7 @@ export function formatLlmFailureReason(err: unknown, providerName = 'Server', _s
     return prefix + ' error (HTTP ' + err.status + ')';
   }
   const msg = err instanceof Error ? err.message : String(err);
-  if (/^API [12] is not ready\\b/i.test(msg)) return msg;
+  if (/^API [12] is not ready\b/i.test(msg)) return msg;
   if (/^An AI API is required for IELTS evaluation/i.test(msg)) return msg;
   if (msg.includes('Invalid evaluation schema:')) {
     const field = msg.match(/Invalid evaluation schema:\s*(?:missing or invalid\s+)?([A-Za-z0-9_]+)/i)?.[1];
