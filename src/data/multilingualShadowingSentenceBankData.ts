@@ -5,7 +5,8 @@ import { ADDITIONAL_SHADOWING_BANKS_B } from './multilingualShadowingSentenceBan
 export type MultilingualSeedLevel = 'easy' | 'normal' | 'hard';
 export type MultilingualSeedGroups = Record<MultilingualSeedLevel, string[][]>;
 
-// Imported from AriyanD/test (schema v1): 14 languages, 210 approved groups, 4,200 unique sentences.
+// Bundled offline banks: 29 languages, 435 groups and 8,700 unique sentences.
+// Includes 14 original banks plus 15 quality-gated banks imported from AriyanD/test.
 // English remains in shadowingBankData.ts and is intentionally not duplicated here.
 export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Partial<Record<Exclude<ShadowingLanguageCode, 'en'>, MultilingualSeedGroups>> = {
   "ar": {
