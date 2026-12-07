@@ -187,7 +187,7 @@ Requires Android 6.0 (API 23) or newer. Android 5.1 (API 22) and older are not s
 
 ## Build from source
 
-Requirements: Node.js 20+ and npm (JDK 21 and the Android SDK for APKs).
+Requirements: Node.js 22+ and npm (JDK 21 and the Android SDK for APKs).
 
 ```bash
 npm ci
