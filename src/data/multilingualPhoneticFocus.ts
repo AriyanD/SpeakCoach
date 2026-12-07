@@ -168,7 +168,7 @@ function pickTarget(text: string, match: string, languageCode: ShadowingLanguage
   const cleanMatch = match.replace(/^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu, '');
   if (!cleanMatch) return tokensOf(text)[0] ?? text.trim();
   if (languageCode === 'zh' || languageCode === 'ja' || languageCode === 'ko') return cleanMatch;
-  const tokenMatches = Array.from(text.matchAll(/[\\p{L}\\p{N}]+/gu));
+  const tokenMatches = Array.from(text.matchAll(/[\p{L}\p{N}]+/gu));
   const containing = tokenMatches.find(token => {
     const start = token.index ?? 0;
     return start <= matchIndex && matchIndex < start + token[0].length;
