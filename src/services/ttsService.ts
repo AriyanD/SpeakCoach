@@ -1145,8 +1145,14 @@ export async function speakSentenceWithTierFallback(
         isFallback: usedProviderConfig.current.account === 'secondary'
       }
     : usedOfflineTier.current ?? outcome.activeTier;
+  const missingApiKey = /no api key configured/i.test(resolvedTier.reason ?? '');
   const activeTier = !usedOfflineTier.current && offlineFailureReason && resolvedTier.tier >= 3
-    ? { ...resolvedTier, reason: [resolvedTier.reason, `Offline neural voice failed: ${offlineFailureReason}`].filter(Boolean).join(' ') }
+    ? {
+        ...resolvedTier,
+        reason: missingApiKey
+          ? 'No TTS API is configured, and the selected offline voice model is not downloaded or supported. Add an API in Settings → Voice/TTS or download an offline model in Settings → Offline voice.'
+          : [resolvedTier.reason, `Offline neural voice failed: ${offlineFailureReason}`].filter(Boolean).join(' ')
+      }
     : resolvedTier;
   return { activeTier, fromCache: usedCache, durationEstimateMs, storageWarning };
 }
