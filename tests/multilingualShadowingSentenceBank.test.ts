@@ -28,8 +28,8 @@ describe('bundled multilingual Shadowing sentence bank', () => {
       const normalize = (value: string): string => value
         .normalize('NFD')
         .toLocaleLowerCase()
-        .replace(/\\p{M}/gu, '')
-        .replace(/[^\\p{L}\\p{N}]/gu, '');
+        .replace(/\p{M}/gu, '')
+        .replace(/[^\p{L}\p{N}]/gu, '');
 
       const normalizedSentences = allSentences.map(normalize);
       expect(
