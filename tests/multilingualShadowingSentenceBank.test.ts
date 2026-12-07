@@ -56,8 +56,8 @@ describe('bundled multilingual Shadowing sentence bank', () => {
         new Set(normalizedFocuses).size,
         `${languageCode} focus diversity across the 300 bundled sentences`
       ).toBeGreaterThan(120);
-      if (languageCode === 'ar') {
-        expect(new Set(allFocuses).size, 'Arabic notes must be individually curated for all 300 sentences').toBe(300);
+      if (languageCode === 'ar' || languageCode === 'de') {
+        expect(new Set(allFocuses).size, `${languageCode} notes must be individually curated for all 300 sentences`).toBe(300);
       }
     }
   });
