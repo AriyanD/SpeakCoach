@@ -1,5 +1,6 @@
 import type { AppSettings } from '../storage/appSettings';
 import { saveAppSettings } from '../storage/appSettings';
+import { confirmInApp } from './confirmDialog';
 import {
   addOfflineTtsDownloadListener,
   cancelOfflineTtsModelDownload,
@@ -88,7 +89,7 @@ export function renderOfflineTtsSettingsHtml(settings: AppSettings, status: Offl
         <span class="stitch-head-icon"><svg class="stitch-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 4V6l-5 4H3Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a9 9 0 0 1 0 11"/></svg></span>
         <h2 class="card-title" id="offline-tts-title">Built-in Voice Generator</h2>
       </div>
-      <p class="card-subtitle">Choose how SpeakCoach's built-in voice generation engine creates speech when an online API is unavailable. Phonon and PocketTTS are English-only downloads; Supertonic 3 covers 31 languages with the same ten voices.</p>
+      <p class="card-subtitle">Choose how SpeakCoach's built-in voice generation engine creates speech. Phonon and PocketTTS are English-only downloads; Supertonic 3 covers 31 languages with the same ten voices. No offline model is available for Persian and Chinese, so an API must be used for those two languages.</p>
       <div class="form-grid offline-tts-grid">
         ${renderPicker('offline-tts-priority','Speech source priority',settings.ttsPriority,[
           ['offline-first','Built-in Voice Generator → API → Android'],
@@ -103,21 +104,16 @@ export function renderOfflineTtsSettingsHtml(settings: AppSettings, status: Offl
         ])}
         ${renderPicker('offline-tts-voice','Voice',voice,voices)}
       </div>
-      <p class="card-subtitle offline-tts-language-note">${model === 'supertonic'
-        ? 'Supertonic 3 reads the current Shadowing practice language automatically with the selected voice. Supported: English, Korean, Japanese, Arabic, German, French, Spanish, Italian, Portuguese, Dutch, Swedish, Russian, Turkish, Hindi, Ukrainian, Vietnamese, Indonesian, Polish and more. Not supported: Persian and Chinese (they use an online API or Android voice).'
-        : model === 'phonon'
-          ? 'Phonon supports English (US) only. For other languages, use an online API; Android system voice is the final device fallback.'
-          : 'PocketTTS supports English (US) only. For other languages, use an online API; Android system voice is the final device fallback.'}</p>
-      <div class="offline-tts-model-status status-box info" id="offline-tts-status" role="status" aria-live="polite">${initialStatus}</div>
-      <div class="offline-tts-primary-actions">
+      <div class="offline-tts-action-stack">
         ${!installed ? `<button type="button" class="btn btn-primary offline-tts-wide-action" id="offline-tts-download-model" ${!status.supported ? 'disabled' : ''}>Download ${model === 'phonon' ? 'Phonon · about 84 MiB' : model === 'supertonic' ? 'Supertonic 3 · about 190 MB (31 languages)' : 'PocketTTS · about 156 MB'}</button>` : ''}
-        <button type="button" class="btn btn-secondary offline-tts-wide-action" id="offline-tts-preview" ${!status.supported || !installed ? 'disabled' : ''}>Preview selected offline voice</button>
+        <button type="button" class="btn btn-secondary offline-tts-wide-action offline-tts-preview-btn" id="offline-tts-preview" ${!status.supported || !installed ? 'disabled' : ''}><svg class="offline-tts-play-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m8 5 11 7-11 7z"/></svg><span>Preview selected offline voice</span></button>
       </div>
-      <div class="btn-row offline-tts-backup-actions">
+      <div class="offline-tts-model-status status-box info" id="offline-tts-status" role="status" aria-live="polite">${initialStatus}</div>
+      <div class="offline-tts-transfer-row">
         <button type="button" class="btn btn-secondary" id="offline-tts-import-model" ${!status.supported ? 'disabled' : ''}>Import model</button>
         <button type="button" class="btn btn-secondary" id="offline-tts-export-model" ${!installed ? 'disabled' : ''}>Export model</button>
       </div>
-      ${installed ? '<div class="offline-tts-danger-actions"><button type="button" class="btn btn-secondary offline-tts-danger-action" id="offline-tts-delete-model">Remove downloaded model</button></div>' : ''}
+      ${installed ? '<div class="offline-tts-remove-row"><button type="button" class="btn btn-secondary offline-tts-danger-action" id="offline-tts-delete-model">Remove downloaded model</button></div>' : ''}
       <p class="card-subtitle offline-tts-model-note">Downloaded model files are stored in private app storage. Import/export lets you move a model between your own devices. Voice choices are part of each model package and are not separate downloads. Android system fallback voices may require their own offline voice package.</p>
       <p class="card-subtitle offline-tts-license-links"><a href="/licenses/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener noreferrer">Third-party notices</a> · <a href="/licenses/APACHE-2.0.txt" target="_blank" rel="noopener noreferrer">Apache 2.0 license</a> · <a href="/licenses/CC-BY-4.0.txt" target="_blank" rel="noopener noreferrer">PocketTTS CC BY 4.0</a></p>
     </section>
@@ -275,7 +271,14 @@ export function bindOfflineTtsSettings(root: HTMLElement, settings: AppSettings,
     const button = event.currentTarget as HTMLButtonElement;
     const modelId = settings.offlineTtsModel;
     const modelLabel = modelId === 'phonon' ? 'Phonon' : modelId === 'supertonic' ? 'Supertonic 3' : 'PocketTTS';
-    if (!window.confirm(`Remove the downloaded ${modelLabel} model?`)) return;
+    const confirmed = await confirmInApp({
+      title: `Remove the ${modelLabel} model?`,
+      message: `The downloaded ${modelLabel} files will be deleted from this device. You can download the model again or import a saved copy later.`,
+      confirmLabel: 'Remove model',
+      cancelLabel: 'Keep model',
+      tone: 'danger'
+    });
+    if (!confirmed) return;
     button.disabled = true;
     try {
       await deleteOfflineTtsModel(modelId);
