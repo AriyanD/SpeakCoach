@@ -1,6 +1,7 @@
 import type { ShadowingDifficulty, ShadowingSentence } from './shadowingBank';
 import { countShadowingLanguageUnits, getShadowingLanguage, type ShadowingLanguageCode } from './shadowingLanguages';
 import { MULTILINGUAL_SHADOWING_SENTENCE_BANKS } from './multilingualShadowingSentenceBankData';
+import { buildMultilingualPhoneticFocus } from './multilingualPhoneticFocus';
 
 // English has its own existing 300-sentence bank. Other languages use five complete
 // 20-sentence offline sets at each level, mapped from A1-A2 / B1-B2 / C1-C2.
@@ -27,8 +28,8 @@ export function getInitialMultilingualShadowingSets(
     difficulty,
     topic: `${TOPICS[difficulty]} · Set ${groupIndex + 1}`,
     text,
-    // The source provides sentence text only, not sentence-specific phonetic annotations.
-    phoneticFocus: `Practice natural ${language.nativeName} pronunciation, rhythm, and clear articulation.`,
+    // Build a concrete, language-aware pronunciation target for every bundled sentence.
+    phoneticFocus: buildMultilingualPhoneticFocus(text, languageCode),
     expectedTotalDurationMs: Math.max(
       1800,
       Math.round(countShadowingLanguageUnits(text, languageCode) * 320 + 450)
