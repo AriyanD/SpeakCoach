@@ -32,7 +32,7 @@ describe('bundled multilingual Shadowing sentence bank', () => {
             expect(
               normalizeFocusTarget(sentence.text),
               `${languageCode}/${level}/${index + 1} target is not in sentence`
-            ).toContain(normalizeFocusTarget(focusTarget));
+            ).toContain(normalizeFocusTarget(focusTarget ?? ''));
             allSentences.push(sentence.text);
             allFocuses.push(sentence.phoneticFocus);
           }
