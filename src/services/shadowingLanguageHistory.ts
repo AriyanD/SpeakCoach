@@ -103,6 +103,41 @@ function mergeCurrentMultilingualSeedBanks(
   return { histories: upgraded, changed };
 }
 
+/**
+ * Adds the offline English IELTS starter sets to histories saved before they
+ * existed. Saved AI sets, translations and the active position are preserved.
+ */
+function mergeEnglishIeltsStarterSets(
+  histories: ShadowingLanguageHistories
+): { histories: ShadowingLanguageHistories; changed: boolean } {
+  const english = histories[DEFAULT_SHADOWING_LANGUAGE];
+  if (!english) return { histories, changed: false };
+  const currentEntry = english.ielts ?? { sets: [], activeSetId: '', activeSentenceIndex: 0 };
+  const seedSets = makeSeedHistory(DEFAULT_SHADOWING_LANGUAGE).ielts.sets;
+  const seedIds = new Set(seedSets.map(set => set.id));
+  const savedSentences = new Map(currentEntry.sets.flatMap(set =>
+    set.sentences.map(sentence => [sentence.id, sentence] as const)
+  ));
+  const freshSets = seedSets.map(set => ({
+    ...set,
+    sentences: set.sentences.map(sentence => ({
+      ...sentence,
+      translations: savedSentences.get(sentence.id)?.translations ?? sentence.translations
+    }))
+  }));
+  const retainedSets = currentEntry.sets.filter(set => !seedIds.has(set.id));
+  const sets = [...freshSets, ...retainedSets];
+  const active = sets.find(set => set.id === currentEntry.activeSetId);
+  const nextEntry = {
+    ...currentEntry,
+    sets,
+    activeSetId: active?.id ?? sets[0]?.id ?? '',
+    activeSentenceIndex: active ? Math.min(currentEntry.activeSentenceIndex, active.sentences.length - 1) : 0
+  };
+  if (JSON.stringify(nextEntry) === JSON.stringify(english.ielts)) return { histories, changed: false };
+  return { histories: { ...histories, [DEFAULT_SHADOWING_LANGUAGE]: { ...english, ielts: nextEntry } }, changed: true };
+}
+
 export async function loadShadowingLanguageHistories(): Promise<ShadowingLanguageHistories> {
   try {
     const stored = await Preferences.get({ key: SHADOWING_LANGUAGE_HISTORY_KEY });
@@ -117,7 +152,9 @@ export async function loadShadowingLanguageHistories(): Promise<ShadowingLanguag
             changed = true;
           }
         }
-        const merged = mergeCurrentMultilingualSeedBanks(withIelts);
+        const multilingual = mergeCurrentMultilingualSeedBanks(withIelts);
+        const englishIelts = mergeEnglishIeltsStarterSets(multilingual.histories);
+        const merged = { histories: englishIelts.histories, changed: multilingual.changed || englishIelts.changed };
         if (changed || merged.changed || JSON.stringify(merged.histories) !== JSON.stringify(parsed)) {
           await saveShadowingLanguageHistories(merged.histories);
         }
@@ -131,9 +168,9 @@ export async function loadShadowingLanguageHistories(): Promise<ShadowingLanguag
   // Migration path: the pre-multilingual history is always English.
   // Do not copy English sentences into other languages.
   const englishHistory = await loadShadowingSetHistory();
-  const migrated: ShadowingLanguageHistories = {
+  const migrated = mergeEnglishIeltsStarterSets({
     [DEFAULT_SHADOWING_LANGUAGE]: englishHistory
-  };
+  } as ShadowingLanguageHistories).histories;
   await saveShadowingLanguageHistories(migrated);
   return migrated;
 }
