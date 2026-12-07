@@ -34,7 +34,8 @@
     "tar": "^8.1.4",
     "glob": "^14.0.2",
     "cross-spawn": "^7.1.2",
-    "minimatch": "^11.0.10"
+    "minimatch": "^11.0.10",
+    "ws": "^8.23.1"
   },
   "engines": {
     "node": ">=22"
