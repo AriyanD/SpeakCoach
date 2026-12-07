@@ -138,6 +138,54 @@ function mergeEnglishIeltsStarterSets(
   return { histories: { ...histories, [DEFAULT_SHADOWING_LANGUAGE]: { ...english, ielts: nextEntry } }, changed: true };
 }
 
+/**
+ * Remove stale offline-bank pronunciation notes from languages whose bundled
+ * banks no longer ship reviewed notes. AI-generated sets are intentionally
+ * preserved because their notes are produced dynamically by the API.
+ */
+function stripLegacyBuiltinPhoneticFocus(
+  histories: ShadowingLanguageHistories
+): { histories: ShadowingLanguageHistories; changed: boolean } {
+  const next: ShadowingLanguageHistories = { ...histories };
+  let changed = false;
+
+  for (const [languageCode, history] of Object.entries(next)) {
+    if (!history || ['en', 'ar', 'de'].includes(languageCode)) continue;
+    const updated = { ...history };
+    let languageChanged = false;
+
+    for (const difficulty of ['easy', 'medium', 'hard', 'ielts'] as const) {
+      const entry = updated[difficulty];
+      if (!entry) continue;
+      let entryChanged = false;
+      const sets = entry.sets.map(set => {
+        if (set.source !== 'builtin') return set;
+        let setChanged = false;
+        const sentences = set.sentences.map(sentence => {
+          if (!Object.prototype.hasOwnProperty.call(sentence, 'phoneticFocus')) return sentence;
+          const { phoneticFocus: _legacyPhoneticFocus, ...cleanSentence } = sentence;
+          setChanged = true;
+          return cleanSentence;
+        });
+        if (!setChanged) return set;
+        entryChanged = true;
+        return { ...set, sentences };
+      });
+      if (entryChanged) {
+        updated[difficulty] = { ...entry, sets };
+        languageChanged = true;
+      }
+    }
+
+    if (languageChanged) {
+      next[languageCode as ShadowingLanguageCode] = updated;
+      changed = true;
+    }
+  }
+
+  return { histories: next, changed };
+}
+
 export async function loadShadowingLanguageHistories(): Promise<ShadowingLanguageHistories> {
   try {
     const stored = await Preferences.get({ key: SHADOWING_LANGUAGE_HISTORY_KEY });
@@ -155,10 +203,11 @@ export async function loadShadowingLanguageHistories(): Promise<ShadowingLanguag
         const multilingual = mergeCurrentMultilingualSeedBanks(withIelts);
         const englishIelts = mergeEnglishIeltsStarterSets(multilingual.histories);
         const merged = { histories: englishIelts.histories, changed: multilingual.changed || englishIelts.changed };
-        if (changed || merged.changed || JSON.stringify(merged.histories) !== JSON.stringify(parsed)) {
-          await saveShadowingLanguageHistories(merged.histories);
+        const cleaned = stripLegacyBuiltinPhoneticFocus(merged.histories);
+        if (changed || merged.changed || cleaned.changed || JSON.stringify(cleaned.histories) !== JSON.stringify(parsed)) {
+          await saveShadowingLanguageHistories(cleaned.histories);
         }
-        return merged.histories;
+        return cleaned.histories;
       }
     }
   } catch (error) {
@@ -178,9 +227,10 @@ export async function loadShadowingLanguageHistories(): Promise<ShadowingLanguag
 export async function saveShadowingLanguageHistories(
   histories: ShadowingLanguageHistories
 ): Promise<void> {
+  const cleaned = stripLegacyBuiltinPhoneticFocus(histories).histories;
   await Preferences.set({
     key: SHADOWING_LANGUAGE_HISTORY_KEY,
-    value: JSON.stringify(histories)
+    value: JSON.stringify(cleaned)
   });
 }
 
