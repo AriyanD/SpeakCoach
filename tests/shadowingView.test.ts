@@ -7,6 +7,7 @@ import { clearLastShadowingAttempt } from '../src/services/shadowingTelemetry';
 import { clearAllRuntimeFailures } from '../src/services/tierManager';
 import { saveSelectedShadowingLanguage } from '../src/services/shadowingLanguageHistory';
 import * as ttsService from '../src/services/ttsService';
+import * as translationService from '../src/services/translationService';
 import { TtsLanguageRequiresApiError } from '../src/services/ttsService';
 
 describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallback & Diagnostics)', () => {
@@ -21,6 +22,41 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     networkMonitor.setOnline(true);
     // Automatic audio preparation is available unless a test says otherwise.
     vi.spyOn(ttsService, 'getOfflineAudioPrepBlockReason').mockResolvedValue(null);
+  });
+
+  it('keeps grammar follow-up messages as text when they contain HTML markup', async () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const maliciousMarkup = '<img src=x onerror=alert(1)>';
+    vi.spyOn(translationService, 'translateShadowingText').mockResolvedValue({
+      text: '[[MEANING]]\\nA grammar explanation.',
+      providerName: 'Test provider',
+      modelName: 'test-model',
+      account: 'primary'
+    });
+    vi.spyOn(translationService, 'askGrammarFollowUp').mockResolvedValue({
+      text: maliciousMarkup,
+      providerName: 'Test provider',
+      modelName: 'test-model',
+      account: 'primary'
+    });
+
+    await bootstrapApp(root, 'shadowing');
+    const translationInput = root.querySelector<HTMLTextAreaElement>('#sh-translation-input');
+    expect(translationInput).not.toBeNull();
+    translationInput!.value = 'A sample sentence.';
+    translationInput!.dispatchEvent(new Event('input', { bubbles: true }));
+    root.querySelector<HTMLButtonElement>('#sh-grammar-btn')?.click();
+    await vi.waitFor(() => expect(root.querySelector('#sh-grammar-result')).not.toBeNull());
+
+    const chatInput = root.querySelector<HTMLTextAreaElement>('#sh-grammar-chat-input');
+    expect(chatInput).not.toBeNull();
+    chatInput!.value = 'Please explain this markup.';
+    chatInput!.dispatchEvent(new Event('input', { bubbles: true }));
+    root.querySelector<HTMLButtonElement>('#sh-grammar-chat-send')?.click();
+    await vi.waitFor(() => expect(root.querySelector('#sh-grammar-chat-messages')?.textContent).toContain(maliciousMarkup));
+    expect(root.querySelector('#sh-grammar-chat-messages img')).toBeNull();
+    root.remove();
   });
 
   it('shows a non-layout popup near Play when the selected language requires an online TTS API', async () => {
