@@ -30,5 +30,5 @@ if (source.includes('tar_1.extract(') && !source.includes('tar_1.default.extract
     .replace('tar_1.default.extract(', 'tar_1.extract(');
 
   writeFileSync(templatePath, patched, 'utf8');
-  console.log('[postinstall] Patched Capacitor CLI 6.2.3 to use the named tar.extract export from secure tar 7.x.');
+  console.log('[postinstall] Patched Capacitor CLI 6.2.3 to use the named tar.extract export from secure tar 8.x.');
 }
