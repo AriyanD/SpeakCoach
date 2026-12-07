@@ -82,7 +82,7 @@ describe('Built-in Voice Generators UI', () => {
     const html = renderOfflineTtsSettingsHtml(settings, status);
     expect(html).not.toContain('offline-tts-language-note');
     expect(html).not.toContain('when an online API is unavailable');
-    expect(html).toContain('No offline model is available for Persian and Chinese');
+    expect(html).toContain('No offline neural model is available for Persian and Chinese. Use an online API or Android system voice for these languages.');
     const previewAt = html.indexOf('id="offline-tts-preview"');
     expect(html.indexOf('data-offline-picker="offline-tts-voice"')).toBeLessThan(previewAt);
     expect(previewAt).toBeLessThan(html.indexOf('id="offline-tts-status"'));
@@ -111,7 +111,7 @@ describe('Offline TTS model locale compatibility', () => {
   });
 
   it('detects Supertonic language support for every region of its 31 languages', () => {
-    for (const locale of ['en-US', 'en-GB', 'de-DE', 'sv-SE', 'nl-NL', 'ru-RU', 'tr-TR', 'ar-SA', 'ko-KR', 'ja-JP', 'es-ES', 'fr-FR', 'it-IT', 'pt-PT', 'pt-BR', 'in-ID']) {
+    for (const locale of ['en-US', 'en-GB', 'de-DE', 'sv-SE', 'nl-NL', 'ru-RU', 'tr-TR', 'ar-SA', 'ko-KR', 'ja-JP', 'es-ES', 'fr-FR', 'it-IT', 'pt-PT', 'pt-BR', 'id-ID', 'in-ID']) {
       expect(isOfflineTtsLocaleSupported('supertonic', locale, 'F1')).toBe(true);
     }
   });

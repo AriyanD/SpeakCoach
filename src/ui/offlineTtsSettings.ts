@@ -89,7 +89,7 @@ export function renderOfflineTtsSettingsHtml(settings: AppSettings, status: Offl
         <span class="stitch-head-icon"><svg class="stitch-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 4V6l-5 4H3Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a9 9 0 0 1 0 11"/></svg></span>
         <h2 class="card-title" id="offline-tts-title">Built-in Voice Generator</h2>
       </div>
-      <p class="card-subtitle">Choose how SpeakCoach's built-in voice generation engine creates speech. Phonon and PocketTTS are English-only downloads; Supertonic 3 covers 31 languages with the same ten voices. No offline model is available for Persian and Chinese, so an API must be used for those two languages.</p>
+      <p class="card-subtitle">Choose how SpeakCoach's built-in voice generation engine creates speech. Phonon and PocketTTS are English-only downloads; Supertonic 3 covers 31 languages with the same ten voices. No offline neural model is available for Persian and Chinese. Use an online API or Android system voice for these languages.</p>
       <div class="form-grid offline-tts-grid">
         ${renderPicker('offline-tts-priority','Speech source priority',settings.ttsPriority,[
           ['offline-first','Built-in Voice Generator → API → Android'],

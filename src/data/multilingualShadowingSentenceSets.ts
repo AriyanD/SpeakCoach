@@ -17,9 +17,7 @@ export function getInitialMultilingualShadowingSets(
   if (difficulty === 'ielts') return [];
   // Languages added for Supertonic 3 (for example Polish or Hindi) ship without
   // pre-generated sentences; the learner creates the first set with an API.
-  const banks = MULTILINGUAL_SHADOWING_SENTENCE_BANKS as unknown as
-    Partial<Record<string, Record<'easy' | 'normal' | 'hard', string[][]>>>;
-  const bank = banks[languageCode];
+  const bank = MULTILINGUAL_SHADOWING_SENTENCE_BANKS[languageCode];
   if (!bank) return [];
   const sourceLevel = difficulty === 'medium' ? 'normal' : difficulty;
   const groups = bank[sourceLevel];

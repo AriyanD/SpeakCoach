@@ -14,6 +14,8 @@ export interface ShadowingLanguage {
   usesWordSegmentation: boolean;
 }
 
+// First 12 follow the 2026 Instituto Cervantes / Duolingo learner-registration ranking.
+// Remaining languages are ordered approximately by learner popularity where comparable global data is limited.
 export const SHADOWING_LANGUAGES: readonly ShadowingLanguage[] = [
   { code: 'en', locale: 'en-US', label: 'English', nativeName: 'English', promptName: 'English', usesWordSegmentation: true },
   { code: 'es', locale: 'es-ES', label: 'Spanish', nativeName: 'Español', promptName: 'Spanish', usesWordSegmentation: true },

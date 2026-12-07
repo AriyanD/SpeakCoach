@@ -1,14 +1,25 @@
-import { describe, expect, it } from 'vitest';
-import { createEmptyShadowingSetHistory, makeSeedHistory } from '../src/services/shadowingSetHistory';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createEmptyShadowingSetHistory, makeSeedHistory, SHADOWING_HISTORY_KEY } from '../src/services/shadowingSetHistory';
 import { getSupportedMultilingualSentenceLanguages } from '../src/data/multilingualShadowingSentenceSets';
 import { SHADOWING_LANGUAGES } from '../src/data/shadowingLanguages';
 import {
   getShadowingHistoryForLanguage,
+  loadShadowingLanguageHistories,
+  SHADOWING_LANGUAGE_HISTORY_KEY,
   setShadowingHistoryForLanguage,
   type ShadowingLanguageHistories
 } from '../src/services/shadowingLanguageHistory';
 
+const preferencesMemory = vi.hoisted(() => new Map<string, string>());
+vi.mock('@capacitor/preferences', () => ({
+  Preferences: {
+    get: async ({ key }: { key: string }) => ({ value: preferencesMemory.get(key) ?? null }),
+    set: async ({ key, value }: { key: string; value: string }) => { preferencesMemory.set(key, value); }
+  }
+}));
+
 describe('language-specific Shadowing history', () => {
+  beforeEach(() => { preferencesMemory.clear(); localStorage.clear(); });
   it('provides five complete offline starter sets at each difficulty for every non-English app language', () => {
     // Languages added for Supertonic 3 intentionally ship without pre-generated sentences.
     const generatedOnly = new Set(['bg', 'cs', 'da', 'el', 'et', 'fi', 'hi', 'hr', 'hu', 'id', 'lt', 'lv', 'pl', 'ro', 'sk', 'sl', 'uk', 'vi']);
@@ -46,6 +57,83 @@ describe('language-specific Shadowing history', () => {
     expect(empty.medium.sets).toEqual([]);
     expect(empty.hard.sets).toEqual([]);
     expect(empty.easy.activeSetId).toBe('');
+  });
+
+  it('adds English IELTS starters without losing saved AI sets, translations or the active position', async () => {
+    const english = makeSeedHistory('en');
+    const legacySentences = english.easy.sets[0].sentences.map((sentence, index) => ({
+      ...sentence,
+      id: `legacy-ielts-${index + 1}`,
+      difficulty: 'ielts' as const,
+      text: `A saved IELTS answer sentence number ${index + 1} remains available for practice.`,
+      ...(index === 3 ? { translations: { fa: 'ترجمهٔ ذخیره‌شده' } } : {})
+    }));
+    english.ielts = {
+      sets: [{ id: 'legacy-ai-ielts', source: 'ai', createdAt: 123, sentences: legacySentences }],
+      activeSetId: 'legacy-ai-ielts',
+      activeSentenceIndex: 7
+    };
+    preferencesMemory.set(SHADOWING_LANGUAGE_HISTORY_KEY, JSON.stringify({ en: english }));
+
+    const loaded = await loadShadowingLanguageHistories();
+    const ielts = loaded.en!.ielts;
+
+    expect(ielts.sets).toHaveLength(6);
+    expect(ielts.sets.slice(0, 5).every(set => set.source === 'builtin')).toBe(true);
+    expect(ielts.sets[5].id).toBe('legacy-ai-ielts');
+    expect(ielts.sets[5].sentences[3].translations?.fa).toBe('ترجمهٔ ذخیره‌شده');
+    expect(ielts.activeSetId).toBe('legacy-ai-ielts');
+    expect(ielts.activeSentenceIndex).toBe(7);
+    const persisted = JSON.parse(preferencesMemory.get(SHADOWING_LANGUAGE_HISTORY_KEY)!);
+    expect(persisted.en.ielts.sets).toHaveLength(6);
+  });
+
+  it('adds IELTS starter sets only to English when upgrading language histories without an IELTS bucket', async () => {
+    const english = makeSeedHistory('en');
+    const swedish = makeSeedHistory('sv');
+    const legacy = {
+      en: { easy: english.easy, medium: english.medium, hard: english.hard },
+      sv: { easy: swedish.easy, medium: swedish.medium, hard: swedish.hard }
+    };
+    preferencesMemory.set(SHADOWING_LANGUAGE_HISTORY_KEY, JSON.stringify(legacy));
+
+    const loaded = await loadShadowingLanguageHistories();
+
+    expect(loaded.en!.ielts.sets).toHaveLength(5);
+    expect(loaded.en!.ielts.sets.every(set => set.source === 'builtin')).toBe(true);
+    expect(loaded.sv!.ielts.sets).toHaveLength(0);
+    expect(loaded.en!.easy.sets).toHaveLength(5);
+    expect(loaded.sv!.easy.sets).toHaveLength(5);
+  });
+
+  it('migrates the legacy English v2 history and adds IELTS starters without discarding its sets', async () => {
+    const legacyEnglish = makeSeedHistory('en');
+    const legacyAi = legacyEnglish.easy.sets[0].sentences.map((sentence, index) => ({
+      ...sentence,
+      id: `legacy-easy-ai-${index + 1}`,
+      text: `A previous English AI sentence number ${index + 1} remains saved.`
+    }));
+    legacyEnglish.easy.sets.push({
+      id: 'legacy-easy-ai-set',
+      source: 'ai',
+      createdAt: 456,
+      sentences: legacyAi
+    });
+    legacyEnglish.easy.activeSetId = 'legacy-easy-ai-set';
+    legacyEnglish.easy.activeSentenceIndex = 5;
+    const legacyWithoutIelts = {
+      easy: legacyEnglish.easy,
+      medium: legacyEnglish.medium,
+      hard: legacyEnglish.hard
+    };
+    preferencesMemory.set(SHADOWING_HISTORY_KEY, JSON.stringify(legacyWithoutIelts));
+
+    const loaded = await loadShadowingLanguageHistories();
+
+    expect(loaded.en!.easy.sets.at(-1)?.id).toBe('legacy-easy-ai-set');
+    expect(loaded.en!.easy.activeSetId).toBe('legacy-easy-ai-set');
+    expect(loaded.en!.easy.activeSentenceIndex).toBe(5);
+    expect(loaded.en!.ielts.sets).toHaveLength(5);
   });
 
   it('keeps language histories isolated when switching languages', () => {
