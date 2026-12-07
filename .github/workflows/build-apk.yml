@@ -4,35 +4,11 @@ on:
   push:
     branches:
       - main
-      - NEW
-      - refine/settings-ielts-dark-palette
-      - tts
-      - TTS
-      - chore/architecture-performance-maintenance
-      - fix/generation-variety-review
-      - fix/tts-streaming-reliability
-      - fix/tts-streaming-reliability-2
-      - fix/settings-stitch-width
-      - NEW-2
-      - new2
-      - setting+questiongeneration
-      - jadid
-      - jadid-backup-5
-      - NEW2movazi
-      - NEW3
-      - New1
-      - New2
-      - New3
-      - New4
-      - New5
     tags:
       - 'v*'
   pull_request:
     branches:
       - main
-      - feature/shadowing-fixes-and-ui-cleanup
-      - feat/ielts-generation-quality
-      - New1
   workflow_dispatch:
 
 permissions:
