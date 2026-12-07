@@ -506,7 +506,7 @@ function renderVadWaveformSection(vad?: WavVadAnalysisResult): string {
   const barsHtml = vad.waveformBins
     .map((b) => {
       const hPct = Math.max(12, Math.round(b.amplitude * 100));
-      return `<div class="vad-bar ${b.state}" data-vad-state="${b.state}" style="height: ${hPct}%" title="${b.startMs}-${b.endMs}ms (${b.state})"></div>`;
+      return `<div class="vad-bar ${escapeHtml(b.state)}" data-vad-state="${escapeHtml(b.state)}" style="height: ${hPct}%" title="${b.startMs}-${b.endMs}ms (${escapeHtml(b.state)})"></div>`;
     })
     .join('');
 
@@ -526,7 +526,7 @@ function renderVadWaveformSection(vad?: WavVadAnalysisResult): string {
       <div class="card-subtitle" id="sh-vad-metrics">
         Speech: <strong>${vad.speechDurationMs} ms</strong> (Expected: ${vad.expectedDurationMs} ms · Rate: ${Math.round(
           vad.speakingRateRatio * 100
-        )}% ${vad.speakingRateLabel}) ·
+        )}% ${escapeHtml(vad.speakingRateLabel)}) ·
         Leading Silence: <strong>${vad.leadingSilenceMs} ms</strong> ·
         Trailing Silence: <strong>${vad.trailingSilenceMs} ms</strong>
       </div>
@@ -612,7 +612,7 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
                    <span>${escapeHtml(spokenTimes)} vs ${escapeHtml(modelTimes)} (${ratioPct}%)${escapeHtml(speedText)}</span>
                  </div>
                  <div class="timing-track">
-                   <div class="timing-fill ${speedClass}" style="width: ${barWidth}%"></div>
+                   <div class="timing-fill ${escapeHtml(speedClass)}" style="width: ${barWidth}%"></div>
                  </div>
                </div>
              `;
@@ -653,7 +653,7 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
           <div class="metric-tile metric-tile-overall"><div class="metric-value" id="sh-overall-score">${report.overallScore}</div><div class="metric-label">Overall score</div></div>
           <div class="metric-tile"><div class="metric-value" id="sh-pron-score">${report.pronunciationScore}</div><div class="metric-label">${report.activeTier.tier >= 2 ? 'Word match' : 'Pronunciation assessment'}</div></div>
           <div class="metric-tile"><div class="metric-value" id="sh-fluency-score">${report.fluencyScore}</div><div class="metric-label">Fluency${isOfflineMode ? ' (approx.)' : ''}</div></div>
-          <div class="metric-tile"><div class="metric-value" id="sh-pace-score">${report.paceScore}</div><div class="metric-label">Pace${isOfflineMode ? ' (approx.)' : ''} (${report.overallPaceLabel})</div></div>
+          <div class="metric-tile"><div class="metric-value" id="sh-pace-score">${report.paceScore}</div><div class="metric-label">Pace${isOfflineMode ? ' (approx.)' : ''} (${escapeHtml(report.overallPaceLabel)})</div></div>
           <div class="metric-tile"><div class="metric-value" id="sh-complete-score">${report.completenessScore}%</div><div class="metric-label">Completeness</div></div>
         `}
       </div>
