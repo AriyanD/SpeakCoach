@@ -1,7 +1,6 @@
 import type { ShadowingDifficulty, ShadowingSentence } from './shadowingBank';
 import { countShadowingLanguageUnits, type ShadowingLanguageCode } from './shadowingLanguages';
 import { MULTILINGUAL_SHADOWING_SENTENCE_BANKS } from './multilingualShadowingSentenceBankData';
-import { buildMultilingualPhoneticFocus } from './multilingualPhoneticFocus';
 import { ARABIC_PHONETIC_FOCUS_NOTES } from './arabicPhoneticFocusNotes';
 import { GERMAN_PHONETIC_FOCUS_NOTES } from './germanPhoneticFocusNotes';
 
@@ -29,15 +28,12 @@ export function getInitialMultilingualShadowingSets(
     difficulty,
     topic: `${TOPICS[difficulty]} · Set ${groupIndex + 1}`,
     text,
-    // Arabic and German have individually curated notes for all 300 offline sentences.
-    // Other languages retain the language-aware rule builder until their editorial pass.
-    phoneticFocus: languageCode === 'ar'
-      ? ARABIC_PHONETIC_FOCUS_NOTES[(difficulty === 'easy' ? 0 : difficulty === 'medium' ? 100 : 200) + groupIndex * 20 + sentenceIndex]
-        ?? buildMultilingualPhoneticFocus(text, languageCode)
+    // Only English, Arabic and German ship curated pronunciation-focus explanations.
+    ...(languageCode === 'ar'
+      ? { phoneticFocus: ARABIC_PHONETIC_FOCUS_NOTES[(difficulty === 'easy' ? 0 : difficulty === 'medium' ? 100 : 200) + groupIndex * 20 + sentenceIndex] }
       : languageCode === 'de'
-        ? GERMAN_PHONETIC_FOCUS_NOTES[(difficulty === 'easy' ? 0 : difficulty === 'medium' ? 100 : 200) + groupIndex * 20 + sentenceIndex]
-          ?? buildMultilingualPhoneticFocus(text, languageCode)
-        : buildMultilingualPhoneticFocus(text, languageCode),
+        ? { phoneticFocus: GERMAN_PHONETIC_FOCUS_NOTES[(difficulty === 'easy' ? 0 : difficulty === 'medium' ? 100 : 200) + groupIndex * 20 + sentenceIndex] }
+        : {}),
     expectedTotalDurationMs: Math.max(
       1800,
       Math.round(countShadowingLanguageUnits(text, languageCode) * 320 + 450)
