@@ -778,7 +778,6 @@ export async function renderSettingsView(
       <div class="card-header stitch-card-header">
         <span class="stitch-head-icon">${STITCH_ICON.tune}</span>
         <h2 class="card-title" id="ai-provider-settings-title">AI provider settings</h2>
-        <span class="settings-api-required-label">Required</span>
       </div>
       <p class="card-subtitle settings-provider-intro">
         An API connection is required for core AI features, including generating IELTS questions, evaluating answers, and creating new Shadowing sentences. Basic device-based speech tools may still work without an API, but connecting providers improves voice generation and speech-to-text quality and reliability. Requests are sent directly from your device.
