@@ -11,6 +11,7 @@ export interface SecureKeyPluginInterface {
 const SecureKeyNative = registerPlugin<SecureKeyPluginInterface>('SecureKey');
 
 const KEY_PREFIX = 'speakcoach.securekey.v1.';
+const browserKeys = new Map<string, string>();
 
 function buildKeyId(slotId: SlotId, providerId: string, account: 'primary' | 'secondary' = 'primary'): string {
   return `${KEY_PREFIX}${slotId}.${providerId}${account === 'secondary' ? '.secondary' : ''}`;
@@ -65,28 +66,22 @@ async function writeNativeKey(keyId: string, value: string): Promise<void> {
 }
 
 async function writeBrowserKey(keyId: string, value: string): Promise<void> {
-  try {
-    if (value) await Preferences.set({ key: keyId, value });
-    else await Preferences.remove({ key: keyId });
-    const check = await Preferences.get({ key: keyId });
-    if ((check?.value ?? '') !== value) throw new Error('Preferences read-back verification failed.');
-    if (typeof localStorage !== 'undefined') {
-      if (value) localStorage.setItem(keyId, value);
-      else localStorage.removeItem(keyId);
-    }
-    return;
-  } catch (error) {
-    if (typeof localStorage === 'undefined') {
-      throw new Error(`Could not persist the API key: ${error instanceof Error ? error.message : String(error)}`);
-    }
-  }
+  // Browser builds are development/preview only. Never persist API credentials
+  // in Web Storage; keep them in memory for the lifetime of this page instead.
+  if (value) browserKeys.set(keyId, value);
+  else browserKeys.delete(keyId);
+}
 
-  // localStorage is a browser/test-only fallback, never an Android fallback.
-  if (value) localStorage.setItem(keyId, value);
-  else localStorage.removeItem(keyId);
-  if ((localStorage.getItem(keyId) ?? '') !== value) {
-    throw new Error('Could not verify the API key in browser storage.');
-  }
+async function loadBrowserKey(keyId: string): Promise<string> {
+  const cached = browserKeys.get(keyId);
+  if (cached !== undefined) return cached;
+
+  // One-time compatibility migration for browser keys saved by older builds.
+  const legacy = await readLegacyKey(keyId);
+  if (!legacy) return '';
+  browserKeys.set(keyId, legacy);
+  await removeLegacyCopies(keyId);
+  return legacy;
 }
 
 export async function saveApiKey(
@@ -146,14 +141,7 @@ export async function loadApiKeyStrict(
     return legacy;
   }
 
-  try {
-    const result = await Preferences.get({ key: keyId });
-    if (typeof result?.value === 'string' && result.value.length > 0) return result.value;
-  } catch {
-    // Browser/test fallback.
-  }
-  if (typeof localStorage !== 'undefined') return localStorage.getItem(keyId) ?? '';
-  return '';
+  return loadBrowserKey(keyId);
 }
 
 /**

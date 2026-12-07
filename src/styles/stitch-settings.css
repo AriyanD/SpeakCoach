@@ -241,6 +241,17 @@ html .stitch-scope .provider-test-results { gap:8px; margin:0; }
 html .stitch-scope .settings-connection-tests { display:flex; flex-direction:column; gap:8px; }
 html .stitch-scope .settings-save-status { margin:0; }
 
+/* Built-in Voice Generator card: actions sit directly under the pickers and share the section's 12px rhythm. */
+html .stitch-scope .offline-tts-card .offline-tts-action-stack { display:flex; flex-direction:column; gap:12px; margin:0; padding:0; border:0; }
+html .stitch-scope .offline-tts-card .offline-tts-action-stack .btn { width:100%; margin:0; }
+html .stitch-scope .offline-tts-card .offline-tts-preview-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+html .stitch-scope .offline-tts-card .offline-tts-play-icon { width:16px; height:16px; flex:none; fill:currentColor; stroke:none; }
+html .stitch-scope .offline-tts-card .offline-tts-transfer-row { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin:0; padding:0; border:0; }
+html .stitch-scope .offline-tts-card .offline-tts-transfer-row .btn { width:100%; min-width:0; margin:0; padding:8px; text-align:center; }
+html .stitch-scope .offline-tts-card .offline-tts-remove-row { margin:0; padding:0; border:0; }
+html .stitch-scope .offline-tts-card .offline-tts-remove-row .btn { width:100%; margin:0; }
+html .stitch-scope .offline-tts-card .offline-tts-license-links { margin:0; color:var(--text-muted); font-size:clamp(8px, calc((100vw - 48px) / 33), 11px); line-height:1.4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
 /* Backup & restore */
 html .stitch-scope .backup-section { margin:0; padding:0; display:flex; flex-direction:column; gap:8px; border:0; border-radius:0; background:transparent; }
 html .stitch-scope .backup-section + .backup-section { padding-top:12px; border-top:1px solid var(--border); }

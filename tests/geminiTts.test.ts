@@ -16,6 +16,14 @@ import {
 } from '../src/services/ttsService';
 import type { HttpOptions, HttpResponse } from '@capacitor/core';
 
+function isOfficialGeminiUrl(value: string): boolean {
+  try {
+    return new URL(value).hostname.toLowerCase() === 'generativelanguage.googleapis.com';
+  } catch {
+    return false;
+  }
+}
+
 class ImmediateAudioMock {
   onended: ((event?: Event) => void) | null = null;
   onerror: ((event?: Event) => void) | null = null;
@@ -497,7 +505,7 @@ describe('Gemini TTS Adapter & PCM-to-WAV Conversion (Task F6)', () => {
       const result = await speakSentenceWithTierFallback('A short TTS failover test.', {
         transport: async opts => {
           attemptedUrls.push(opts.url);
-          if (opts.url.includes('generativelanguage.googleapis.com')) {
+          if (isOfficialGeminiUrl(opts.url)) {
             return { url: opts.url, status: 401, headers: {}, data: { error: { message: 'Primary TTS key rejected' } } };
           }
           return {
@@ -507,7 +515,7 @@ describe('Gemini TTS Adapter & PCM-to-WAV Conversion (Task F6)', () => {
         }
       });
 
-      expect(attemptedUrls.some(url => url.includes('generativelanguage.googleapis.com'))).toBe(true);
+      expect(attemptedUrls.some(url => isOfficialGeminiUrl(url))).toBe(true);
       expect(attemptedUrls.some(url => url.includes('/audio/speech'))).toBe(true);
       expect(result.activeTier.providerId).toBe('openai_tts');
       expect(result.activeTier.detailLabel).toContain('API 2');

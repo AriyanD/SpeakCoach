@@ -6,6 +6,8 @@
 
 **Multilingual shadowing and English IELTS Speaking practice for Android — bring your own AI, no backend, your keys stay on your phone.**
 
+Shadowing practice supports **33 languages:** English, Spanish, French, Japanese, German, Korean, Italian, Chinese, Portuguese, Russian, Hindi, Arabic, Turkish, Dutch, Swedish, Indonesian, Vietnamese, Polish, Ukrainian, Greek, Romanian, Danish, Finnish, Czech, Hungarian, Croatian, Bulgarian, Slovak, Slovenian, Lithuanian, Latvian, Estonian and Persian.
+
 [English](README.md) · [فارسی](README.fa.md)
 
 [![Latest release](https://img.shields.io/github/v/release/AriyanD/SpeakCoach?label=release)](https://github.com/AriyanD/SpeakCoach/releases/latest)
@@ -71,7 +73,7 @@
 
 SpeakCoach is a practice coach for people who want to practise speaking in multiple languages and prepare for the IELTS Speaking test in English. It has two main tools:
 
-- **Shadowing Trainer** – listen to a sentence, repeat it, and get word-level feedback on what you said and how closely your timing followed the model. Its built-in sentence library supports 15 languages: Arabic, Chinese, Dutch, English, French, German, Italian, Japanese, Korean, Persian, European Portuguese, Russian, Spanish, Swedish and Turkish.
+- **Shadowing Trainer** – listen to a sentence, repeat it, and get word-level feedback on what you said and how closely your timing followed the model. Its language picker supports 33 languages. The bundled offline sentence library covers 15 languages: Arabic, Chinese, Dutch, English, French, German, Italian, Japanese, Korean, Persian, European Portuguese, Russian, Spanish, Swedish and Turkish. The 18 additional languages start with an empty history and need an online API to generate their first sentence set.
 - **IELTS Speaking** – practise Full test, Part 1, Part 2 (with a preparation timer and notes) or Part 3 using the bundled starter tests or AI-generated question sets, then receive a practice-estimate evaluation.
 
 There is **no SpeakCoach server and no subscription**. For online AI features, you connect your own providers (for example Google Gemini or Groq/Whisper), and the app communicates with them directly from your device. **SpeakCoach also includes a built-in offline text-to-speech engine:** after you download a compatible voice model, it can generate speech on your device without requiring a TTS API.
@@ -85,7 +87,7 @@ There is **no SpeakCoach server and no subscription**. For online AI features, y
 ### Shadowing
 - Built-in multilingual sentence library by **language**, **topic** and **difficulty** (Easy / Medium / Hard).
 - **AI-generated sentence sets** (20 sentences) on demand, optionally on a topic you choose, with a **history** you can step back through.
-- A dedicated **IELTS sentence practice mode** with English-only, AI-generated 20-sentence sets and its own history. It does not mix in the multilingual offline starter library.
+- A dedicated **IELTS sentence practice mode** with five offline English-only starter sets (20 sentences each), plus AI-generated 20-sentence sets and its own history. It does not mix in the multilingual offline starter library.
 - Optional **automatic next-sentence playback** keeps a practice session moving hands-free.
 - Playback with **speed control** (normal and 0.72×), word-by-word alignment and timing, and replay of your own recording where available. Word replay indicates when a word is loading and when it is playing.
 - **Built-in offline Voice Generator:** choose and download an on-device neural voice model in Settings, then preview the selected voice. The built-in engines provide good English speech, so a separate TTS API is generally unnecessary for English practice. Phonon and PocketTTS are English-only; Supertonic 3 supports 31 languages (not Persian or Chinese) with an int8 CPU build of about 190 MB.
@@ -185,7 +187,7 @@ Requires Android 6.0 (API 23) or newer. Android 5.1 (API 22) and older are not s
 
 ## Build from source
 
-Requirements: Node.js 20+ and npm (JDK 21 and the Android SDK for APKs).
+Requirements: Node.js 22+ and npm (JDK 21 and the Android SDK for APKs).
 
 ```bash
 npm ci

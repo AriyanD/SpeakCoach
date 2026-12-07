@@ -70,7 +70,7 @@ export function buildShadowingPrompt(params: {
   const { min: minWords, max: maxWords } = SHADOWING_LENGTH_BANDS[params.difficulty];
   const topicValue = params.requestedTopic?.trim().slice(0, 48);
   const topic = topicValue ? `Topic: ${topicValue}.` : '';
-  const avoid = `AVOID openings: ${params.avoidOpenings.slice(-8).join(', ') || 'none'}; recent key words: ${params.avoidWords.slice(-8).join(', ') || 'none'}.`;
+  const avoid = `Avoid openings: ${params.avoidOpenings.slice(-8).join(', ') || 'none'}; avoid words: ${params.avoidWords.slice(-8).join(', ') || 'none'}.`;
   if (params.lightweight) {
     const opening = params.openingConstraint
       ? `Openings: ${params.openingConstraint.label}; first word must be one of [${params.openingConstraint.allowedFirstWords.join(', ')}].`

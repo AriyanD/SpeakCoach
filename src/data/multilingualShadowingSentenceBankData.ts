@@ -1,11 +1,15 @@
 import type { ShadowingLanguageCode } from './shadowingLanguages';
+import { ADDITIONAL_SHADOWING_BANKS_A } from './multilingualShadowingSentenceBankAdditionalA';
+import { ADDITIONAL_SHADOWING_BANKS_B } from './multilingualShadowingSentenceBankAdditionalB';
+import { ADDITIONAL_SHADOWING_BANKS_C } from './multilingualShadowingSentenceBankAdditionalC';
 
 export type MultilingualSeedLevel = 'easy' | 'normal' | 'hard';
 export type MultilingualSeedGroups = Record<MultilingualSeedLevel, string[][]>;
 
-// Imported from AriyanD/test (schema v1): 14 languages, 210 approved groups, 4,200 unique sentences.
+// Bundled offline banks: 32 languages, 480 groups and 9,600 unique sentences.
+// Includes 14 original banks plus 18 quality-gated banks imported from AriyanD/test.
 // English remains in shadowingBankData.ts and is intentionally not duplicated here.
-export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Record<Exclude<ShadowingLanguageCode, 'en'>, MultilingualSeedGroups> = {
+export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Partial<Record<Exclude<ShadowingLanguageCode, 'en'>, MultilingualSeedGroups>> = {
   "ar": {
     "easy": [
       [
@@ -98,7 +102,7 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Record<Exclude<ShadowingLang
       ],
       [
         "ذهبتُ إلى البنك أمسِ لأفتحَ حسابًا جديدًا.",
-        "هل تستطيعُ أن تساعدَني في حلِّ هذا التمرين؟",
+        "أغسل يديّ قبل تناول الطعام وبعد العودة إلى المنزل.",
         "يجب أن نحجزَ الطاولةَ قبل الساعة السابعة.",
         "تبدأ الدروسُ في المدرسة الساعةَ الثامنة صباحًا.",
         "عندما وصلتُ إلى المطار، كانت الرحلةُ قد تأخرت ساعةً.",
@@ -110,7 +114,7 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Record<Exclude<ShadowingLang
         "تعلمتُ الطبخَ مع أصدقائي في العطلة الصيفية.",
         "أرسلتُ الرسالةَ بالبريد الإلكتروني قبل ساعة.",
         "ذهب الطلابُ في رحلة إلى المتحف الوطني الأسبوعَ الماضي.",
-        "هل تفضّلُ الشايَ أم القهوةَ في الصباح؟",
+        "أرتب حقيبتي في المساء حتى لا أنسى كتبي صباحًا.",
         "يعملُ مهندسًا في شركة كبيرة منذ خمس سنوات.",
         "على الموظفِ أن يرتديَ البطاقةَ داخل المبنى.",
         "كتبتُ قائمةً بالأسئلة قبل المقابلة الوظيفية.",
@@ -755,7 +759,7 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Record<Exclude<ShadowingLang
         "¿Puedes ayudarme a llenar este formulario del banco?",
         "El profesor nos pidió leer dos capítulos antes del viernes.",
         "Cuando era niño, vivía cerca de una playa muy bonita.",
-        "¿Cuánto cuesta el billete de tren para Sevilla?",
+        "La panadería de la esquina prepara pan fresco cada mañana.",
         "Por favor, apaga el móvil cuando entres en el cine.",
         "Quiero aprender a tocar la guitarra este año.",
         "El hotel no tenía agua caliente, así que llamé a recepción.",
@@ -1432,7 +1436,7 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Record<Exclude<ShadowingLang
         "Nous avons visité un petit musée d'art moderne près de la gare.",
         "Demain, je vais passer mon examen de conduite à neuf heures.",
         "Mon collègue a organisé une réunion pour discuter du nouveau projet.",
-        "Il faut réserver une table à l'avance si on veut manger ici le samedi.",
+        "Le marché du quartier ouvre tôt et propose des fruits frais.",
         "Quand j'étais enfant, je jouais du piano tous les soirs.",
         "Vous pouvez payer avec une carte bancaire ou en espèces.",
         "Le bibliothécaire nous a expliqué comment emprunter des livres en ligne.",
@@ -4737,5 +4741,8 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Record<Exclude<ShadowingLang
         "在证据不足的情况下，与其急于给出结论，不如承认我们目前的认知仍然有限。"
       ]
     ]
-  }
+  },
+  ...ADDITIONAL_SHADOWING_BANKS_A,
+  ...ADDITIONAL_SHADOWING_BANKS_B,
+  ...ADDITIONAL_SHADOWING_BANKS_C
 };

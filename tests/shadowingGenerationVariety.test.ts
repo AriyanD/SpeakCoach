@@ -163,7 +163,7 @@ describe('Shadowing generation variety', () => {
     expect(samples[1]).toBeLessThan(100);
   });
 
-  it('builds a compact profile-aware prompt for all 15 languages and four levels', async () => {
+  it('builds a compact profile-aware prompt for every supported language and four levels', async () => {
     for (const language of SHADOWING_LANGUAGES) {
       expect(SHADOWING_LANGUAGE_PROFILES[language.code].foci.length).toBeGreaterThanOrEqual(10);
       for (const level of ['easy', 'medium', 'hard', 'ielts'] as const) {
@@ -176,7 +176,7 @@ describe('Shadowing generation variety', () => {
         });
         expect(prompt).toContain(SHADOWING_LANGUAGE_PROFILES[language.code].register);
         expect(prompt).toContain(slots.slots[0].focus);
-        expect(estimatePromptTokens(prompt)).toBeLessThan(600);
+        expect(estimatePromptTokens(prompt), `${language.code}/${level} prompt tokens`).toBeLessThan(600);
       }
     }
   });

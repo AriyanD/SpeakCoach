@@ -2,6 +2,7 @@ import { Preferences } from '@capacitor/preferences';
 import type { ShadowingDifficulty, ShadowingSentence } from '../data/shadowingBank';
 import { getInitialShadowingSets } from '../data/shadowingSentenceSets';
 import { getInitialMultilingualShadowingSets } from '../data/multilingualShadowingSentenceSets';
+import { getInitialIeltsShadowingSets } from '../data/ieltsShadowingStarterSets';
 import type { ShadowingLanguageCode } from '../data/shadowingLanguages';
 
 export interface ShadowingSentenceSet {
@@ -33,9 +34,12 @@ export function createEmptyShadowingSetHistory(): ShadowingSetHistory {
 export function makeSeedHistory(languageCode: ShadowingLanguageCode = 'en'): ShadowingSetHistory {
   const history = {} as ShadowingSetHistory;
   for (const difficulty of DIFFICULTIES) {
-    const initialSets = difficulty === 'ielts' ? [] : languageCode === 'en'
-      ? getInitialShadowingSets(difficulty)
-      : getInitialMultilingualShadowingSets(languageCode, difficulty);
+    // Offline IELTS starter sets are English-only; IELTS navigation remains available independently of the selected Shadowing language.
+    const initialSets = difficulty === 'ielts'
+      ? (languageCode === 'en' ? getInitialIeltsShadowingSets() : [])
+      : languageCode === 'en'
+        ? getInitialShadowingSets(difficulty)
+        : getInitialMultilingualShadowingSets(languageCode, difficulty);
     const sets = initialSets.map((sentences, index) => ({
       id: languageCode === 'en' ? `builtin-${difficulty}-${index + 1}` : `builtin-${languageCode}-${difficulty}-${index + 1}`,
       source: 'builtin' as const,
@@ -50,7 +54,7 @@ export function makeSeedHistory(languageCode: ShadowingLanguageCode = 'en'): Sha
 function isSentence(value: unknown): value is ShadowingSentence {
   const item = value as ShadowingSentence | null;
   return !!item && typeof item.id === 'string' && typeof item.text === 'string' &&
-    typeof item.topic === 'string' && typeof item.phoneticFocus === 'string' &&
+    typeof item.topic === 'string' && (item.phoneticFocus === undefined || typeof item.phoneticFocus === 'string') &&
     typeof item.expectedTotalDurationMs === 'number';
 }
 
@@ -83,7 +87,7 @@ export async function loadShadowingSetHistory(): Promise<ShadowingSetHistory> {
       if (isHistory(parsed)) {
         const upgraded = parsed as ShadowingSetHistory;
         if (!upgraded.ielts) {
-          upgraded.ielts = { sets: [], activeSetId: '', activeSentenceIndex: 0 };
+          upgraded.ielts = makeSeedHistory().ielts;
           await saveShadowingSetHistory(upgraded);
         }
         return upgraded;
@@ -175,7 +179,9 @@ export function appendShadowingSet(
     { id, source: 'ai' as const, createdAt: Date.now(), sentences: sentences.map(sentence => ({ ...sentence })) }
   ];
   // Keep the offline starter bank available; rotate only generated sets when the history is full.
-  const remainingAiSlots = Math.max(0, MAX_SHADOWING_SETS_PER_DIFFICULTY - builtInSets.length);
+  // IELTS now ships with five offline starters; allow up to fifteen total sets there.
+  const maxSets = difficulty === 'ielts' ? 15 : MAX_SHADOWING_SETS_PER_DIFFICULTY;
+  const remainingAiSlots = Math.max(0, maxSets - builtInSets.length);
   const retainedAiSets = remainingAiSlots > 0 ? aiSets.slice(-remainingAiSlots) : [];
   const nextSets: ShadowingSentenceSet[] = [...builtInSets, ...retainedAiSets];
   const next = {

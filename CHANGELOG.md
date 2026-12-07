@@ -1,7 +1,9 @@
 ## 1.4.4 — 2026-12-07
 
 ### Added
-- Added offline Shadowing sentence banks for 14 additional languages, with 300 approved starter sentences per language (Easy, Medium and Hard; five sets of 20 sentences per level). Together with the existing English bank, 15 practice languages now have about 4,500 offline starter sentences.
+- Added offline Shadowing sentence banks for 14 additional languages, with 300 approved starter sentences per language (Easy, Medium and Hard; five sets of 20 sentences per level). Together with the existing English bank, 15 languages now have about 4,500 offline starter sentences.
+- Expanded the Shadowing language picker to 33 languages. The first 12 follow the 2026 Instituto Cervantes / Duolingo learner-registration ranking; 18 additional languages start with an empty history and generate their first sentence set through an online API.
+- Added five offline English-only IELTS Shadowing starter sets (100 sentences total), while preserving previously generated IELTS sets, translations and the active position during migration.
 - Added a native Supertonic crash guard that detects interrupted native model operations and prevents automatic retries from repeatedly crashing the app. Manual voice preview remains available as an explicit recovery attempt.
 
 ### Improved

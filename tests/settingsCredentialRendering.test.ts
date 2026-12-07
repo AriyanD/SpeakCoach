@@ -52,7 +52,7 @@ describe('Settings credential rendering', () => {
     expect(coffeeLink?.target).toBe('_blank');
     expect(coffeeLink?.rel).toContain('noopener');
     expect(container.querySelector('#required-api-status')).not.toBeNull();
-    expect(container.querySelector('.settings-api-required-label')?.textContent).toContain('Required');
+    expect(container.querySelector('.settings-api-required-label')).toBeNull();
   });
   it('keeps API 2 disabled until enabled and clears its draft through the existing Not configured path', async () => {
     const current = await loadAllSlotsConfig();

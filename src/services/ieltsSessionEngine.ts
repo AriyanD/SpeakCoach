@@ -21,7 +21,7 @@ import {
 } from './ieltsLlmEvaluator';
 import { clearPreloadedSentenceAudio, preloadSentenceAudio, speakSentenceWithTierFallback, stopAllTts } from './ttsService';
 import { transcribeWithTier2WhisperOrFallback } from './whisperSttService';
-import { logIeltsSessionEvent } from './ieltsTelemetry';
+import { logIeltsSessionEvent, sanitizeIeltsEvaluationError } from './ieltsTelemetry';
 import { saveIeltsDraft } from '../storage/ieltsHistoryStore';
 import { loadAllSlotsConfig } from '../storage/localStore';
 import { isOnlineIeltsSttTier, resolveSlotTier } from './tierManager';
@@ -1203,10 +1203,11 @@ export class IeltsSessionController {
         return this.evaluationResult;
       } catch (evalErr: unknown) {
         if (!this.isSessionActive || this.stepRunToken !== token) return null;
-        const reason =
+        const rawReason =
           evalErr instanceof LlmEvaluationFailureError
             ? evalErr.reason
             : evalErr instanceof Error ? evalErr.message : 'Failed to evaluate IELTS session.';
+        const reason = sanitizeIeltsEvaluationError(rawReason) ?? 'IELTS evaluation failed; provider response omitted.';
         this.evaluationResult = null;
         this.evaluationError = reason;
         this.recordedWavs.clear();

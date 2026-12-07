@@ -14,6 +14,7 @@ public class SupertonicTextTest {
         assertEquals("en", SupertonicText.languageForLocale("en-US"));
         assertEquals("pt", SupertonicText.languageForLocale("pt-PT"));
         assertEquals("sv", SupertonicText.languageForLocale("sv_SE"));
+        assertEquals("id", SupertonicText.languageForLocale("id-ID"));
         assertEquals("id", SupertonicText.languageForLocale("in-ID"));
         assertEquals("ko", SupertonicText.languageForLocale("ko-KR"));
     }

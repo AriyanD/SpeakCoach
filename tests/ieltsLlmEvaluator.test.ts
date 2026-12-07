@@ -13,7 +13,7 @@ import {
   retryIeltsEvaluation
 } from '../src/services/ieltsLlmEvaluator';
 import type { IeltsAnswerInput } from '../src/services/ieltsOfflineEvaluator';
-import { clearIeltsSessionLogs, getIeltsSessionLogs } from '../src/services/ieltsTelemetry';
+import { clearIeltsSessionLogs, getIeltsSessionLogs, logIeltsSessionEvent } from '../src/services/ieltsTelemetry';
 import { generateIeltsSessionPlan } from './fixtures/legacyIeltsQuestionBank';
 import { networkMonitor } from '../src/services/networkMonitor';
 import { clearAllRuntimeFailures } from '../src/services/tierManager';
@@ -31,6 +31,14 @@ import {
 import { IeltsSessionController } from '../src/services/ieltsSessionEngine';
 import { renderIeltsHistoryView } from '../src/ui/IeltsHistoryView';
 import { renderIeltsResultView } from '../src/ui/IeltsResultView';
+
+function isOfficialGeminiUrl(value: string): boolean {
+  try {
+    return new URL(value).hostname.toLowerCase() === 'generativelanguage.googleapis.com';
+  } catch {
+    return false;
+  }
+}
 
 
 async function verifyEvaluator(providerId: 'openai_compat_eval' | 'gemini_eval'): Promise<void> {
@@ -304,7 +312,7 @@ describe('IELTS LLM Evaluator Engine (Stage 3.4 · Tier 1 & Fallback)', () => {
     const attemptedUrls: string[] = [];
     const transport = async (opts: HttpOptions): Promise<HttpResponse> => {
       attemptedUrls.push(opts.url);
-      if (opts.url.includes('generativelanguage.googleapis.com')) {
+      if (isOfficialGeminiUrl(opts.url)) {
         return { url: opts.url, status: 401, headers: {}, data: { error: { message: 'Primary key rejected' } } };
       }
       return {
@@ -314,7 +322,7 @@ describe('IELTS LLM Evaluator Engine (Stage 3.4 · Tier 1 & Fallback)', () => {
     };
 
     const result = await evaluateIeltsWithTierFallback({ answers: sampleAnswers, transport });
-    expect(attemptedUrls.some(url => url.includes('generativelanguage.googleapis.com'))).toBe(true);
+    expect(attemptedUrls.some(url => isOfficialGeminiUrl(url))).toBe(true);
     expect(attemptedUrls.some(url => url.includes('/chat/completions'))).toBe(true);
     expect(result.activeTier.providerId).toBe('openai_compat_eval');
     expect(result.activeTier.detailLabel).toContain('API 2');
@@ -368,6 +376,34 @@ describe('IELTS LLM Evaluator Engine (Stage 3.4 · Tier 1 & Fallback)', () => {
     expect(failureLog?.error).toContain('503');
   });
 
+  it('omits raw provider response content from IELTS error telemetry and diagnostic session logs', async () => {
+    await saveSlotConfig({ slotId: 'llm_evaluator', providerId: 'openai_compat_eval', baseUrl: 'https://api.openai.com/v1', modelOrVoice: 'gpt-4o-mini' });
+    await saveApiKey('llm_evaluator', 'openai_compat_eval', 'sk-test-live');
+    await verifyEvaluator('openai_compat_eval');
+    const privateAnswerSentinel = 'PRIVATE_CANDIDATE_ANSWER_MUST_NOT_APPEAR_IN_DIAGNOSTICS';
+    const malformedResponse = async (opts: HttpOptions): Promise<HttpResponse> => ({
+      status: 200, headers: { 'content-type': 'application/json' }, url: opts.url,
+      data: { choices: [{ message: { content: 'not valid JSON ' + privateAnswerSentinel } }] }
+    });
+    await expect(evaluateIeltsWithTierFallback({ answers: sampleAnswers, transport: malformedResponse })).rejects.toSatisfy((err: unknown) => {
+      expect(err).toBeInstanceOf(LlmEvaluationFailureError);
+      const failure = err as LlmEvaluationFailureError;
+      expect(failure.reason).not.toContain(privateAnswerSentinel);
+      expect(failure.rawError).not.toContain(privateAnswerSentinel);
+      expect(failure.snippet).toBeNull();
+      return true;
+    });
+    const telemetry = getLastLlmEvaluationTelemetry();
+    expect(telemetry.raw).toBeNull();
+    expect(telemetry.snippet).toBeNull();
+    expect(JSON.stringify(telemetry)).not.toContain(privateAnswerSentinel);
+    logIeltsSessionEvent({
+      event: 'status_change:evaluating->completed', status: 'completed',
+      error: 'OpenAI server error: ' + privateAnswerSentinel,
+      details: 'Evaluation failed: OpenAI server error: ' + privateAnswerSentinel
+    });
+    expect(JSON.stringify(getIeltsSessionLogs())).not.toContain(privateAnswerSentinel);
+  });
   it('succeeds when explicit HTTP 429 rate limits recover within the configured retry limit', async () => {
     await saveSlotConfig({
       slotId: 'llm_evaluator',

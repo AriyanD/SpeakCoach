@@ -267,7 +267,7 @@ export function parseLlmSessionPlanResponse(rawText: string, options: {
   }
 
   const timestamp = Date.now();
-  const sessionId = `session_llm_${timestamp}_${Math.random().toString(36).substring(2, 7)}`;
+  const sessionId = `session_llm_${timestamp}_${globalThis.crypto.randomUUID()}`;
 
   // 1. Part 1 questions — flexible property name matching
   const rawP1 = parsed.part1Questions ?? parsed.part1_questions ?? parsed.part_1_questions ?? parsed.part1;

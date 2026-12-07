@@ -302,7 +302,7 @@ export async function renderDiagnosticsView(
         </div>
         <span class="tier-badge ${isOnlineTier ? 'online' : 'offline'}">
           <span class="tier-dot"></span>
-          ${resolved.label}
+          ${escapeHtml(resolved.label)}
         </span>
       </div>
     `;

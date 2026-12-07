@@ -15,6 +15,12 @@ describe('Shadowing language registry', () => {
     expect(getShadowingLanguage('xx').code).toBe(DEFAULT_SHADOWING_LANGUAGE);
   });
 
+  it('orders the twelve most-learned languages first', () => {
+    expect(SHADOWING_LANGUAGES.slice(0, 12).map(language => language.code)).toEqual([
+      'en', 'es', 'fr', 'ja', 'de', 'ko', 'it', 'zh', 'pt', 'ru', 'hi', 'ar'
+    ]);
+  });
+
   it('keeps language codes unique and locales populated', () => {
     const codes = SHADOWING_LANGUAGES.map(language => language.code);
     expect(new Set(codes).size).toBe(codes.length);

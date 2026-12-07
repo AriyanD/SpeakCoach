@@ -273,7 +273,7 @@ function updateShadowingAudioGenerationProgress(container: HTMLElement, progress
       </mask>
     </defs>
     <circle r="42" stroke-width="6" opacity="0.25"/>
-    <path class="sh-auto-audio-progress-value" d="M0 -42 A42 42 0 1 1 -42 0" pathLength="100" stroke-width="6" stroke-dasharray="100 100" stroke-dashoffset="${offset}"/>
+    <path class="sh-auto-audio-progress-value" d="M0 -42 A42 42 0 1 1 0 42 A42 42 0 1 1 0 -42" pathLength="100" stroke-width="6" stroke-dasharray="100 100" stroke-dashoffset="${offset}"/>
     <path d="M-33 -9 H-21 L4 -22 V22 L-21 9 H-33 Z" stroke-width="3.5" mask="url(#sh-auto-audio-arrow-gap)"/>
     <path d="M15 -8 V8 M23.5 -15 V15 M32 -7 V7" stroke-width="4"/>
     <path d="M-5 -34 H5 V-19.8 H12.75 L0 0 L-12.75 -19.8 H-5 Z" fill="currentColor" stroke-width="2"/>
@@ -555,7 +555,7 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
       const statusMark = w.status === 'match' ? '✓' : w.status === 'mispronounced' ? '!' : w.status === 'missing' ? '−' : '+';
       const speedBadge =
         !drillMode && !isOfflineMode && w.speedLabel
-          ? `<span class="speed-tag ${w.speedLabel.replace(' ', '-')}">${w.speedLabel}</span>`
+          ? `<span class="speed-tag ${escapeHtml(w.speedLabel.replace(' ', '-'))}">${escapeHtml(w.speedLabel)}</span>`
           : '';
       const durationText = !drillMode && !isOfflineMode && w.spokenDurationMs ? ` · ${w.spokenDurationMs}ms` : '';
       const previous = w.referenceWord ? previousStatuses[w.referenceWord] : undefined;
@@ -572,11 +572,11 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
       const replayText = (w.referenceWord ?? w.spokenWord ?? '').trim();
       const activeWord = state.wordPlayback?.index === wordIndex;
       return `
-        <button type="button" class="word-chip ${w.status} ${activeWord ? 'sh-word-pending' : ''}" data-word-status="${w.status}" data-word-index="${wordIndex}" data-word-replay="${escapeHtml(replayText)}" ${activeWord && state.wordPlayback?.phase === 'loading' ? 'aria-busy="true"' : ''} aria-label="Play pronunciation of ${escapeHtml(replayText)}" ${replayText && !audioBusy && (!playbackActive || (wordPlayback && activeWord)) ? '' : 'disabled'}>
+        <button type="button" class="word-chip ${escapeHtml(w.status)} ${activeWord ? 'sh-word-pending' : ''}" data-word-status="${escapeHtml(w.status)}" data-word-index="${wordIndex}" data-word-replay="${escapeHtml(replayText)}" ${activeWord && state.wordPlayback?.phase === 'loading' ? 'aria-busy="true"' : ''} aria-label="Play pronunciation of ${escapeHtml(replayText)}" ${replayText && !audioBusy && (!playbackActive || (wordPlayback && activeWord)) ? '' : 'disabled'}>
           <span class="word-chip-status" aria-hidden="true">${statusMark}</span>
           <span>${escapeHtml(text)}</span>
           ${activeWord && state.wordPlayback?.phase === 'loading' ? '<span class="sh-word-spinner" aria-hidden="true"></span>' : ''}${speedBadge}
-          <span class="word-chip-meta">${meta}</span>${progress ? `<span class="drill-word-progress">${progress}</span>` : ""}
+          <span class="word-chip-meta">${escapeHtml(meta)}</span>${progress ? `<span class="drill-word-progress">${escapeHtml(progress)}</span>` : ""}
         </button>
       `;
     })
@@ -606,10 +606,10 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
                <div class="timing-row">
                  <div class="timing-row-head">
                    <span>
-                     <strong>${escapeHtml(w.referenceWord ?? '')}</strong> (${w.status})
-                     ${w.speedLabel ? `<span class="speed-pill ${speedClass}">${w.speedLabel}</span>` : ''}
+                     <strong>${escapeHtml(w.referenceWord ?? '')}</strong> (${escapeHtml(w.status)})
+                     ${w.speedLabel ? `<span class="speed-pill ${escapeHtml(speedClass)}">${escapeHtml(w.speedLabel)}</span>` : ''}
                    </span>
-                   <span>${spokenTimes} vs ${modelTimes} (${ratioPct}%)${speedText}</span>
+                   <span>${escapeHtml(spokenTimes)} vs ${escapeHtml(modelTimes)} (${ratioPct}%)${escapeHtml(speedText)}</span>
                  </div>
                  <div class="timing-track">
                    <div class="timing-fill ${speedClass}" style="width: ${barWidth}%"></div>
@@ -627,11 +627,11 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
         <span class="card-subtitle sh-report-subtitle">
           Scored via <strong>${escapeHtml(report.activeTier.detailLabel)}</strong> · Overall Pace: <strong>${Math.round(
             report.overallPaceRatio * 100
-          )}% (${report.overallPaceLabel})</strong>
+          )}% (${escapeHtml(report.overallPaceLabel)})</strong>
         </span>
         <span class="tier-badge ${report.activeTier.label === 'Online AI' ? 'online' : 'offline'}">
           <span class="tier-dot"></span>
-          ${report.activeTier.label}
+          ${escapeHtml(report.activeTier.label)}
         </span>
         ${stitchIcon('chevronDown', 'sc-chevron')}
       </summary>
@@ -986,7 +986,7 @@ export function renderShadowingView(
             ${state.isGeneratingAi ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span>Generating…</span>' : `${stitchIcon('sparkle')}<span>New set</span>`}
           </button>
           <button type="button" class="btn btn-secondary sh-translation-toggle sh-auto-download-toggle ${state.autoDownloadShadowingAudio && !autoAudioUnavailable ? 'is-on' : 'is-off'} ${autoAudioUnavailable ? 'is-unavailable' : ''} ${activeAudioBuild?.active ? 'is-processing' : ''} ${activeAudioBuild?.failed ? 'has-error' : ''}" id="sh-auto-download-audio-toggle" ${autoAudioUnavailable ? 'hidden' : ''} aria-hidden="${autoAudioUnavailable ? 'true' : 'false'}" aria-disabled="${autoAudioUnavailable ? 'true' : 'false'}" aria-label="${escapeHtml(autoAudioUnavailable ? autoAudioTooltip : activeAudioBuild?.errorMessage || autoAudioTooltip)}" data-tooltip="${escapeHtml(autoAudioUnavailable ? autoAudioTooltip : activeAudioBuild?.errorMessage || autoAudioTooltip)}" title="${escapeHtml(autoAudioUnavailable ? autoAudioTooltip : activeAudioBuild?.errorMessage || autoAudioTooltip)}" aria-pressed="${state.autoDownloadShadowingAudio && !autoAudioUnavailable}" aria-busy="${activeAudioBuild?.active ? 'true' : 'false'}" ${isRec || isStopping || state.isGeneratingAi ? 'disabled' : ''}>
-            <span class="sh-auto-audio-icon"><svg class="sh-auto-audio-progress" xmlns="http://www.w3.org/2000/svg" viewBox="-48 -48 96 96" width="96" height="96" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><mask id="sh-auto-audio-arrow-gap" maskUnits="userSpaceOnUse" x="-50" y="-50" width="100" height="100"><rect x="-50" y="-50" width="100" height="100" fill="white" stroke="none"/><path d="M-5 -34 H5 V-19.8 H12.75 L0 0 L-12.75 -19.8 H-5 Z" fill="black" stroke="black" stroke-width="8"/></mask></defs><circle r="42" stroke-width="6" opacity="0.25"/><path class="sh-auto-audio-progress-value" d="M0 -42 A42 42 0 1 1 -42 0" pathLength="100" stroke-width="6" stroke-dasharray="100 100" stroke-dashoffset="${activeAudioProgressOffset}"/><path d="M-33 -9 H-21 L4 -22 V22 L-21 9 H-33 Z" stroke-width="3.5" mask="url(#sh-auto-audio-arrow-gap)"/><path d="M15 -8 V8 M23.5 -15 V15 M32 -7 V7" stroke-width="4"/><path d="M-5 -34 H5 V-19.8 H12.75 L0 0 L-12.75 -19.8 H-5 Z" fill="currentColor" stroke-width="2"/></svg></span>
+            <span class="sh-auto-audio-icon"><svg class="sh-auto-audio-progress" xmlns="http://www.w3.org/2000/svg" viewBox="-48 -48 96 96" width="96" height="96" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><mask id="sh-auto-audio-arrow-gap" maskUnits="userSpaceOnUse" x="-50" y="-50" width="100" height="100"><rect x="-50" y="-50" width="100" height="100" fill="white" stroke="none"/><path d="M-5 -34 H5 V-19.8 H12.75 L0 0 L-12.75 -19.8 H-5 Z" fill="black" stroke="black" stroke-width="8"/></mask></defs><circle r="42" stroke-width="6" opacity="0.25"/><path class="sh-auto-audio-progress-value" d="M0 -42 A42 42 0 1 1 0 42 A42 42 0 1 1 0 -42" pathLength="100" stroke-width="6" stroke-dasharray="100 100" stroke-dashoffset="${activeAudioProgressOffset}"/><path d="M-33 -9 H-21 L4 -22 V22 L-21 9 H-33 Z" stroke-width="3.5" mask="url(#sh-auto-audio-arrow-gap)"/><path d="M15 -8 V8 M23.5 -15 V15 M32 -7 V7" stroke-width="4"/><path d="M-5 -34 H5 V-19.8 H12.75 L0 0 L-12.75 -19.8 H-5 Z" fill="currentColor" stroke-width="2"/></svg></span>
             <span class="sh-auto-audio-count" aria-hidden="true">${activeAudioBuild?.active ? `${activeAudioBuild.completed}/${activeAudioBuild.total}` : ''}</span><span class="sh-auto-audio-error-icon" aria-hidden="true">${activeAudioBuild?.failed ? '!' : ''}</span>
           </button>
           <button type="button" class="btn btn-secondary sh-translation-toggle ${state.autoTranslateSentenceSets ? 'is-on' : 'is-off'}" id="sh-auto-translate-toggle" aria-label="Translate new sentence sets automatically" title="Translate new sentence sets automatically" aria-pressed="${state.autoTranslateSentenceSets}" ${isRec || isStopping || state.isGeneratingAi ? 'disabled' : ''}><svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h9M7.5 3.5V6"/><path d="M5.2 6c.5 2.9 2.2 5 5 6.3"/><path d="M10 6c-.6 3-2.4 5.3-5.6 6.7"/><path d="m12.2 20.5 3.8-9 3.8 9"/><path d="M13.6 17.5h4.8"/></svg></button>
@@ -1013,13 +1013,11 @@ export function renderShadowingView(
       <div class="sh-sentence-set-heading section-heading sh-exercise-heading"><h2 id="sh-exercise-title">${renderApiHealthLamp('Exercise', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI', fallbackAvailable: false }, { name: 'Pronunciation / STT', connected: summary.slots.pronunciation_scoring.label === 'Online AI' }], '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 8v8M20 11v2"/></svg>')}<span>Exercise</span></h2></div>
       <p class="card-subtitle sh-ai-sentence-count shadowing-topic-label">${state.customDrillText ? 'Weak-word drill' : `<span class="sh-topic-caption" dir="auto">${escapeHtml(sentence?.topic ?? 'Offline practice')}</span><span class="sh-sentence-count">${hasLanguageSentenceSet ? `<span class="sc-sr">Sentence </span>${state.index + 1} / ${activeSet?.sentences.length ?? 0}` : 'No sentence set yet'}</span>`}</p>
       <div class="sentence-box" id="sh-target-text">${escapeHtml(targetText)}</div>
-      <p class="card-subtitle sh-focus-copy">
-        ${
-          state.customDrillText
-            ? 'Weak-word practice is active — choose Full Sentence to return.'
-            : `Focus: ${escapeHtml(sentence?.phoneticFocus ?? 'Generate a sentence to see its pronunciation focus')}`
-        }
-      </p>
+      ${state.customDrillText
+        ? '<p class="card-subtitle sh-focus-copy">Weak-word practice is active — choose Full Sentence to return.</p>'
+        : sentence?.phoneticFocus
+          ? `<p class="card-subtitle sh-focus-copy">Focus: ${escapeHtml(sentence.phoneticFocus)}</p>`
+          : ''}
 
       <div class="btn-row sh-player-controls" aria-label="Sentence playback controls">
         ${state.playbackPopupError ? `<div class="sh-playback-error-popup" id="sh-playback-error-popup" role="alert" aria-live="assertive">${escapeHtml(state.playbackPopupError)}</div>` : ''}
@@ -1728,13 +1726,14 @@ export function renderShadowingView(
         }
       });
       if (playbackToken !== shadowingModelPlaybackToken) return;
-      const offlineVoiceNote = res.activeTier.tier >= 3
+      const isAndroidNativeFallback = res.activeTier.providerId === 'android_native_tts';
+      const offlineVoiceNote = isAndroidNativeFallback
         ? shadowingTier3FallbackNoticeShown
           ? ''
           : ` The basic offline system voice is being used. ${res.activeTier.reason ?? 'The online voice is not currently available.'} Open Settings → Voice/TTS to re-test the provider or configure API 2.`
         : res.activeTier.reason ? ` Notice: ${res.activeTier.reason}` : '';
-      if (res.activeTier.tier >= 3) shadowingTier3FallbackNoticeShown = true;
-      const playbackTierLabel = res.activeTier.tier >= 3 ? 'Basic offline' : res.activeTier.detailLabel;
+      if (isAndroidNativeFallback) shadowingTier3FallbackNoticeShown = true;
+      const playbackTierLabel = isAndroidNativeFallback ? 'Basic offline' : res.activeTier.detailLabel;
       if (res.storageWarning) console.warn('[Shadowing] Audio played but could not be retained for offline replay.', res.storageWarning);
       state.statusMessage = mode === 'normal'
         ? `Played model audio via ${playbackTierLabel}${res.fromCache ? ' [Cached]' : ''}.${offlineVoiceNote}`

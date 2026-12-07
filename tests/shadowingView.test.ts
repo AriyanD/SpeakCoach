@@ -265,6 +265,58 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     expect(root.querySelector('#sh-target-text')?.textContent).toBe(initialShadowingText);
   });
 
+  it('labels cached neural-model playback by model name and reserves Basic offline for Android Native TTS', async () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const speakSpy = vi.spyOn(ttsService, 'speakSentenceWithTierFallback')
+      .mockResolvedValueOnce({
+        activeTier: {
+          slotId: 'voice_tts',
+          providerId: 'offline_supertonic_tts',
+          providerName: 'Supertonic 3',
+          tier: 3,
+          label: 'Basic offline',
+          detailLabel: 'Offline neural · Supertonic 3 · F1 · cached',
+          isFallback: false
+        },
+        fromCache: true,
+        durationEstimateMs: 1200
+      })
+      .mockResolvedValueOnce({
+        activeTier: {
+          slotId: 'voice_tts',
+          providerId: 'android_native_tts',
+          providerName: 'Android Native TTS',
+          tier: 3,
+          label: 'Basic offline',
+          detailLabel: 'Android Native TTS',
+          isFallback: true,
+          reason: 'No compatible installed neural model was available.'
+        },
+        fromCache: false,
+        durationEstimateMs: 1200
+      });
+
+    try {
+      await bootstrapApp(root, 'shadowing');
+      await vi.waitFor(() => expect(root.querySelector('#sh-play-normal-btn')).not.toBeNull());
+
+      root.querySelector<HTMLButtonElement>('#sh-play-normal-btn')?.click();
+      await vi.waitFor(() => expect(root.querySelector('#sh-status-msg')?.textContent ?? '')
+        .toContain('Played model audio via Offline neural · Supertonic 3 · F1 · cached [Cached].'));
+      expect(root.querySelector('#sh-status-msg')?.textContent).not.toContain('Basic offline');
+      expect(root.querySelector('#sh-status-msg')?.textContent).not.toContain('basic offline system voice');
+
+      root.querySelector<HTMLButtonElement>('#sh-play-normal-btn')?.click();
+      await vi.waitFor(() => expect(root.querySelector('#sh-status-msg')?.textContent ?? '')
+        .toContain('Played model audio via Basic offline.'));
+      expect(root.querySelector('#sh-status-msg')?.textContent).toContain('The basic offline system voice is being used.');
+      expect(speakSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      root.remove();
+    }
+  });
+
   it('starts the transcript box EMPTY and refuses to score when recognizer returns empty (silence)', async () => {
     const root = document.createElement('div');
     await bootstrapApp(root, 'shadowing');

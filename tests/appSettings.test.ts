@@ -22,9 +22,9 @@ describe('App settings persistence', () => {
       autoDownloadShadowingAudio: false,
       explainGrammarInTranslationLanguage: false,
       ttsPriority: 'offline-first',
-      offlineTtsModel: 'phonon',
+      offlineTtsModel: 'supertonic',
       offlineTtsLanguage: 'en-US',
-      offlineTtsVoice: 'freya',
+      offlineTtsVoice: 'F1',
       offlineTtsDelegate: 'auto'
     });
   });
@@ -50,9 +50,9 @@ describe('App settings persistence', () => {
       autoDownloadShadowingAudio: false,
       explainGrammarInTranslationLanguage: false,
       ttsPriority: 'offline-first',
-      offlineTtsModel: 'phonon',
+      offlineTtsModel: 'supertonic',
       offlineTtsLanguage: 'en-US',
-      offlineTtsVoice: 'freya',
+      offlineTtsVoice: 'F1',
       offlineTtsDelegate: 'auto'
     });
   });
@@ -110,9 +110,9 @@ describe('App settings persistence', () => {
       autoDownloadShadowingAudio: false,
       explainGrammarInTranslationLanguage: false,
       ttsPriority: 'offline-first',
-      offlineTtsModel: 'phonon',
+      offlineTtsModel: 'supertonic',
       offlineTtsLanguage: 'en-US',
-      offlineTtsVoice: 'freya',
+      offlineTtsVoice: 'F1',
       offlineTtsDelegate: 'auto'
     });
   });
@@ -136,9 +136,9 @@ describe('App settings persistence', () => {
       autoDownloadShadowingAudio: false,
       explainGrammarInTranslationLanguage: false,
       ttsPriority: 'offline-first',
-      offlineTtsModel: 'phonon',
+      offlineTtsModel: 'supertonic',
       offlineTtsLanguage: 'en-US',
-      offlineTtsVoice: 'freya',
+      offlineTtsVoice: 'F1',
       offlineTtsDelegate: 'auto'
     });
   });
@@ -164,9 +164,9 @@ describe('App settings persistence', () => {
       autoDownloadShadowingAudio: false,
       explainGrammarInTranslationLanguage: false,
       ttsPriority: 'offline-first',
-      offlineTtsModel: 'phonon',
+      offlineTtsModel: 'supertonic',
       offlineTtsLanguage: 'en-US',
-      offlineTtsVoice: 'freya',
+      offlineTtsVoice: 'F1',
       offlineTtsDelegate: 'auto'
     });
   });
@@ -213,12 +213,12 @@ describe('Lightweight generation preference', () => {
 describe('Offline TTS preferences', () => {
   beforeEach(() => { localStorage.clear(); });
 
-  it('defaults to the bundled Phonon voice and prefers offline playback', async () => {
+  it('defaults to Supertonic 3 and prefers offline playback', async () => {
     await expect(loadAppSettings()).resolves.toMatchObject({
       ttsPriority: 'offline-first',
-      offlineTtsModel: 'phonon',
+      offlineTtsModel: 'supertonic',
       offlineTtsLanguage: 'en-US',
-      offlineTtsVoice: 'freya',
+      offlineTtsVoice: 'F1',
       offlineTtsDelegate: 'auto'
     });
   });
@@ -253,9 +253,9 @@ describe('Offline TTS preferences', () => {
     }));
     await expect(loadAppSettings()).resolves.toMatchObject({
       ttsPriority: 'offline-first',
-      offlineTtsModel: 'phonon',
+      offlineTtsModel: 'supertonic',
       offlineTtsLanguage: 'en-US',
-      offlineTtsVoice: 'freya',
+      offlineTtsVoice: 'F1',
       offlineTtsDelegate: 'auto'
     });
   });

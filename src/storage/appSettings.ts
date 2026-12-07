@@ -92,9 +92,9 @@ const DEFAULTS: AppSettings = {
   autoDownloadShadowingAudio: false,
   explainGrammarInTranslationLanguage: false,
   ttsPriority: 'offline-first',
-  offlineTtsModel: 'phonon',
+  offlineTtsModel: 'supertonic',
   offlineTtsLanguage: 'en-US',
-  offlineTtsVoice: 'freya',
+  offlineTtsVoice: 'F1',
   offlineTtsDelegate: 'auto'
 };
 
