@@ -1,6 +1,7 @@
 import type { ShadowingLanguageCode } from './shadowingLanguages';
 import { ADDITIONAL_SHADOWING_BANKS_A } from './multilingualShadowingSentenceBankAdditionalA';
 import { ADDITIONAL_SHADOWING_BANKS_B } from './multilingualShadowingSentenceBankAdditionalB';
+import { ADDITIONAL_SHADOWING_BANKS_C } from './multilingualShadowingSentenceBankAdditionalC';
 
 export type MultilingualSeedLevel = 'easy' | 'normal' | 'hard';
 export type MultilingualSeedGroups = Record<MultilingualSeedLevel, string[][]>;
@@ -4742,5 +4743,6 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Partial<Record<Exclude<Shado
     ]
   },
   ...ADDITIONAL_SHADOWING_BANKS_A,
-  ...ADDITIONAL_SHADOWING_BANKS_B
+  ...ADDITIONAL_SHADOWING_BANKS_B,
+  ...ADDITIONAL_SHADOWING_BANKS_C
 };
