@@ -12,6 +12,7 @@ describe('bundled multilingual Shadowing sentence bank', () => {
     for (const languageCode of languages) {
       if (languageCode === 'en') continue;
       const allSentences: string[] = [];
+      const allFocuses: string[] = [];
 
       for (const level of ['easy', 'medium', 'hard'] as const) {
         const sets = getInitialMultilingualShadowingSets(languageCode, level);
@@ -22,11 +23,13 @@ describe('bundled multilingual Shadowing sentence bank', () => {
           for (const sentence of set) {
             expect(sentence.text.trim(), `${languageCode}/${level}/${index + 1} blank sentence`).not.toBe('');
             expect(sentence.phoneticFocus.trim(), `${languageCode}/${level}/${index + 1} missing phonetic focus`).not.toBe('');
+            expect(sentence.phoneticFocus.length, `${languageCode}/${level}/${index + 1} focus is too generic or short`).toBeGreaterThan(55);
             expect(sentence.phoneticFocus, `${languageCode}/${level}/${index + 1} generic phonetic focus`).not.toContain('Practice natural');
             const focusTarget = sentence.phoneticFocus.match(/“([^”]+)”/u)?.[1];
             expect(focusTarget, `${languageCode}/${level}/${index + 1} missing sentence-specific target`).toBeTruthy();
             expect(sentence.text, `${languageCode}/${level}/${index + 1} target is not in sentence`).toContain(focusTarget);
             allSentences.push(sentence.text);
+            allFocuses.push(sentence.phoneticFocus);
           }
         }
       }
@@ -42,6 +45,12 @@ describe('bundled multilingual Shadowing sentence bank', () => {
         new Set(normalizedSentences).size,
         `${languageCode} duplicate sentences (ignoring punctuation and diacritics)`
       ).toBe(300);
+
+      const normalizedFocuses = allFocuses.map(normalize);
+      expect(
+        new Set(normalizedFocuses).size,
+        `${languageCode} focus diversity across the 300 bundled sentences`
+      ).toBeGreaterThan(120);
     }
   });
 });
