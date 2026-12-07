@@ -211,7 +211,7 @@ export function buildMultilingualPhoneticFocus(text: string, languageCode: Exclu
         : batchim
           ? { match: batchim, rule: { label: 'Korean batchim', instruction: 'Close the syllable with its correct final consonant; many batchim sounds are unreleased or neutralised rather than pronounced like their initial form', priority: 9 } }
           : undefined;
-    if (special) candidates.push({ ...special, rule: { ...special.rule, ...special.rule } });
+    if (special) candidates.push({ ...special, rule: { pattern: /./u, ...special.rule } });
   }
 
   const selected = candidates[0];
