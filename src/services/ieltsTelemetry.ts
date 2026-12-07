@@ -64,8 +64,8 @@ function sanitizeSessionLogEntry(entry: IeltsSessionLogEntry): IeltsSessionLogEn
     (Boolean(entry.error) || Boolean(entry.details?.startsWith('Evaluation failed:')));
   if (entry.event === 'LLM Evaluation') {
     const provider = entry.details?.match(/^Provider: ([^;|]{1,80})/i)?.[1]?.trim();
-    const httpStatus = entry.details?.match(/\\bHTTP (\\d{3})\\b/i)?.[1] ??
-      entry.error?.match(/\\bHTTP (\\d{3})\\b/i)?.[1];
+    const httpStatus = entry.details?.match(/\bHTTP (\d{3})\b/i)?.[1] ??
+      entry.error?.match(/\bHTTP (\d{3})\b/i)?.[1];
     return {
       ...entry,
       error: httpStatus
@@ -79,8 +79,8 @@ function sanitizeSessionLogEntry(entry: IeltsSessionLogEntry): IeltsSessionLogEn
     };
   }
   if (isLegacyStatusFailure) {
-    const rawReason = entry.error || entry.details?.replace(/^Evaluation failed:\\s*/i, '') || '';
-    const rawStatus = rawReason.match(/\\bHTTP\\s*(\\d{3})\\b/i)?.[1];
+    const rawReason = entry.error || entry.details?.replace(/^Evaluation failed:\s*/i, '') || '';
+    const rawStatus = rawReason.match(/\bHTTP\s*(\d{3})\b/i)?.[1];
     return {
       ...entry,
       error: rawStatus

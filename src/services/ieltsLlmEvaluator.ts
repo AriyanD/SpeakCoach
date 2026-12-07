@@ -503,14 +503,14 @@ export async function evaluateIeltsWithTierFallback(params: {
   } catch (err) {
     const rawMsg = err instanceof Error ? err.message : String(err);
     const preset = getPreset('llm_evaluator', slotCfg.providerId);
-    const formattedReason = formatLlmFailureReason(err, preset.name);
-    lastLlmEvaluationError = sanitizeIeltsEvaluationError(formattedReason) ??
-      (preset.name + ' evaluation failed; provider response omitted.');
-
     const safeHttpStatus = err instanceof SpeakCoachHttpError
       ? String(err.status)
       : rawMsg.match(/\bHTTP\s*(\d{3})\b/i)?.[1] ??
         rawMsg.match(/\bstatus(?:\s+code)?\s*[:=]?\s*(\d{3})\b/i)?.[1];
+    const reasonSource = safeHttpStatus ? new Error('HTTP ' + safeHttpStatus) : err;
+    const formattedReason = formatLlmFailureReason(reasonSource, preset.name);
+    lastLlmEvaluationError = sanitizeIeltsEvaluationError(formattedReason) ??
+      (preset.name + ' evaluation failed; provider response omitted.');
 
     logIeltsSessionEvent({
       event: 'LLM Evaluation',
