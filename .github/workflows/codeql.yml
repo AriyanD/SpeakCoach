@@ -3,6 +3,7 @@ name: CodeQL Security Analysis
 on:
   push:
     branches:
+      - main
       - New5
   workflow_dispatch:
 
