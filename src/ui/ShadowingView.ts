@@ -1732,7 +1732,7 @@ export function renderShadowingView(
       const offlineVoiceNote = isAndroidNativeFallback
         ? shadowingTier3FallbackNoticeShown
           ? ''
-          : ` Notice: ${res.activeTier.reason ?? 'The selected voice is unavailable. Configure a TTS API or download an offline voice model in Settings → Offline voice.'}`
+          : ` The basic offline system voice is being used. ${res.activeTier.reason ?? 'The online voice is not currently available.'} Open Settings → Voice/TTS to re-test the provider or configure API 2.`
         : res.activeTier.reason ? ` Notice: ${res.activeTier.reason}` : '';
       if (isAndroidNativeFallback) shadowingTier3FallbackNoticeShown = true;
       const playbackTierLabel = isAndroidNativeFallback ? 'Basic offline' : res.activeTier.detailLabel;
