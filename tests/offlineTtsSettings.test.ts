@@ -55,7 +55,8 @@ describe('Built-in Voice Generators UI', () => {
     const settings = { ...(await loadAppSettings()), offlineTtsModel: 'pocket' as const, offlineTtsVoice: 'alba' };
     const html = renderOfflineTtsSettingsHtml(settings, status);
     expect(html).toContain('Download PocketTTS');
-    expect(html).toContain('PocketTTS supports English (US) only');
+    expect(html).toContain('English-only downloads');
+    expect(html).not.toContain('offline-tts-language-note');
     expect(html).not.toContain('Experimental on Android');
     expect(html).not.toContain('Download Supertonic');
   });
@@ -74,6 +75,21 @@ describe('Built-in Voice Generators UI', () => {
     expect(html).toContain('Offline neural TTS requires Android 9+ (API 28)');
     expect(html).toContain('Speech source priority');
     expect(html).toContain('Android system voice only');
+  });
+
+  it('puts the play-icon preview button under the voice picker and drops the repeated language notes', async () => {
+    const settings = await loadAppSettings();
+    const html = renderOfflineTtsSettingsHtml(settings, status);
+    expect(html).not.toContain('offline-tts-language-note');
+    expect(html).not.toContain('when an online API is unavailable');
+    expect(html).toContain('No offline model is available for Persian and Chinese');
+    const previewAt = html.indexOf('id="offline-tts-preview"');
+    expect(html.indexOf('data-offline-picker="offline-tts-voice"')).toBeLessThan(previewAt);
+    expect(previewAt).toBeLessThan(html.indexOf('id="offline-tts-status"'));
+    expect(html.slice(html.lastIndexOf('<button', previewAt), previewAt + 250)).toContain('offline-tts-play-icon');
+    expect(html).toContain('offline-tts-transfer-row');
+    expect(html.indexOf('id="offline-tts-import-model"')).toBeLessThan(html.indexOf('id="offline-tts-export-model"'));
+    expect(html).not.toContain('offline-tts-danger-actions');
   });
 });
 
