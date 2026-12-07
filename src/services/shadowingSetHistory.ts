@@ -54,7 +54,7 @@ export function makeSeedHistory(languageCode: ShadowingLanguageCode = 'en'): Sha
 function isSentence(value: unknown): value is ShadowingSentence {
   const item = value as ShadowingSentence | null;
   return !!item && typeof item.id === 'string' && typeof item.text === 'string' &&
-    typeof item.topic === 'string' && typeof item.phoneticFocus === 'string' &&
+    typeof item.topic === 'string' && (item.phoneticFocus === undefined || typeof item.phoneticFocus === 'string') &&
     typeof item.expectedTotalDurationMs === 'number';
 }
 
