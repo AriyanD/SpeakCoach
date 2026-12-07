@@ -89,6 +89,7 @@ const RULES: Partial<Record<Exclude<ShadowingLanguageCode, 'en'>, FocusRule[]>> 
 function pickWord(text: string, match: string, languageCode: ShadowingLanguageCode): string {
   const cleanMatch = match.replace(/^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu, '');
   if (!cleanMatch) return text.trim().split(/\s+/u)[0] ?? text.trim();
+  if (languageCode === 'zh') return cleanMatch;
   const tokens = text.match(/[\p{L}\p{N}]+/gu) ?? [];
   return tokens.find(token => token.toLocaleLowerCase(languageCode).includes(cleanMatch.toLocaleLowerCase(languageCode))) ?? cleanMatch;
 }
