@@ -10,7 +10,9 @@ import {
 
 describe('language-specific Shadowing history', () => {
   it('provides five complete offline starter sets at each difficulty for every non-English app language', () => {
-    const nonEnglishCodes = SHADOWING_LANGUAGES.map(language => language.code).filter(code => code !== 'en');
+    // Languages added for Supertonic 3 intentionally ship without pre-generated sentences.
+    const generatedOnly = new Set(['bg', 'cs', 'da', 'el', 'et', 'fi', 'hi', 'hr', 'hu', 'id', 'lt', 'lv', 'pl', 'ro', 'sk', 'sl', 'uk', 'vi']);
+    const nonEnglishCodes = SHADOWING_LANGUAGES.map(language => language.code).filter(code => code !== 'en' && !generatedOnly.has(code));
     expect(getSupportedMultilingualSentenceLanguages().sort()).toEqual([...nonEnglishCodes].sort());
 
     for (const languageCode of nonEnglishCodes) {
