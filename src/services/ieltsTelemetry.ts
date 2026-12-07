@@ -17,6 +17,28 @@ export interface IeltsSessionLogEntry {
 let inMemoryLastRecord: IeltsTestRecord | null = null;
 let inMemorySessionLogs: IeltsSessionLogEntry[] = [];
 
+export function sanitizeIeltsEvaluationError(value: string | null | undefined): string | null {
+  if (value == null || value.trim() === '') return null;
+  const message = value.trim();
+  if (/an AI API is required for IELTS evaluation/i.test(message)) {
+    return 'An AI API is required for IELTS evaluation. Configure and test API 1 or API 2, then retry the saved answers.';
+  }
+  const providerName = message.match(/^(Google|Azure|OpenAI|Provider) server/i)?.[1] ?? 'Provider';
+  const provider = providerName + ' server';
+  const status = message.match(/\bHTTP\s*(\d{3})\b/i)?.[1];
+  if (status === '429' || /rate limit/i.test(message)) return provider + ' rate limit exceeded (HTTP 429)';
+  if (status === '503' || /overloaded/i.test(message)) return provider + ' overloaded (HTTP 503)';
+  if (status === '500') return provider + ' error (HTTP 500)';
+  if (/timed out|timeout|ETIMEDOUT/i.test(message)) return provider + ' request timed out';
+  if (/invalid json/i.test(message)) return 'Invalid JSON response from ' + provider;
+  if (/invalid evaluation schema|invalid band score/i.test(message)) return provider + ' returned an invalid evaluation schema';
+  if (status) return provider + ' error (HTTP ' + status + ')';
+  return provider + ' evaluation failed; provider response omitted.';
+}
+
+function sanitizeIeltsTestRecord(record: IeltsTestRecord): IeltsTestRecord {
+  return { ...record, evaluationError: sanitizeIeltsEvaluationError(record.evaluationError) };
+}
 function sanitizeSessionLogEntry(entry: IeltsSessionLogEntry): IeltsSessionLogEntry {
   if (entry.event === 'recognizer_result') {
     const details = entry.details ?? '';
@@ -36,18 +58,24 @@ function sanitizeSessionLogEntry(entry: IeltsSessionLogEntry): IeltsSessionLogEn
       details: 'Recovered transcript via Tier 2 STT; transcript omitted from technical logs.'
     };
   }
-  if (entry.event === 'LLM Evaluation') {
+  const isLegacyStatusFailure =
+    entry.event === 'status_change:evaluating->completed' &&
+    (Boolean(entry.error) || Boolean(entry.details?.startsWith('Evaluation failed:')));
+  if (entry.event === 'LLM Evaluation' || isLegacyStatusFailure) {
+    const rawReason = entry.error || entry.details?.replace(/^Evaluation failed:\s*/i, '') || '';
+    const safeError = sanitizeIeltsEvaluationError(rawReason) ??
+      'Provider server evaluation failed; provider response omitted.';
+    if (isLegacyStatusFailure) {
+      return { ...entry, error: safeError, details: 'Evaluation failed; provider response omitted from technical logs.' };
+    }
     const provider = entry.details?.match(/^Provider: ([^;|]{1,80})/i)?.[1]?.trim();
-    const httpStatus = entry.details?.match(/\bHTTP (\d{3})\b/i)?.[1] ??
-      entry.error?.match(/\bHTTP (\d{3})\b/i)?.[1];
+    const httpStatus = safeError.match(/\bHTTP (\d{3})\b/i)?.[1];
     return {
       ...entry,
-      error: httpStatus
-        ? `LLM evaluation failed (HTTP ${httpStatus}); provider response omitted.`
-        : 'LLM evaluation failed; provider response omitted.',
+      error: safeError,
       details: [
-        provider ? `Provider: ${provider}` : 'Provider: unavailable',
-        httpStatus ? `HTTP ${httpStatus}` : 'Failure stage: evaluation',
+        provider ? 'Provider: ' + provider : 'Provider: unavailable',
+        httpStatus ? 'HTTP ' + httpStatus : 'Failure stage: evaluation',
         'response omitted from technical logs'
       ].join('; ')
     };
@@ -118,14 +146,14 @@ export function clearIeltsSessionLogs(): void {
 }
 
 export async function recordLastIeltsEvaluation(record: IeltsTestRecord): Promise<void> {
-  inMemoryLastRecord = record;
+  inMemoryLastRecord = sanitizeIeltsTestRecord(record);
   try {
-    await Preferences.set({ key: LAST_IELTS_KEY, value: JSON.stringify(record) });
+    await Preferences.set({ key: LAST_IELTS_KEY, value: JSON.stringify(inMemoryLastRecord) });
   } catch {
     // Fallback to localStorage in web/test environment
   }
   if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(LAST_IELTS_KEY, JSON.stringify(record));
+    localStorage.setItem(LAST_IELTS_KEY, JSON.stringify(inMemoryLastRecord));
   }
 }
 
@@ -135,7 +163,11 @@ export async function getLastIeltsEvaluation(): Promise<IeltsTestRecord | null> 
   try {
     const res = await Preferences.get({ key: LAST_IELTS_KEY });
     if (res && res.value) {
-      inMemoryLastRecord = JSON.parse(res.value);
+      const parsed = JSON.parse(res.value) as IeltsTestRecord;
+      inMemoryLastRecord = sanitizeIeltsTestRecord(parsed);
+      if (JSON.stringify(inMemoryLastRecord) !== JSON.stringify(parsed)) {
+        try { await Preferences.set({ key: LAST_IELTS_KEY, value: JSON.stringify(inMemoryLastRecord) }); } catch { /* Keep sanitized copy in memory. */ }
+      }
       return inMemoryLastRecord;
     }
   } catch {
@@ -146,7 +178,11 @@ export async function getLastIeltsEvaluation(): Promise<IeltsTestRecord | null> 
     const raw = localStorage.getItem(LAST_IELTS_KEY);
     if (raw) {
       try {
-        inMemoryLastRecord = JSON.parse(raw);
+        const parsed = JSON.parse(raw) as IeltsTestRecord;
+        inMemoryLastRecord = sanitizeIeltsTestRecord(parsed);
+        if (JSON.stringify(inMemoryLastRecord) !== JSON.stringify(parsed)) {
+          try { localStorage.setItem(LAST_IELTS_KEY, JSON.stringify(inMemoryLastRecord)); } catch { /* Keep sanitized copy in memory. */ }
+        }
         return inMemoryLastRecord;
       } catch {
         return null;

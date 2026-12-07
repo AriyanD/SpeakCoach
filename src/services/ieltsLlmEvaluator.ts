@@ -9,15 +9,13 @@ import { buildCustomEndpointRequest, buildGeminiEndpointRequest, resolveWireForm
 
 export type { IeltsAnswerInput, IeltsEvaluationResult };
 import { aggregateIeltsSessionMetrics, computeAnswerSpeechMetrics } from './ieltsSpeechMetrics';
-import { logIeltsSessionEvent } from './ieltsTelemetry';
+import { logIeltsSessionEvent, sanitizeIeltsEvaluationError } from './ieltsTelemetry';
 import { resolveSlotTier } from './tierManager';
 import { getSlotAccountReadiness, runWithSlotApiFallback } from './apiFallback';
 
 type TransportFn = (opts: HttpOptions) => Promise<HttpResponse>;
 
-let lastLlmEvaluationRaw: unknown = null;
 let lastLlmEvaluationError: string | null = null;
-let lastLlmEvaluationSnippet: string | null = null;
 
 export class IeltsApiRequiredError extends Error {
   constructor() {
@@ -46,63 +44,40 @@ export function getLastLlmEvaluationTelemetry(): {
   snippet?: string | null;
 } {
   return {
-    raw: lastLlmEvaluationRaw,
+    raw: null,
     error: lastLlmEvaluationError,
-    snippet: lastLlmEvaluationSnippet
+    snippet: null
   };
 }
 
 export function clearLlmEvaluationTelemetry(): void {
-  lastLlmEvaluationRaw = null;
   lastLlmEvaluationError = null;
-  lastLlmEvaluationSnippet = null;
 }
 
-export function formatLlmFailureReason(
-  err: unknown,
-  providerName = 'Server',
-  snippet?: string
-): string {
+export function formatLlmFailureReason(err: unknown, providerName = 'Server', _snippet?: string): string {
   const isGoogle = providerName.toLowerCase().includes('gemini') || providerName.toLowerCase().includes('google');
   const isAzure = providerName.toLowerCase().includes('azure');
   const isOpenAi = providerName.toLowerCase().includes('openai') || providerName.toLowerCase().includes('groq');
   const prefix = isGoogle ? 'Google server' : isAzure ? 'Azure server' : isOpenAi ? 'OpenAI server' : 'Provider server';
-
   if (err instanceof SpeakCoachHttpError) {
-    if (err.isTimeout) {
-      return `${prefix} request timed out`;
-    }
-    if (err.status === 429) {
-      return `${prefix} rate limit exceeded (HTTP 429)`;
-    }
-    if (err.status === 503) {
-      return `${prefix} overloaded (HTTP 503)`;
-    }
-    if (err.status === 500) {
-      return `${prefix} error (HTTP 500)`;
-    }
-    return `${prefix} error (HTTP ${err.status})`;
+    if (err.isTimeout) return prefix + ' request timed out';
+    if (err.status === 429) return prefix + ' rate limit exceeded (HTTP 429)';
+    if (err.status === 503) return prefix + ' overloaded (HTTP 503)';
+    return prefix + ' error (HTTP ' + err.status + ')';
   }
   const msg = err instanceof Error ? err.message : String(err);
   if (msg.includes('Invalid evaluation schema:')) {
-    return `${prefix} returned invalid band score (${msg.replace('Invalid evaluation schema: ', '')})${snippet ? ` [snippet: ${snippet.slice(0, 60)}]` : ''}`;
+    const field = msg.match(/Invalid evaluation schema:\s*(?:missing or invalid\s+)?([A-Za-z0-9_]+)/i)?.[1];
+    return prefix + ' returned an invalid evaluation schema' + (field ? ' (' + field + ')' : '');
   }
-  if (msg.includes('JSON parse failed') || msg.toLowerCase().includes('json')) {
-    return `Invalid JSON response from ${prefix}${snippet ? ` [snippet: ${snippet.slice(0, 60)}]` : ''}`;
-  }
-  if (msg.toLowerCase().includes('timeout') || msg.toLowerCase().includes('timed out') || msg.includes('ETIMEDOUT')) {
-    return `${prefix} request timed out`;
-  }
-  if (msg.includes('503')) {
-    return `${prefix} overloaded (HTTP 503)`;
-  }
-  if (msg.includes('429')) {
-    return `${prefix} rate limit exceeded (HTTP 429)`;
-  }
-  if (msg.includes('500')) {
-    return `${prefix} error (HTTP 500)`;
-  }
-  return `${prefix} error: ${msg}`;
+  if (msg.includes('JSON parse failed') || msg.toLowerCase().includes('json')) return 'Invalid JSON response from ' + prefix;
+  if (msg.toLowerCase().includes('timeout') || msg.toLowerCase().includes('timed out') || msg.includes('ETIMEDOUT')) return prefix + ' request timed out';
+  const status = msg.match(/\bHTTP\s*(\d{3})\b/i)?.[1];
+  if (status === '429') return prefix + ' rate limit exceeded (HTTP 429)';
+  if (status === '503') return prefix + ' overloaded (HTTP 503)';
+  if (status === '500') return prefix + ' error (HTTP 500)';
+  if (status) return prefix + ' error (HTTP ' + status + ')';
+  return prefix + ' evaluation failed; provider response omitted.';
 }
 
 export function parseRequiredIeltsBand(value: unknown, fieldName: string): number {
@@ -116,7 +91,7 @@ export function parseRequiredIeltsBand(value: unknown, fieldName: string): numbe
   }
   const num = typeof value === 'number' ? value : Number(value.trim());
   if (!Number.isFinite(num) || num < 0 || num > 9) {
-    const msg = `Invalid evaluation schema: ${fieldName} (${String(value)}) must be a number between 0 and 9`;
+    const msg = `Invalid evaluation schema: ${fieldName} must be a number between 0 and 9`;
     lastLlmEvaluationError = msg;
     throw new Error(msg);
   }
@@ -298,14 +273,13 @@ export async function requestLlmIeltsEvaluation(params: {
     rawResponseText = res.data?.choices?.[0]?.message?.content ?? '';
   }
 
-  lastLlmEvaluationRaw = rawResponseText;
   const cleaned = cleanJsonPayload(rawResponseText);
 
   let parsed: Record<string, unknown>;
   try {
     parsed = JSON.parse(cleaned) as Record<string, unknown>;
   } catch (err) {
-    lastLlmEvaluationError = `JSON parse failed: ${err instanceof Error ? err.message : String(err)}`;
+    lastLlmEvaluationError = 'Invalid JSON response from provider';
     throw new Error(lastLlmEvaluationError);
   }
 
@@ -526,15 +500,10 @@ export async function evaluateIeltsWithTierFallback(params: {
     };
   } catch (err) {
     const rawMsg = err instanceof Error ? err.message : String(err);
-    const rawSnippet =
-      typeof lastLlmEvaluationRaw === 'string'
-        ? lastLlmEvaluationRaw.slice(0, 300)
-        : (lastLlmEvaluationSnippet ?? '');
     const preset = getPreset('llm_evaluator', slotCfg.providerId);
-    const formattedReason = formatLlmFailureReason(err, preset.name, rawSnippet);
-
-    lastLlmEvaluationError = rawMsg;
-    lastLlmEvaluationSnippet = rawSnippet;
+    const formattedReason = formatLlmFailureReason(err, preset.name);
+    lastLlmEvaluationError = sanitizeIeltsEvaluationError(formattedReason) ??
+      (preset.name + ' evaluation failed; provider response omitted.');
 
     const safeHttpStatus = err instanceof SpeakCoachHttpError
       ? String(err.status)
@@ -550,7 +519,7 @@ export async function evaluateIeltsWithTierFallback(params: {
       details: `Provider: ${preset.name}; ${safeHttpStatus ? `HTTP ${safeHttpStatus}` : 'evaluation response validation'}; response omitted`
     });
 
-    throw new LlmEvaluationFailureError(formattedReason, rawMsg, rawSnippet);
+    throw new LlmEvaluationFailureError(formattedReason, formattedReason, null);
   }
 }
 
@@ -593,12 +562,13 @@ export async function retryIeltsEvaluation(
     await saveIeltsTestResult(updated, { clearDraft: false });
     return updated;
   } catch (err) {
-    const reason =
+    const rawReason =
       err instanceof LlmEvaluationFailureError
         ? err.reason
         : err instanceof Error
           ? err.message
           : 'Evaluation failed';
+    const reason = sanitizeIeltsEvaluationError(rawReason) ?? 'Evaluation failed; provider response omitted.';
     // A failed manual re-evaluation must never invalidate a previously
     // successful score. Keep evaluationError only for records that have no
     // valid online evaluation yet (the initial-evaluation failure case).
