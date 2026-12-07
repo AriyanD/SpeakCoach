@@ -48,7 +48,7 @@ function renderLastAttemptSection(report: DiagnosticsReport): string {
       ? attempt.words
           .map((w) => {
             const label = w.referenceWord ?? `+${w.spokenWord ?? ''}`;
-            return `${escapeHtml(label)} [${w.status}:${w.accuracyScore}%]`;
+            return `${escapeHtml(label)} [${escapeHtml(w.status)}:${w.accuracyScore}%]`;
           })
           .join(', ')
       : 'No words aligned (empty recognizer output — not scored)';
@@ -65,7 +65,7 @@ function renderLastAttemptSection(report: DiagnosticsReport): string {
       <div class="card-header">
         <div>
           <h2 class="card-title"><svg class="diag-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v3m-4 0h8"/></svg> Last Shadowing Attempt</h2>
-          <p class="card-subtitle">Recorded at ${attempt.timestamp.slice(11, 19)} UTC${
+          <p class="card-subtitle">Recorded at ${escapeHtml(attempt.timestamp.slice(11, 19))} UTC${
             attempt.sttActiveTierLabel ? ` · STT Tier: ${escapeHtml(attempt.sttActiveTierLabel)}` : ''
           }</p>
           <button type="button" class="btn btn-secondary" id="diag-clear-shadowing-attempt-btn">Clear saved attempt</button>
@@ -154,7 +154,7 @@ async function renderLastIeltsSection(): Promise<string> {
       <section class="card" id="diag-last-ielts-card">
         <div class="card-header">
           <div>
-            <h2 class="card-title"><svg class="diag-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5 12 4l9 4.5-9 4.5-9-4.5Z"/><path d="M7 11v5c3 2.2 7 2.2 10 0v-5M21 9v6"/></svg> Last IELTS Evaluation (${lastIelts.mode.toUpperCase()})</h2>
+            <h2 class="card-title"><svg class="diag-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5 12 4l9 4.5-9 4.5-9-4.5Z"/><path d="M7 11v5c3 2.2 7 2.2 10 0v-5M21 9v6"/></svg> Last IELTS Evaluation (${escapeHtml(lastIelts.mode.toUpperCase())})</h2>
             <p class="card-subtitle">Band: None (Evaluation failed) · ${escapeHtml(lastIelts.evaluationError || 'Service unavailable')}</p>
           </div>
           <span class="tier-badge offline">
@@ -186,7 +186,7 @@ async function renderLastIeltsSection(): Promise<string> {
     <section class="card" id="diag-last-ielts-card">
       <div class="card-header">
         <div>
-          <h2 class="card-title"><svg class="diag-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5 12 4l9 4.5-9 4.5-9-4.5Z"/><path d="M7 11v5c3 2.2 7 2.2 10 0v-5M21 9v6"/></svg> Last IELTS Evaluation (${lastIelts.mode.toUpperCase()})</h2>
+          <h2 class="card-title"><svg class="diag-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5 12 4l9 4.5-9 4.5-9-4.5Z"/><path d="M7 11v5c3 2.2 7 2.2 10 0v-5M21 9v6"/></svg> Last IELTS Evaluation (${escapeHtml(lastIelts.mode.toUpperCase())})</h2>
           <p class="card-subtitle">Band: ${lastIelts.overallBand.toFixed(1)} · ${isAiAssisted ? 'AI-assisted practice estimate' : 'Offline analysis'}</p>
         </div>
         <span class="tier-badge ${isAiAssisted ? 'online' : 'offline'}">
@@ -242,7 +242,7 @@ function renderIeltsSessionLogsSection(): string {
         <div class="slot-summary-row diag-log-row">
           <div>
             <div class="diag-log-title ${isErr ? 'has-error' : ''}">
-              [${timeStr}] ${escapeHtml(l.event)} (${escapeHtml(l.status)})
+              [${escapeHtml(timeStr)}] ${escapeHtml(l.event)} (${escapeHtml(l.status)})
             </div>
             ${l.details ? `<div class="diag-log-detail">${escapeHtml(l.details)}</div>` : ''}
             ${l.error ? `<div class="diag-log-error">Error: ${escapeHtml(l.error)}</div>` : ''}
