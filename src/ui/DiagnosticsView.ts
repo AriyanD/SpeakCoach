@@ -7,9 +7,9 @@ import { clearLastShadowingAttempt } from '../services/shadowingTelemetry';
 let cachedReport: DiagnosticsReport | null = null;
 
 function badgeForBool(ok: boolean, passLabel = 'PASS', failLabel = 'FAIL'): string {
-  return `<span class="tier-badge ${ok ? 'online' : 'offline'}"><span class="tier-dot"></span>${
+  return `<span class="tier-badge ${ok ? 'online' : 'offline'}"><span class="tier-dot"></span>${escapeHtml(
     ok ? passLabel : failLabel
-  }</span>`;
+  )}</span>`;
 }
 
 function escapeHtml(text: string): string {
