@@ -1,8 +1,6 @@
 import type { ShadowingDifficulty, ShadowingSentence } from './shadowingBank';
 import { countShadowingLanguageUnits, type ShadowingLanguageCode } from './shadowingLanguages';
 import { MULTILINGUAL_SHADOWING_SENTENCE_BANKS } from './multilingualShadowingSentenceBankData';
-import { ARABIC_PHONETIC_FOCUS_NOTES } from './arabicPhoneticFocusNotes';
-import { GERMAN_PHONETIC_FOCUS_NOTES } from './germanPhoneticFocusNotes';
 
 // English has its own existing 300-sentence bank. Other languages use five complete
 // 20-sentence offline sets at each level, mapped from A1-A2 / B1-B2 / C1-C2.
@@ -27,12 +25,6 @@ export function getInitialMultilingualShadowingSets(
     difficulty,
     topic: `${TOPICS[difficulty]} · Set ${groupIndex + 1}`,
     text,
-    // Only English, Arabic and German ship curated pronunciation-focus explanations.
-    ...(languageCode === 'ar'
-      ? { phoneticFocus: ARABIC_PHONETIC_FOCUS_NOTES[(difficulty === 'easy' ? 0 : difficulty === 'medium' ? 100 : 200) + groupIndex * 20 + sentenceIndex] }
-      : languageCode === 'de'
-        ? { phoneticFocus: GERMAN_PHONETIC_FOCUS_NOTES[(difficulty === 'easy' ? 0 : difficulty === 'medium' ? 100 : 200) + groupIndex * 20 + sentenceIndex] }
-        : {}),
     expectedTotalDurationMs: Math.max(
       1800,
       Math.round(countShadowingLanguageUnits(text, languageCode) * 320 + 450)
