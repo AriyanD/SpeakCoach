@@ -179,7 +179,9 @@ export function appendShadowingSet(
     { id, source: 'ai' as const, createdAt: Date.now(), sentences: sentences.map(sentence => ({ ...sentence })) }
   ];
   // Keep the offline starter bank available; rotate only generated sets when the history is full.
-  const remainingAiSlots = Math.max(0, MAX_SHADOWING_SETS_PER_DIFFICULTY - builtInSets.length);
+  // IELTS now ships with five offline starters; allow up to fifteen total sets there.
+  const maxSets = difficulty === 'ielts' ? 15 : MAX_SHADOWING_SETS_PER_DIFFICULTY;
+  const remainingAiSlots = Math.max(0, maxSets - builtInSets.length);
   const retainedAiSets = remainingAiSlots > 0 ? aiSets.slice(-remainingAiSlots) : [];
   const nextSets: ShadowingSentenceSet[] = [...builtInSets, ...retainedAiSets];
   const next = {
