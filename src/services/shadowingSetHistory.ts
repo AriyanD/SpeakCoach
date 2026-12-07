@@ -2,6 +2,7 @@ import { Preferences } from '@capacitor/preferences';
 import type { ShadowingDifficulty, ShadowingSentence } from '../data/shadowingBank';
 import { getInitialShadowingSets } from '../data/shadowingSentenceSets';
 import { getInitialMultilingualShadowingSets } from '../data/multilingualShadowingSentenceSets';
+import { getInitialIeltsShadowingSets } from '../data/ieltsShadowingStarterSets';
 import type { ShadowingLanguageCode } from '../data/shadowingLanguages';
 
 export interface ShadowingSentenceSet {
@@ -33,9 +34,12 @@ export function createEmptyShadowingSetHistory(): ShadowingSetHistory {
 export function makeSeedHistory(languageCode: ShadowingLanguageCode = 'en'): ShadowingSetHistory {
   const history = {} as ShadowingSetHistory;
   for (const difficulty of DIFFICULTIES) {
-    const initialSets = difficulty === 'ielts' ? [] : languageCode === 'en'
-      ? getInitialShadowingSets(difficulty)
-      : getInitialMultilingualShadowingSets(languageCode, difficulty);
+    // Only English has IELTS starter sets; other languages have no IELTS tab.
+    const initialSets = difficulty === 'ielts'
+      ? (languageCode === 'en' ? getInitialIeltsShadowingSets() : [])
+      : languageCode === 'en'
+        ? getInitialShadowingSets(difficulty)
+        : getInitialMultilingualShadowingSets(languageCode, difficulty);
     const sets = initialSets.map((sentences, index) => ({
       id: languageCode === 'en' ? `builtin-${difficulty}-${index + 1}` : `builtin-${languageCode}-${difficulty}-${index + 1}`,
       source: 'builtin' as const,
@@ -83,7 +87,7 @@ export async function loadShadowingSetHistory(): Promise<ShadowingSetHistory> {
       if (isHistory(parsed)) {
         const upgraded = parsed as ShadowingSetHistory;
         if (!upgraded.ielts) {
-          upgraded.ielts = { sets: [], activeSetId: '', activeSentenceIndex: 0 };
+          upgraded.ielts = makeSeedHistory().ielts;
           await saveShadowingSetHistory(upgraded);
         }
         return upgraded;
