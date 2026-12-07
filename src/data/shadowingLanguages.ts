@@ -31,7 +31,7 @@ export const SHADOWING_LANGUAGES: readonly ShadowingLanguage[] = [
   { code: 'nl', locale: 'nl-NL', label: 'Dutch', nativeName: 'Nederlands', promptName: 'Dutch', usesWordSegmentation: true },
   { code: 'sv', locale: 'sv-SE', label: 'Swedish', nativeName: 'Svenska', promptName: 'Swedish', usesWordSegmentation: true },
   { code: 'id', locale: 'id-ID', label: 'Indonesian', nativeName: 'Bahasa Indonesia', promptName: 'Indonesian', usesWordSegmentation: true },
-  { code: 'vi', locale: 'vi-VN', label: 'Vietnamese', nativeName: 'Tiếng Việt', promptName: 'Vietnamese', usesWordSegmentation: true }
+  { code: 'vi', locale: 'vi-VN', label: 'Vietnamese', nativeName: 'Tiếng Việt', promptName: 'Vietnamese', usesWordSegmentation: true },
   { code: 'pl', locale: 'pl-PL', label: 'Polish', nativeName: 'Polski', promptName: 'Polish', usesWordSegmentation: true },
   { code: 'uk', locale: 'uk-UA', label: 'Ukrainian', nativeName: 'Українська', promptName: 'Ukrainian', usesWordSegmentation: true },
   { code: 'el', locale: 'el-GR', label: 'Greek', nativeName: 'Ελληνικά', promptName: 'Greek', usesWordSegmentation: true },
