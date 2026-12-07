@@ -1,6 +1,3 @@
-const outsidePickerDismissRoots = new WeakSet<HTMLElement>();
-const outsidePickerDismissers = new WeakMap<HTMLElement, () => void>();
-
 import type { AppSettings } from '../storage/appSettings';
 import { saveAppSettings } from '../storage/appSettings';
 import { confirmInApp } from './confirmDialog';
@@ -17,6 +14,10 @@ import {
   type OfflineTtsStatus
 } from '../services/offlineTtsService';
 import { previewOfflineNeuralVoice } from '../services/ttsService';
+
+const outsidePickerDismissRoots = new WeakSet<HTMLElement>();
+const outsidePickerDismissers = new WeakMap<HTMLElement, () => void>();
+
 
 const PHONON_VOICES = [
   ['freya', 'Freya · English US'],
