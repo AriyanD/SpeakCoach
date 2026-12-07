@@ -20,6 +20,7 @@ on:
       - jadid-backup-5
       - NEW2movazi
       - NEW3
+      - New1
     tags:
       - 'v*'
   pull_request:
