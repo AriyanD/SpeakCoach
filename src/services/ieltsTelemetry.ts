@@ -20,6 +20,7 @@ let inMemorySessionLogs: IeltsSessionLogEntry[] = [];
 export function sanitizeIeltsEvaluationError(value: string | null | undefined): string | null {
   if (value == null || value.trim() === '') return null;
   const message = value.trim();
+  if (/^API [12] is not ready\\b/i.test(message)) return message;
   if (/an AI API is required for IELTS evaluation/i.test(message)) {
     return 'An AI API is required for IELTS evaluation. Configure and test API 1 or API 2, then retry the saved answers.';
   }
@@ -61,23 +62,31 @@ function sanitizeSessionLogEntry(entry: IeltsSessionLogEntry): IeltsSessionLogEn
   const isLegacyStatusFailure =
     entry.event === 'status_change:evaluating->completed' &&
     (Boolean(entry.error) || Boolean(entry.details?.startsWith('Evaluation failed:')));
-  if (entry.event === 'LLM Evaluation' || isLegacyStatusFailure) {
-    const rawReason = entry.error || entry.details?.replace(/^Evaluation failed:\s*/i, '') || '';
-    const safeError = sanitizeIeltsEvaluationError(rawReason) ??
-      'Provider server evaluation failed; provider response omitted.';
-    if (isLegacyStatusFailure) {
-      return { ...entry, error: safeError, details: 'Evaluation failed; provider response omitted from technical logs.' };
-    }
+  if (entry.event === 'LLM Evaluation') {
     const provider = entry.details?.match(/^Provider: ([^;|]{1,80})/i)?.[1]?.trim();
-    const httpStatus = safeError.match(/\bHTTP (\d{3})\b/i)?.[1];
+    const httpStatus = entry.details?.match(/\\bHTTP (\\d{3})\\b/i)?.[1] ??
+      entry.error?.match(/\\bHTTP (\\d{3})\\b/i)?.[1];
     return {
       ...entry,
-      error: safeError,
+      error: httpStatus
+        ? 'LLM evaluation failed (HTTP ' + httpStatus + '); provider response omitted.'
+        : 'LLM evaluation failed; provider response omitted.',
       details: [
         provider ? 'Provider: ' + provider : 'Provider: unavailable',
         httpStatus ? 'HTTP ' + httpStatus : 'Failure stage: evaluation',
         'response omitted from technical logs'
       ].join('; ')
+    };
+  }
+  if (isLegacyStatusFailure) {
+    const rawReason = entry.error || entry.details?.replace(/^Evaluation failed:\\s*/i, '') || '';
+    const rawStatus = rawReason.match(/\\bHTTP\\s*(\\d{3})\\b/i)?.[1];
+    return {
+      ...entry,
+      error: rawStatus
+        ? 'LLM evaluation failed (HTTP ' + rawStatus + '); provider response omitted.'
+        : 'LLM evaluation failed; provider response omitted.',
+      details: 'Evaluation failed; provider response omitted from technical logs.'
     };
   }
   return entry;
