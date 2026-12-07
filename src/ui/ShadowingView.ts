@@ -1013,13 +1013,11 @@ export function renderShadowingView(
       <div class="sh-sentence-set-heading section-heading sh-exercise-heading"><h2 id="sh-exercise-title">${renderApiHealthLamp('Exercise', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI', fallbackAvailable: false }, { name: 'Pronunciation / STT', connected: summary.slots.pronunciation_scoring.label === 'Online AI' }], '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 8v8M20 11v2"/></svg>')}<span>Exercise</span></h2></div>
       <p class="card-subtitle sh-ai-sentence-count shadowing-topic-label">${state.customDrillText ? 'Weak-word drill' : `<span class="sh-topic-caption" dir="auto">${escapeHtml(sentence?.topic ?? 'Offline practice')}</span><span class="sh-sentence-count">${hasLanguageSentenceSet ? `<span class="sc-sr">Sentence </span>${state.index + 1} / ${activeSet?.sentences.length ?? 0}` : 'No sentence set yet'}</span>`}</p>
       <div class="sentence-box" id="sh-target-text">${escapeHtml(targetText)}</div>
-      <p class="card-subtitle sh-focus-copy">
-        ${
-          state.customDrillText
-            ? 'Weak-word practice is active — choose Full Sentence to return.'
-            : `Focus: ${escapeHtml(sentence?.phoneticFocus ?? 'Generate a sentence to see its pronunciation focus')}`
-        }
-      </p>
+      ${state.customDrillText
+        ? '<p class="card-subtitle sh-focus-copy">Weak-word practice is active — choose Full Sentence to return.</p>'
+        : sentence?.phoneticFocus
+          ? `<p class="card-subtitle sh-focus-copy">Focus: ${escapeHtml(sentence.phoneticFocus)}</p>`
+          : ''}
 
       <div class="btn-row sh-player-controls" aria-label="Sentence playback controls">
         ${state.playbackPopupError ? `<div class="sh-playback-error-popup" id="sh-playback-error-popup" role="alert" aria-live="assertive">${escapeHtml(state.playbackPopupError)}</div>` : ''}
