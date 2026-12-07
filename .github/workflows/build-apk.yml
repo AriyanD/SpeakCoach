@@ -24,7 +24,6 @@ on:
       - New2
       - New3
       - New4
-      - New5
     tags:
       - 'v*'
   pull_request:
