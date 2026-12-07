@@ -28,7 +28,11 @@ describe('bundled multilingual Shadowing sentence bank', () => {
           expect(set, `${languageCode}/${level}/${index + 1} sentence count`).toHaveLength(20);
           for (const sentence of set) {
             expect(sentence.text.trim(), `${languageCode}/${level}/${index + 1} blank sentence`).not.toBe('');
-            expect(sentence.phoneticFocus, `${languageCode}/${level}/${index + 1} offline sentences must not contain pronunciation notes`).toBeUndefined();
+            if (languageCode === 'ar' || languageCode === 'de') {
+              expect(sentence.phoneticFocus?.trim(), `${languageCode}/${level}/${index + 1} pronunciation note`).toBeTruthy();
+            } else {
+              expect(sentence.phoneticFocus, `${languageCode}/${level}/${index + 1} unexpected pronunciation note`).toBeUndefined();
+            }
             allSentences.push(sentence.text);
           }
         }
