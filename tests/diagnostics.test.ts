@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { bootstrapApp } from '../src/main';
 import { runFullDiagnostics, runSecureKeyStoreSelfTest } from '../src/services/diagnostics';
 import { networkMonitor } from '../src/services/networkMonitor';
+import { clearLastShadowingAttempt, restoreLastShadowingAttempt } from '../src/services/shadowingTelemetry';
 import { clearAllRuntimeFailures } from '../src/services/tierManager';
 import { saveApiKey } from '../src/storage/keyStore';
 import { saveSlotConnectionTestResult } from '../src/storage/localStore';
@@ -11,6 +12,7 @@ describe('Diagnostics Service & UI', () => {
     localStorage.clear();
     clearAllRuntimeFailures();
     networkMonitor.setOnline(true);
+    await clearLastShadowingAttempt();
   });
 
   it('passes the secure key storage read/write/clear self-test', async () => {
@@ -31,6 +33,37 @@ describe('Diagnostics Service & UI', () => {
     expect(report.secureKeyStoreOk).toBe(true);
     expect(report.tierSummary.slots.voice_tts.label).toBe('Online AI');
     expect(report.tierSummary.slots.pronunciation_scoring.label).toBe('Basic offline');
+  });
+
+  it('renders persisted word status as text instead of interpreting it as HTML', async () => {
+    const payload = '<img src=x onerror=alert(1)>';
+    await restoreLastShadowingAttempt({
+      timestamp: '2026-12-08T10:20:30.000Z',
+      referenceText: 'A sample sentence',
+      rawRecognizerText: 'A sample sentence',
+      recognizerConfidence: 1,
+      recognizerAlternatives: [],
+      sttWordTimestamps: [],
+      words: [{
+        referenceWord: 'sample',
+        spokenWord: 'sample',
+        status: payload,
+        accuracyScore: 100
+      }] as any,
+      overallScore: 90,
+      pronunciationScore: 90,
+      fluencyScore: 90,
+      completenessScore: 100,
+      wasEmptyRecognition: false
+    });
+
+    const root = document.createElement('div');
+    await bootstrapApp(root, 'diagnostics');
+    const alignment = root.querySelector('#diag-last-alignment');
+    expect(alignment?.querySelector('img')).toBeNull();
+    expect(alignment?.textContent).toContain(payload);
+    root.remove();
+    await clearLastShadowingAttempt();
   });
 
   it('renders the screenshot-ready DiagnosticsView tab', async () => {
