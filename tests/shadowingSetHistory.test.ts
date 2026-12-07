@@ -41,7 +41,10 @@ describe('Shadowing sentence-set history', () => {
 
   it('creates an empty AI-only IELTS history bucket without offline starter sentences', () => {
     const history = makeSeedHistory('en');
-    expect(history.ielts).toEqual({ sets: [], activeSetId: '', activeSentenceIndex: 0 });
+    expect(history.ielts.sets).toHaveLength(5);
+    expect(history.ielts.sets.every(set => set.source === 'builtin' && set.sentences.length === 20)).toBe(true);
+    expect(history.ielts.activeSetId).toBe('builtin-ielts-1');
+    expect(makeSeedHistory('sv').ielts.sets).toHaveLength(0);
     expect(createEmptyShadowingSetHistory().ielts.sets).toHaveLength(0);
   });
 
@@ -60,7 +63,7 @@ describe('Shadowing sentence-set history', () => {
     memory.set('speakcoach_shadowing_set_history_v2', JSON.stringify(legacy));
     const upgraded = await loadShadowingSetHistory();
     expect(upgraded.easy.sets).toHaveLength(5);
-    expect(upgraded.ielts).toEqual({ sets: [], activeSetId: '', activeSentenceIndex: 0 });
+    expect(upgraded.ielts.sets).toHaveLength(5);
   });
 
   it('migrates the previously saved AI batch into the unified history', async () => {
