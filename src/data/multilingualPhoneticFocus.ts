@@ -164,18 +164,24 @@ function tokensOf(text: string): string[] {
   return text.match(/[\p{L}\p{N}]+/gu) ?? [];
 }
 
-function pickTarget(text: string, match: string, languageCode: ShadowingLanguageCode): string {
+function pickTarget(text: string, match: string, languageCode: ShadowingLanguageCode, matchIndex: number): string {
   const cleanMatch = match.replace(/^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu, '');
   if (!cleanMatch) return tokensOf(text)[0] ?? text.trim();
   if (languageCode === 'zh' || languageCode === 'ja' || languageCode === 'ko') return cleanMatch;
+  const tokenMatches = Array.from(text.matchAll(/[\\p{L}\\p{N}]+/gu));
+  const containing = tokenMatches.find(token => {
+    const start = token.index ?? 0;
+    return start <= matchIndex && matchIndex < start + token[0].length;
+  });
+  if (containing) return containing[0];
   const tokens = tokensOf(text);
   return tokens.find(token => token.toLocaleLowerCase(languageCode).includes(cleanMatch.toLocaleLowerCase(languageCode)))
     ?? tokens.find(token => token.includes(cleanMatch))
     ?? cleanMatch;
 }
 
-function sentenceContext(text: string, target: string): string {
-  const index = text.toLocaleLowerCase().indexOf(target.toLocaleLowerCase());
+function sentenceContext(text: string, target: string, matchIndex?: number): string {
+  const index = matchIndex ?? text.toLocaleLowerCase().indexOf(target.toLocaleLowerCase());
   if (index < 0) return target;
   const start = Math.max(0, text.lastIndexOf(' ', index - 1) < 0 ? 0 : text.lastIndexOf(' ', index - 1));
   const endIndex = index + target.length;
@@ -187,8 +193,11 @@ function sentenceContext(text: string, target: string): string {
 export function buildMultilingualPhoneticFocus(text: string, languageCode: Exclude<ShadowingLanguageCode, 'en'>): string {
   const rules = RULES[languageCode] ?? [];
   const candidates = rules
-    .map(rule => ({ rule, match: text.match(rule.pattern)?.[0] }))
-    .filter((candidate): candidate is { rule: FocusRule; match: string } => Boolean(candidate.match))
+    .map(rule => {
+      const match = rule.pattern.exec(text);
+      return { rule, match: match?.[0], index: match?.index ?? -1 };
+    })
+    .filter((candidate): candidate is { rule: FocusRule; match: string; index: number } => Boolean(candidate.match))
     .sort((a, b) => b.rule.priority - a.rule.priority || b.match.length - a.match.length);
 
   if (languageCode === 'ko') {
@@ -212,15 +221,15 @@ export function buildMultilingualPhoneticFocus(text: string, languageCode: Exclu
         : batchim
           ? { match: batchim, rule: { label: 'Korean batchim', instruction: 'Close the syllable with its correct final consonant; many batchim sounds are unreleased or neutralised rather than pronounced like their initial form', priority: 9 } }
           : undefined;
-    if (special) candidates.push({ ...special, rule: { pattern: /./u, ...special.rule } });
+    if (special) candidates.push({ ...special, index: text.indexOf(special.match), rule: { pattern: /./u, ...special.rule } });
   }
 
   candidates.sort((a, b) => b.rule.priority - a.rule.priority || b.match.length - a.match.length);
   const selected = candidates[0];
   const words = tokensOf(text);
   const fallbackTarget = words.reduce((longest, word) => word.length > longest.length ? word : longest, words[0] ?? text.trim());
-  const target = selected ? pickTarget(text, selected.match, languageCode) : fallbackTarget;
-  const context = sentenceContext(text, target);
+  const target = selected ? pickTarget(text, selected.match, languageCode, selected.index) : fallbackTarget;
+  const context = sentenceContext(text, target, selected?.index);
   const lead = context && context !== target ? `In the phrase “${context}”,` : `In “${target}”,`;
 
   if (selected) {
