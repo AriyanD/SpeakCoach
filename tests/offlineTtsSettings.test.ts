@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { loadAppSettings } from '../src/storage/appSettings';
-import { renderOfflineTtsSettingsHtml } from '../src/ui/offlineTtsSettings';
+import { bindOfflineTtsSettings, renderOfflineTtsSettingsHtml } from '../src/ui/offlineTtsSettings';
 import { isOfflineTtsLocaleSupported, isOfflineModelCrashBlocked, resolveOfflineVoice } from '../src/services/offlineTtsService';
 
 const status = {
@@ -18,7 +19,7 @@ describe('Built-in Voice Generators UI', () => {
   beforeEach(() => { localStorage.clear(); });
 
   it('shows Phonon as a removable download and all source-priority modes without a Supertonic download button', async () => {
-    const settings = await loadAppSettings();
+    const settings = { ...(await loadAppSettings()), offlineTtsModel: 'phonon' as const, offlineTtsVoice: 'freya' };
     const html = renderOfflineTtsSettingsHtml(settings, status);
     expect(html).toContain('Built-in Voice Generator');
     expect(html).toContain('Phonon is downloaded');
@@ -32,7 +33,7 @@ describe('Built-in Voice Generators UI', () => {
   });
 
   it('offers Phonon as an optional English download when it is not installed', async () => {
-    const settings = await loadAppSettings();
+    const settings = { ...(await loadAppSettings()), offlineTtsModel: 'phonon' as const, offlineTtsVoice: 'freya' };
     const html = renderOfflineTtsSettingsHtml(settings, { ...status, phononInstalled: false, phononBytes: 0 });
     expect(html).toContain('Download Phonon');
     expect(html).toContain('offline-tts-import-model');
@@ -59,6 +60,50 @@ describe('Built-in Voice Generators UI', () => {
     expect(html).not.toContain('offline-tts-language-note');
     expect(html).not.toContain('Experimental on Android');
     expect(html).not.toContain('Download Supertonic');
+  });
+
+  it('defaults the model menu to Supertonic 3, then PocketTTS, then Phonon, with a compact Preview voice action', async () => {
+    const settings = await loadAppSettings();
+    const html = renderOfflineTtsSettingsHtml(settings, status);
+    const modelMenu = html.slice(html.indexOf('data-offline-picker="offline-tts-model"'));
+    const order = ['supertonic', 'pocket', 'phonon'].map(value => modelMenu.indexOf(`data-offline-value="${value}"`));
+    expect(settings.offlineTtsModel).toBe('supertonic');
+    expect(settings.offlineTtsVoice).toBe('F1');
+    expect(order.every(position => position >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(html).toContain('offline-tts-preview-action');
+    expect(html).toContain('class="offline-tts-play-icon"');
+    expect(html).toContain('<path d="m8 5 11 7-11 7z"/>');
+    expect(html).toContain('<span>Preview voice</span>');
+    expect(html).not.toContain('Preview selected offline voice');
+  });
+
+  it('closes an open offline picker when a pointer lands outside it, but not inside the menu', async () => {
+    const settings = { ...(await loadAppSettings()), offlineTtsModel: 'supertonic' as const, offlineTtsVoice: 'F1' };
+    const root = document.createElement('div');
+    root.innerHTML = renderOfflineTtsSettingsHtml(settings, status);
+    document.body.append(root);
+    bindOfflineTtsSettings(root, settings, status);
+
+    const trigger = root.querySelector<HTMLButtonElement>('#offline-tts-model-trigger');
+    const options = root.querySelector<HTMLElement>('#offline-tts-model-options');
+    const firstOption = options?.querySelector<HTMLButtonElement>('[data-offline-value="supertonic"]');
+    expect(trigger).not.toBeNull();
+    expect(options).not.toBeNull();
+    trigger?.click();
+    expect(options?.hidden).toBe(false);
+
+    firstOption?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(options?.hidden).toBe(false);
+
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    outside.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(options?.hidden).toBe(true);
+    expect(trigger?.getAttribute('aria-expanded')).toBe('false');
+
+    outside.remove();
+    root.remove();
   });
 
   it('uses anchored inline provider-style pickers rather than native selects', async () => {

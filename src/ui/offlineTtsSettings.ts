@@ -1,3 +1,6 @@
+const outsidePickerDismissRoots = new WeakSet<HTMLElement>();
+const outsidePickerDismissers = new WeakMap<HTMLElement, () => void>();
+
 import type { AppSettings } from '../storage/appSettings';
 import { saveAppSettings } from '../storage/appSettings';
 import { confirmInApp } from './confirmDialog';
@@ -98,15 +101,15 @@ export function renderOfflineTtsSettingsHtml(settings: AppSettings, status: Offl
           ['android-only','Android system voice only']
         ])}
         ${renderPicker('offline-tts-model','Built-in Voice Generator model',model,[
-          ['phonon','Phonon 31M'],
           ['supertonic','Supertonic 3 · 31 languages'],
-          ['pocket','PocketTTS 100M']
+          ['pocket','PocketTTS 100M'],
+          ['phonon','Phonon 31M']
         ])}
         ${renderPicker('offline-tts-voice','Voice',voice,voices)}
       </div>
       <div class="offline-tts-action-stack">
         ${!installed ? `<button type="button" class="btn btn-primary offline-tts-wide-action" id="offline-tts-download-model" ${!status.supported ? 'disabled' : ''}>Download ${model === 'phonon' ? 'Phonon · about 84 MiB' : model === 'supertonic' ? 'Supertonic 3 · about 190 MB (31 languages)' : 'PocketTTS · about 156 MB'}</button>` : ''}
-        <button type="button" class="btn btn-secondary offline-tts-wide-action offline-tts-preview-btn" id="offline-tts-preview" ${!status.supported || !installed ? 'disabled' : ''}><svg class="offline-tts-play-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m8 5 11 7-11 7z"/></svg><span>Preview selected offline voice</span></button>
+        <button type="button" class="btn btn-secondary offline-tts-wide-action offline-tts-preview-btn offline-tts-preview-action" id="offline-tts-preview" ${!status.supported || !installed ? 'disabled' : ''}><svg class="offline-tts-play-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m8 5 11 7-11 7z"/></svg><span>Preview voice</span></button>
       </div>
       <div class="offline-tts-model-status status-box info" id="offline-tts-status" role="status" aria-live="polite">${initialStatus}</div>
       <div class="offline-tts-transfer-row">
@@ -147,6 +150,15 @@ export function bindOfflineTtsSettings(root: HTMLElement, settings: AppSettings,
       if (options) options.hidden = true;
     });
   };
+  outsidePickerDismissers.set(root, closePickers);
+  if (!outsidePickerDismissRoots.has(root)) {
+    outsidePickerDismissRoots.add(root);
+    document.addEventListener('pointerdown', event => {
+      const target = event.target;
+      if (target instanceof Element && target.closest('.offline-tts-card .offline-tts-picker')) return;
+      outsidePickerDismissers.get(root)?.();
+    });
+  }
   section.querySelectorAll<HTMLButtonElement>('.offline-tts-picker-trigger, .provider-picker-trigger').forEach(trigger => {
     trigger.addEventListener('click', event => {
       event.stopPropagation();

@@ -21,6 +21,8 @@ on:
       - NEW2movazi
       - NEW3
       - New1
+      - New2
+      - New3
     tags:
       - 'v*'
   pull_request:
