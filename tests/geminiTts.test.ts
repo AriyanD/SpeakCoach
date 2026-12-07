@@ -10,6 +10,12 @@ import { saveSlotConfig, saveSlotConnectionTestResult, saveSecondarySlotConfig }
 import { clearAllRuntimeFailures } from '../src/services/tierManager';
 import { networkMonitor } from '../src/services/networkMonitor';
 import {
+  speakSentenceWithTierFallback,
+  stopAllTts,
+  synthesizeOnlineNeuralAudio
+} from '../src/services/ttsService';
+import type { HttpOptions, HttpResponse } from '@capacitor/core';
+
 function isOfficialGeminiUrl(value: string): boolean {
   try {
     return new URL(value).hostname.toLowerCase() === 'generativelanguage.googleapis.com';
@@ -17,12 +23,6 @@ function isOfficialGeminiUrl(value: string): boolean {
     return false;
   }
 }
-
-  speakSentenceWithTierFallback,
-  stopAllTts,
-  synthesizeOnlineNeuralAudio
-} from '../src/services/ttsService';
-import type { HttpOptions, HttpResponse } from '@capacitor/core';
 
 class ImmediateAudioMock {
   onended: ((event?: Event) => void) | null = null;

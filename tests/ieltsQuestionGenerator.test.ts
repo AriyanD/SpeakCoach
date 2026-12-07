@@ -1,14 +1,6 @@
 import type { HttpOptions, HttpResponse } from '@capacitor/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-function isOfficialGeminiUrl(value: string): boolean {
-  try {
-    return new URL(value).hostname.toLowerCase() === 'generativelanguage.googleapis.com';
-  } catch {
-    return false;
-  }
-}
-
   parseLlmSessionPlanResponse,
   requestLlmSessionPlan,
   generateIeltsPlanWithTierFallback,
@@ -35,6 +27,14 @@ import type { SlotConfig } from '../src/config/types';
 import * as ttsService from '../src/services/ttsService';
 import { audioRecorder } from '../src/services/audioRecorder';
 import { renderIeltsView } from '../src/ui/IeltsView';
+
+function isOfficialGeminiUrl(value: string): boolean {
+  try {
+    return new URL(value).hostname.toLowerCase() === 'generativelanguage.googleapis.com';
+  } catch {
+    return false;
+  }
+}
 
 
 async function verifyGeneratorSlot(): Promise<void> {

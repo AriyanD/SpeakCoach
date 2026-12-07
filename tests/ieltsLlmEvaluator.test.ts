@@ -1,14 +1,6 @@
 import type { HttpOptions, HttpResponse } from '@capacitor/core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-function isOfficialGeminiUrl(value: string): boolean {
-  try {
-    return new URL(value).hostname.toLowerCase() === 'generativelanguage.googleapis.com';
-  } catch {
-    return false;
-  }
-}
-
   buildIeltsEvaluationPrompt,
   compareIeltsAttempts,
   cleanJsonPayload,
@@ -39,6 +31,14 @@ import {
 import { IeltsSessionController } from '../src/services/ieltsSessionEngine';
 import { renderIeltsHistoryView } from '../src/ui/IeltsHistoryView';
 import { renderIeltsResultView } from '../src/ui/IeltsResultView';
+
+function isOfficialGeminiUrl(value: string): boolean {
+  try {
+    return new URL(value).hostname.toLowerCase() === 'generativelanguage.googleapis.com';
+  } catch {
+    return false;
+  }
+}
 
 
 async function verifyEvaluator(providerId: 'openai_compat_eval' | 'gemini_eval'): Promise<void> {
