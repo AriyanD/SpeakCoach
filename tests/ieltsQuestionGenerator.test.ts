@@ -98,6 +98,7 @@ describe('IELTS Question Generator (Slot 5 Online AI + Deduplication + Tier Fall
     const first = createIeltsGenerationContext();
     const second = createIeltsGenerationContext();
     expect(first.id).not.toBe(second.id);
+    expect(first.id).toMatch(/^ielts-gen-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
     expect(first.preferredAngles).toHaveLength(5);
     expect(second.preferredAngles).toHaveLength(5);
 

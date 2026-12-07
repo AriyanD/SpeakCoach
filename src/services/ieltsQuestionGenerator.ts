@@ -99,9 +99,8 @@ export function createIeltsGenerationContext(excludedTopics: string[] = [], requ
   const angles = takePersistedIeltsDeck('part3-angles', PART3_ANGLE_POOL, 2);
   const p1Forms = takePersistedIeltsDeck('part1-forms', IELTS_PART1_FORMS, 6);
   const p3Forms = takePersistedIeltsDeck('part3-forms', IELTS_PART3_FORMS, 4);
-  const randomPart = () => Math.random().toString(36).slice(2, 9);
   return {
-    id: `ielts-gen-${Date.now().toString(36)}-${randomPart()}-${randomPart()}`,
+    id: `ielts-gen-${globalThis.crypto.randomUUID()}`,
     createdAt: new Date().toISOString(),
     preferredAngles: shuffled(GENERATION_ANGLE_POOL).slice(0, 5),
     part1Topics: chooseFreshPart1Topics([...excludedTopics.slice(-20), ...recentPart1Topics].slice(-40)),
