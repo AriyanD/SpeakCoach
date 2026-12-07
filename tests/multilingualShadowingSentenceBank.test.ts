@@ -5,6 +5,13 @@ import {
 } from '../src/data/multilingualShadowingSentenceSets';
 
 describe('bundled multilingual Shadowing sentence bank', () => {
+  it('registers every complete bank imported from the quality-gated repository', () => {
+    expect(getSupportedMultilingualSentenceLanguages()).toEqual(expect.arrayContaining([
+      'bg', 'cs', 'da', 'el', 'fi', 'hi', 'hr', 'hu',
+      'id', 'pl', 'ro', 'sk', 'sl', 'uk', 'vi'
+    ]));
+  });
+
   it('ships five complete 20-sentence sets at each level for every bundled language', () => {
     const languages = getSupportedMultilingualSentenceLanguages();
     expect(languages.length).toBeGreaterThan(0);
