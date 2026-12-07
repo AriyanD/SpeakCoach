@@ -23,7 +23,9 @@ describe('bundled multilingual Shadowing sentence bank', () => {
             expect(sentence.text.trim(), `${languageCode}/${level}/${index + 1} blank sentence`).not.toBe('');
             expect(sentence.phoneticFocus.trim(), `${languageCode}/${level}/${index + 1} missing phonetic focus`).not.toBe('');
             expect(sentence.phoneticFocus, `${languageCode}/${level}/${index + 1} generic phonetic focus`).not.toContain('Practice natural');
-            expect(sentence.phoneticFocus, `${languageCode}/${level}/${index + 1} missing sentence-specific target`).toContain('“');
+            const focusTarget = sentence.phoneticFocus.match(/“([^”]+)”/u)?.[1];
+            expect(focusTarget, `${languageCode}/${level}/${index + 1} missing sentence-specific target`).toBeTruthy();
+            expect(sentence.text, `${languageCode}/${level}/${index + 1} target is not in sentence`).toContain(focusTarget);
             allSentences.push(sentence.text);
           }
         }
