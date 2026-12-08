@@ -1,7 +1,9 @@
 ## 1.4.5 — 2026-12-08
 
 ### Added
-- Added sentence-by-sentence offline pronunciation guidance for Chinese, Dutch, Finnish, French, Hindi, Italian, Japanese, Korean, Persian, Portuguese, Russian, Spanish and Swedish, alongside the existing Arabic and German guidance.
+- Added offline Shadowing sentence banks for 18 additional languages, each with 300 approved starter sentences across Easy, Medium and Hard. All 33 supported Shadowing languages now include 300 offline starter sentences each (9,900 total).
+- Added sentence-by-sentence pronunciation guidance to all 32 non-English offline language banks, with 300 sentence-specific focus notes per language.
+
 
 ## 1.4.4 — 2026-12-07
 
