@@ -1469,7 +1469,7 @@ export const ADDITIONAL_SHADOWING_BANKS_A: Partial<Record<string, MultilingualSe
     ],
     "normal": [
       [
-        "Pidän siitä, että työpaikalla voi tehdä etätöitä kaksi päivää viikossa, mutta välillä kaipaan kollegoita toimistolla..",
+        "Pidän siitä, että työpaikalla voi tehdä etätöitä kaksi päivää viikossa, mutta välillä kaipaan kollegoita toimistolla.",
         "Jos haluat saada Suomen kansalaisuuden, sinun pitää asua maassa vähintään neljä vuotta.",
         "Vaikka talvi on pimeä, minusta on mukavaa hiihtää metsässä pakkasella.",
         "Ystäväni on päättänyt lopettaa tupakoinnin, ja hän on ollut siitä ylpeä jo kuukauden ajan.",
@@ -1611,7 +1611,7 @@ export const ADDITIONAL_SHADOWING_BANKS_A: Partial<Record<string, MultilingualSe
         "Jos haluat tehdä kanssani yhteistyötä, meidän pitää ensin selvittää, kenellä on oikeus päättää rahankäytöstä.",
         "Ammattikorkeakoulun opiskelijat joutuvat usein yhdistämään työn ja opiskelun, joten opintojen eteneminen voi venyä huomattavasti.",
         "Lääketieteen opiskelu vaatii minulta enemmän kärsivällisyyttä kuin olin kuvitellut.",
-        "Hän selitti asian niin harkitusti, ettei kenellekään jäänyt epäselväksi, mitä hankkeelta odotetaan..",
+        "Hän selitti asian niin harkitusti, ettei kenellekään jäänyt epäselväksi, mitä hankkeelta odotetaan.",
         "Monet pitävät suomalaista hiljaisuutta kiusallisena, vaikka se usein tarkoittaa vain keskittymistä ja kunnioitusta.",
         "Pidän siitä, että kaupunginosan vanhat puutalot on onnistuttu kunnostamaan säilyttäen niiden alkuperäisen ilmeensä.",
         "Ravintolan keittiöpäällikkö kertoi, että sesongin vaihtuessa valikko uudistuu lähes kokonaan.",
@@ -2484,7 +2484,7 @@ export const ADDITIONAL_SHADOWING_BANKS_A: Partial<Record<string, MultilingualSe
     "normal": [
       [
         "Ha sikerül a vizsgám, az év végén külföldön szeretnék dolgozni.",
-        "Azt hiszem, a gyerekeknek jót tenne, ha kevesebb időt töltenének a képernyő előtt..",
+        "Azt hiszem, a gyerekeknek jót tenne, ha kevesebb időt töltenének a képernyő előtt.",
         "A helyi színházban a jövő hónapban egy klasszikus darabot mutatnak be.",
         "Nem értem, miért nem válaszolt még a főnököm a múlt heti e-mailemre.",
         "Ha pontosan be tudod osztani az idődet, többet tudsz majd pihenni.",
@@ -2520,7 +2520,7 @@ export const ADDITIONAL_SHADOWING_BANKS_A: Partial<Record<string, MultilingualSe
         "Ha jól emlékszem, a szálloda reggelije hétkor kezdődik, de hétvégén később kezdődik.",
         "A vendégek arra panaszkodtak, hogy éjszaka túl meleg volt a szobákban.",
         "A hegyi menedékházban nincs áram, ezért este gázlámpával világítanak.",
-        "Egyre többen választják a házi kertészkedést, mert friss zöldséget szeretnének termeszteni a saját kertjükben..",
+        "Egyre többen választják a házi kertészkedést, mert friss zöldséget szeretnének termeszteni a saját kertjükben.",
         "Ha a jegyet előre megvásárolod, olcsóbban juthatsz be a múzeum kiállítására.",
         "Az ügyintéző elmondta, hogy a kérelem elbírálása általában három hetet vesz igénybe, de sürgős esetben gyorsabb az eljárás.",
         "Azon gondolkodom, hogy inkább szakmai tanfolyamot végzek, vagy egyetemi képzésre jelentkezem.",
