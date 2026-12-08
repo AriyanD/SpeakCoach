@@ -1112,8 +1112,8 @@ export function renderShadowingView(
   if (topicInput) topicInput.value = state.topicInput;
   const translationInput = container.querySelector<HTMLTextAreaElement>('#sh-translation-input');
   if (translationInput) translationInput.value = state.translationText;
-  const grammarChatInput = container.querySelector<HTMLTextAreaElement>('#sh-grammar-chat-input');
-  if (grammarChatInput) grammarChatInput.value = state.grammarChatDraft;
+  const grammarChatDraftInput = container.querySelector<HTMLTextAreaElement>('#sh-grammar-chat-input');
+  if (grammarChatDraftInput) grammarChatDraftInput.value = state.grammarChatDraft;
   const grammarMessages = container.querySelector<HTMLElement>('#sh-grammar-chat-messages');
   if (grammarMessages) {
     for (const message of [...state.grammarChatMessages].reverse()) {
