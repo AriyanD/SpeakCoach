@@ -13,7 +13,7 @@ SpeakCoach یک مربی تمرین برای کسانی است که می‌خو�
 <li><strong>IELTS Speaking (اسپیکینگ آیلتس)</strong> – حالت آزمون کامل، Part 1، Part 2 (همراه با زمان آماده‌سازی و یادداشت) یا Part 3 را با آزمون‌های آمادهٔ داخل برنامه یا مجموعه‌سؤال‌های تولیدشده با هوش مصنوعی تمرین می‌کنید و ارزیابی تخمینی برای تمرین دریافت می‌کنید.</li>
 </ul>
 
-**SpeakCoach سرور اختصاصی و اشتراک ندارد.** برای قابلیت‌های هوش مصنوعی آنلاین، ارائه‌دهنده‌های خودتان (مانند Google Gemini یا Groq/Whisper) را متصل می‌کنید و برنامه مستقیماً از روی دستگاه شما با آن‌ها ارتباط می‌گیرد. **SpeakCoach همچنین موتور داخلی و آفلاین تبدیل متن به گفتار دارد:** پس از دانلود یک مدل صوتی سازگار، می‌تواند بدون نیاز به API سرویس TTS روی خود گوشی صدا تولید کند.
+<p dir="rtl" style="direction: rtl; text-align: right;"><strong><bdi dir="ltr">SpeakCoach</bdi> سرور اختصاصی و اشتراک ندارد.</strong> برای قابلیت‌های هوش مصنوعی آنلاین، ارائه‌دهنده‌های خودتان (مانند <bdi dir="ltr">Google Gemini</bdi> یا <bdi dir="ltr">Groq/Whisper</bdi>) را متصل می‌کنید و برنامه مستقیماً از روی دستگاه شما با آن‌ها ارتباط می‌گیرد. <strong><bdi dir="ltr">SpeakCoach</bdi> همچنین موتور داخلی و آفلاین تبدیل متن به گفتار دارد:</strong> پس از دانلود یک مدل صوتی سازگار، می‌تواند بدون نیاز به <bdi dir="ltr">API</bdi> سرویس <bdi dir="ltr">TTS</bdi> روی خود گوشی صدا تولید کند.</p>
 
 شدوئینگ از **۳۳ زبان** پشتیبانی می‌کند: English, Spanish, French, Japanese, German, Korean, Italian, Chinese, Portuguese, Russian, Hindi, Arabic, Turkish, Dutch, Swedish, Indonesian, Vietnamese, Polish, Ukrainian, Greek, Romanian, Danish, Finnish, Czech, Hungarian, Croatian, Bulgarian, Slovak, Slovenian, Lithuanian, Latvian, Estonian و Persian.
 
