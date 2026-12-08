@@ -4,7 +4,12 @@
 
 # SpeakCoach
 
-**Multilingual shadowing and English IELTS Speaking practice for Android — bring your own AI, no backend, your keys stay on your phone.**
+SpeakCoach is a practice coach for people who want to practise speaking in multiple languages and prepare for the IELTS Speaking test in English. It has two main tools:
+
+- **Shadowing Trainer** – listen to a sentence, repeat it, and get word-level feedback on what you said and how closely your timing followed the model. Its language picker and bundled offline sentence library cover all 33 supported languages. Each language includes 300 starter sentences across Easy, Medium and Hard; AI-generated sets remain available when you want new sentences or a custom topic.
+- **IELTS Speaking** – practise Full test, Part 1, Part 2 (with a preparation timer and notes) or Part 3 using the bundled starter tests or AI-generated question sets, then receive a practice-estimate evaluation.
+
+There is **no SpeakCoach server and no subscription**. For online AI features, you connect your own providers (for example Google Gemini or Groq/Whisper), and the app communicates with them directly from your device. **SpeakCoach also includes a built-in offline text-to-speech engine:** after you download a compatible voice model, it can generate speech on your device without requiring a TTS API.
 
 Shadowing practice supports **33 languages:** English, Spanish, French, Japanese, German, Korean, Italian, Chinese, Portuguese, Russian, Hindi, Arabic, Turkish, Dutch, Swedish, Indonesian, Vietnamese, Polish, Ukrainian, Greek, Romanian, Danish, Finnish, Czech, Hungarian, Croatian, Bulgarian, Slovak, Slovenian, Lithuanian, Latvian, Estonian and Persian.
 
@@ -70,15 +75,6 @@ Shadowing practice supports **33 languages:** English, Spanish, French, Japanese
 </div>
 
 > Screenshots were captured from the real app UI (version 1.3.0) running in a 390 × 844 phone-size browser viewport, with **clearly fictional sample data**: the bundled starter question sets, one sample IELTS result, and placeholder API keys that exist only to show the “Ready” and “Connected” states. The Shadowing score was produced with simulated speech-recognition output and no speech provider connected (Basic offline scoring). No real provider or account is shown, and no provider was contacted.
-
-## What is SpeakCoach?
-
-SpeakCoach is a practice coach for people who want to practise speaking in multiple languages and prepare for the IELTS Speaking test in English. It has two main tools:
-
-- **Shadowing Trainer** – listen to a sentence, repeat it, and get word-level feedback on what you said and how closely your timing followed the model. Its language picker and bundled offline sentence library cover all 33 supported languages. Each language includes 300 starter sentences across Easy, Medium and Hard; AI-generated sets remain available when you want new sentences or a custom topic.
-- **IELTS Speaking** – practise Full test, Part 1, Part 2 (with a preparation timer and notes) or Part 3 using the bundled starter tests or AI-generated question sets, then receive a practice-estimate evaluation.
-
-There is **no SpeakCoach server and no subscription**. For online AI features, you connect your own providers (for example Google Gemini or Groq/Whisper), and the app communicates with them directly from your device. **SpeakCoach also includes a built-in offline text-to-speech engine:** after you download a compatible voice model, it can generate speech on your device without requiring a TTS API.
 
 ## Features
 
