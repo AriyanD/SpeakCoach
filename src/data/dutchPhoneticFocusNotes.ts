@@ -46,7 +46,7 @@ export const DUTCH_PHONETIC_FOCUS_NOTES: readonly string[] = [
   "In «bibliotheek», stress the final syllable, with long /eː/ and a clear final /k/.",
   "In «universiteit», pronounce initial u as /y/ with rounded lips and final ei as /ɛi/ in the stressed last syllable.",
   "In «pinpas», keep i short /ɪ/ and a short /ɑ/, stress the first syllable pin, and end clearly with /s/.",
-  "In «beetje», make ee long /eː/ and pronounce tje as /tʃə/, a single affricate, not separate /t/ plus /jə/.",
+  "In «beetje», keep «ee» long /eː/; the ending «-tje» is phonemically /tjə/ and may coalesce toward [tɕə] in rapid speech.",
   "In «treinstation», pronounce «ei» as /ɛi/; «station» has /ʃ/ for «ti».",
   "In «uitleggen», start with ui as diphthong /œy/ with rounded lips and pronounce gg as a single voiced /ɣ/ between vowels.",
   "In «wedstrijd», start w as /ʋ/ with lower lip near teeth and end d as /t/ by final devoicing, with ij as /ɛi/.",
