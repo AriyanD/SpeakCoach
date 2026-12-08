@@ -549,7 +549,7 @@ export const ADDITIONAL_SHADOWING_BANKS_C: Partial<Record<string, MultilingualSe
         "Sporta klubā jauna trenere sāk nodarbības cilvēkiem ar muguras sāpēm.",
         "Vai tu zini, kāpēc pasniedzējs šodien atcēla lekciju?",
         "Mana kolēģe piedalīsies maratonā, lai savāktu naudu bērnu slimnīcai.",
-        "Pirms došanās uz laukiem mēs pārbaudījām, vai visi dokumenti ir paņemti līdzi.",
+        "Pirms došanās uz laukiem mēs pārbaudījām, vai pie mājas ir pietiekami daudz stāvvietu.",
         "Lai saņemtu vīzu, mums bija jāiesniedz ienākumu izziņa un apdrošināšanas polise.",
         "Restaurācijas darbnīcā meistars atjaunoja vecu koka krēslu, ko bija mantojis no vectēva.",
         "Pirms vēstures testa viņš katru vakaru veic vārdu iekalšanu, izmantojot kartiņas.",
