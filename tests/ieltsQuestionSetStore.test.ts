@@ -41,6 +41,20 @@ function batch(prefix: string) {
 describe('IELTS question-set generations', () => {
   beforeEach(() => { localStorage.clear(); localStorage.setItem('speakcoach_ielts_question_sets_v1', '[]'); });
 
+  it('uses cryptographically random generation IDs when migrating legacy sets', () => {
+    const legacySets = batch('legacy').map(({ plan }, index) => ({
+      id: plan.id,
+      title: plan.part1Questions[0]?.question ?? 'Legacy IELTS set',
+      plan,
+      status: 'new' as const,
+      createdAt: Date.now() + index
+    }));
+    localStorage.setItem('speakcoach_ielts_question_sets_v1', JSON.stringify(legacySets));
+
+    const [generation] = getIeltsQuestionGenerations();
+    expect(generation.id).toMatch(/^ielts-generation-1-[0-9a-f-]{36}$/i);
+  });
+
   it('seeds five complete offline starter sets only on a fresh install', () => {
     localStorage.removeItem('speakcoach_ielts_question_sets_v1');
     ensureOfflineIeltsStarterSets();

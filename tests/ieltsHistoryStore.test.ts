@@ -134,6 +134,8 @@ describe('IELTS History & Draft Storage (Stage 4.1)', () => {
 
     const history = await getIeltsTestHistory();
     expect(history.length).toBe(2);
+    expect(r1.id).toMatch(/^ielts_[0-9a-f-]{36}$/i);
+    expect(r2.id).toMatch(/^ielts_[0-9a-f-]{36}$/i);
     expect(history[0].id).toBe(r2.id); // Newest first
     expect(history[0].overallBand).toBe(7.0);
     expect(history[1].id).toBe(r1.id);

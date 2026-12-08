@@ -232,7 +232,7 @@ export async function saveIeltsTestResult(
   data: Omit<IeltsTestRecord, 'id' | 'timestamp'> & { id?: string; timestamp?: number },
   options: { clearDraft?: boolean } = {}
 ): Promise<IeltsTestRecord> {
-  const recordId = data.id || `ielts_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  const recordId = data.id || `ielts_${globalThis.crypto.randomUUID()}`;
   const recordTimestamp = data.timestamp || Date.now();
 
   const record: IeltsTestRecord = {

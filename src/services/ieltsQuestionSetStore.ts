@@ -107,7 +107,7 @@ function defaultPartStatus(set: StoredIeltsQuestionSet): NonNullable<StoredIelts
   const completed = set.status === 'completed' ? 'completed' : 'not_started';
   return { part1: completed, part2: completed, part3: completed };
 }
-function makeGenerationId(number: number): string { return `ielts-generation-${number}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`; }
+function makeGenerationId(number: number): string { return `ielts-generation-${number}-${globalThis.crypto.randomUUID()}`; }
 
 /** Migrate the former current + undo-stack layout into a single ordered 15-generation library. */
 export function getIeltsQuestionGenerations(): IeltsQuestionGeneration[] {
