@@ -704,7 +704,7 @@ export const ADDITIONAL_SHADOWING_BANKS_C: Partial<Record<string, MultilingualSe
       ],
       [
         "Kas sa tuled homme koosolekule?",
-        "Ma õpin eesti keelt juba kaks aastat.",
+        "Olen eesti keelt õppinud juba kaks aastat.",
         "Palun öelge, kus on lähim apteek.",
         "Eile käisime vanaisaga metsas seeni korjamas.",
         "Raamatukogus tohib vaikselt rääkida.",
@@ -716,7 +716,7 @@ export const ADDITIONAL_SHADOWING_BANKS_C: Partial<Record<string, MultilingualSe
         "Bussijaam on siit kolme kilomeetri kaugusel.",
         "Eelmisel nädalal sain uue töökoha.",
         "Lapsed mängivad õues väga kaua.",
-        "Ära unusta oma dokumente koju.",
+        "Ära unusta dokumente koju kaasa võtta.",
         "Kohvik avatakse hommikul kell kaheksa.",
         "Ma ei tea veel, mida ülikoolis õppida.",
         "Sügisel on Tallinnas tavaliselt palju vihma.",
@@ -784,9 +784,9 @@ export const ADDITIONAL_SHADOWING_BANKS_C: Partial<Record<string, MultilingualSe
         "Eelmisel suvel reisisime rongiga Riiga.",
         "Ole palun vaikselt, laps magab.",
         "Restoranis meeldis mulle kõige rohkem supp.",
-        "Kas teil on tuba vabaks järgmiseks nädalaks?",
+        "Kas teil on järgmiseks nädalaks vaba tuba?",
         "Me istutasime aias kevadel tomateid ja kurke.",
-        "Pood sulgeb täna õhtul kell üheksa.",
+        "Pood sulgub täna õhtul kell üheksa.",
         "Mu sõber kirjutas mulle pikka kirja oma reisist Itaaliasse.",
         "Kas sa tahaksid õhtul kinno minna?"
       ]

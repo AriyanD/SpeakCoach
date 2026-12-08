@@ -58,7 +58,7 @@ export const ADDITIONAL_SHADOWING_BANKS_A: Partial<Record<string, MultilingualSe
         "Ако си гладен, в хладилника има хляб и сирене.",
         "Къде мога да взема билет за кино?",
         "Гледах интересен филм по телевизията снощи.",
-        "Той обича да кара ски в зимата.",
+        "Той обича да кара ски през зимата.",
         "Трябва да подпишете договора, преди да започнете работа.",
         "Ние обикновено пътуваме с влака, защото е бърз.",
         "Може ли да ми помогнете с тежката чанта?",
@@ -2116,7 +2116,7 @@ export const ADDITIONAL_SHADOWING_BANKS_A: Partial<Record<string, MultilingualSe
         "Hrvatska kuhinja ima puno jela od krumpira i mesa.",
         "Trebali bismo rezervirati stol unaprijed jer je subota.",
         "Moja sestra svira gitaru u bendu s prijateljima iz srednje škole.",
-        "Je li ovaj autobus ide do centra grada?",
+        "Ide li ovaj autobus do centra grada?",
         "Pitao sam prodavača može li mi pokazati drugu veličinu.",
         "Nakon posla volim učiti nove riječi i čitati kratke priče."
       ],
