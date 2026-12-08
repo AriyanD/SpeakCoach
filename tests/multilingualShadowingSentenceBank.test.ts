@@ -5,6 +5,12 @@ import {
   getSupportedMultilingualSentenceLanguages
 } from '../src/data/multilingualShadowingSentenceSets';
 
+const normalizeText = (value: string): string => value
+  .normalize('NFD')
+  .toLocaleLowerCase()
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/[\s.,!?;:'"“”‘’«»(){}\[\]…—–\-،؛؟。、「」『』（）]/g, '');
+
 const LANGUAGES_WITH_PHONETIC_FOCUS = new Set([
   'ar', 'de', 'zh', 'nl', 'fi', 'fr', 'hi', 'it', 'ja', 'ko', 'fa', 'pt', 'ru', 'es', 'sv',
   'bg', 'cs', 'el', 'et', 'hr', 'hu', 'id', 'lv', 'pl', 'ro', 'sk', 'sl', 'tr', 'uk', 'vi', 'da', 'lt'
@@ -51,19 +57,14 @@ describe('bundled multilingual Shadowing sentence bank', () => {
             if (LANGUAGES_WITH_PHONETIC_FOCUS.has(languageCode)) {
               const focus = sentence.phoneticFocus?.trim() ?? '';
               expect(focus, `${languageCode}/${level}/${index + 1} pronunciation note`).toBeTruthy();
-              const normalize = (value: string): string => value
-                .normalize('NFD')
-                .toLocaleLowerCase()
-                .replace(/\p{M}/gu, '')
-                .replace(/[^\p{L}\p{N}]/gu, '');
               const targets = Array.from(focus.matchAll(/«([^»]+)»/gu), match => match[1]);
               expect(targets.length, `${languageCode}/${level}/${index + 1} quoted pronunciation target`).toBeGreaterThan(0);
-              const normalizedSentence = normalize(sentence.text);
+              const normalizedSentence = normalizeText(sentence.text);
               for (const target of targets) {
                 expect(
                   normalizedSentence,
                   `${languageCode}/${level}/${index + 1} focus target "${target}" must occur in its sentence`
-                ).toContain(normalize(target));
+                ).toContain(normalizeText(target));
               }
             } else {
               expect(sentence.phoneticFocus, `${languageCode}/${level}/${index + 1} unexpected pronunciation note`).toBeUndefined();
@@ -73,13 +74,7 @@ describe('bundled multilingual Shadowing sentence bank', () => {
         }
       }
 
-      const normalize = (value: string): string => value
-        .normalize('NFD')
-        .toLocaleLowerCase()
-        .replace(/\p{M}/gu, '')
-        .replace(/[^\p{L}\p{N}]/gu, '');
-
-      const normalizedSentences = allSentences.map(normalize);
+      const normalizedSentences = allSentences.map(normalizeText);
       expect(
         new Set(normalizedSentences).size,
         `${languageCode} duplicate sentences (ignoring punctuation and diacritics)`
