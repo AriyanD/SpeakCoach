@@ -205,7 +205,7 @@ export const RUSSIAN_PHONETIC_FOCUS_NOTES: readonly string[] = [
   "In «последнего», stress the е in «след», soften л and н before е, and pronounce г as /v/.",
   "In «устойчивых», stress the /oj/ syllable, pronounce ch as /tɕ/, and finish with /vɨx/ with hard v before /ɨ/.",
   "In «открылось», stress the /ɨ/ after r, reduce the first o to /ɐ/, and finish the last syllable with soft /sʲ/.",
-  "In «этикета», stress е in the third syllable and soften к before е.",
+  "In «этикет», stress the final syllable and keep т hard; reduce the initial unstressed э.",
   "In «серьёзной», soften s and r to /sʲ/ and /rʲ/, stress the /o/ from yo, and reduce the next o toward /ə/.",
   "In «сделку», voice the initial s to /z/ before d, soften d to /dʲ/, and stress the first vowel.",
   "In «посетили», reduce the first o to /ɐ/, stress the i after t, and soften s, t and l to /sʲ/, /tʲ/ and /lʲ/.",
