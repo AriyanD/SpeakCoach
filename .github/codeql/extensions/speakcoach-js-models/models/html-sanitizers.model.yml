@@ -3,8 +3,10 @@ extensions:
       pack: codeql/javascript-all
       extensible: barrierModel
     data:
+      # The current CodeQL JS model schema requires provenance as the fourth
+      # column. Without it, the local sanitizer model is not applied.
       # escapeHtml encodes &, <, >, quotes and apostrophes for safe insertion
-      # into HTML text and quoted attribute contexts.
-      - ["src/ui/shared/html", "Member[escapeHtml].ReturnValue", "html-injection"]
-      - ["src/ui/shared/html.ts", "Member[escapeHtml].ReturnValue", "html-injection"]
-      - ["./shared/html", "Member[escapeHtml].ReturnValue", "html-injection"]
+      # into HTML text and quoted attribute values.
+      - ["src/ui/shared/html", "Member[escapeHtml].ReturnValue", "html-injection", "manual"]
+      - ["src/ui/shared/html.ts", "Member[escapeHtml].ReturnValue", "html-injection", "manual"]
+      - ["./shared/html", "Member[escapeHtml].ReturnValue", "html-injection", "manual"]
