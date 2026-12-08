@@ -1,12 +1,13 @@
 /**
- * Encode untrusted text for safe interpolation into HTML text and attribute values.
- * The browser serializer encodes markup characters; quotes are encoded as well
- * because callers also use this helper inside quoted attributes.
+ * Encode untrusted text for safe interpolation into HTML text and quoted
+ * attribute values. Keep this implementation side-effect-free so it can be
+ * used in both browser rendering and tests without invoking an HTML parser.
  */
 export function escapeHtml(text: string): string {
-  const textNode = document.createElement('span');
-  textNode.textContent = text;
-  return textNode.innerHTML
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
