@@ -157,7 +157,13 @@
 .sc-ui.sc-shadowing .sh-slow-btn { order: 4; }
 .sc-ui.sc-shadowing .sh-autoplay-toggle { order: 5; }
 .sc-ui.sc-shadowing .sh-autoplay-toggle[aria-pressed="true"], .sc-ui.sc-shadowing .sh-slow-btn.is-playing { border-color: var(--sc-accent); background: var(--sc-accent-soft); color: var(--sc-accent); }
-.sc-ui.sc-shadowing .model-play-spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: sc-spin .8s linear infinite; }
+/* Loading ring for the slow-playback button. A full faint track plus a bright head keeps the glyph symmetrical
+   (a ring with one transparent side looked shifted left), and auto margins centre it in the button. */
+.sc-ui.sc-shadowing .model-play-spinner {
+  display: block; flex: none; box-sizing: border-box; width: 18px; height: 18px; margin: auto; padding: 0;
+  border: 2px solid color-mix(in srgb, currentColor 25%, transparent); border-top-color: currentColor; border-radius: 50%;
+  transform-origin: 50% 50%; animation: sc-spin .8s linear infinite;
+}
 .sc-ui.sc-shadowing .sh-autoplay-notice { margin: 0; color: var(--sc-muted); font-size: 12px; line-height: 16px; }
 .sc-ui.sc-shadowing .sh-drill-exit-actions { display: flex; }
 .sc-ui.sc-shadowing .sh-record-controls { all: unset; display: flex; }
@@ -310,6 +316,12 @@
   .sc-ui.sc-shadowing.shadowing-main-card { grid-template-columns: minmax(0, 1fr); }
   .sc-ui.sc-shadowing.shadowing-main-card > .sh-language-picker-field { grid-column: 1 / -1; }
   .sc-ui.sc-shadowing .pill-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Non-English languages have no IELTS level, so only Easy / Medium / Hard are rendered. The phone rules above
+   reserve 4 (or 2) columns for the English layout; give these three buttons the whole row at every width. */
+.sc-ui.sc-shadowing .pill-tabs.shadowing-difficulty-tabs:not(:has([data-diff="ielts"])) {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 
