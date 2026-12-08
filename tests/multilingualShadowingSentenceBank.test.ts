@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SHADOWING_LANGUAGES } from '../src/data/shadowingLanguages';
 import {
   getInitialMultilingualShadowingSets,
   getSupportedMultilingualSentenceLanguages
@@ -10,6 +11,15 @@ const LANGUAGES_WITH_PHONETIC_FOCUS = new Set([
 ]);
 
 describe('bundled multilingual Shadowing sentence bank', () => {
+  it('provides an offline bank for every selectable language', () => {
+    expect(SHADOWING_LANGUAGES).toHaveLength(33);
+    const expected = SHADOWING_LANGUAGES
+      .filter(language => language.code !== 'en')
+      .map(language => language.code)
+      .sort();
+    expect([...getSupportedMultilingualSentenceLanguages()].sort()).toEqual(expected);
+  });
+
   it('registers every complete bank imported from the quality-gated repository', () => {
     expect(getSupportedMultilingualSentenceLanguages()).toEqual(expect.arrayContaining([
       'bg', 'cs', 'da', 'el', 'fi', 'hi', 'hr', 'hu',
