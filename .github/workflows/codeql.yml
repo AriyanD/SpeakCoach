@@ -34,8 +34,11 @@ jobs:
         include:
           - language: javascript-typescript
             build-mode: none
+          # Java is analyzed without building so CodeQL's paths-ignore rules
+          # exclude npm-installed Capacitor sources while retaining checked-in
+          # first-party Android Java sources. This repository has no Kotlin.
           - language: java-kotlin
-            build-mode: manual
+            build-mode: none
 
     steps:
       - name: Checkout repository
@@ -43,52 +46,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node.js for Capacitor Android sync
-        if: matrix.language == 'java-kotlin'
-        uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          cache: npm
-
-      - name: Set up JDK for Android source analysis
-        if: matrix.language == 'java-kotlin'
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Install npm dependencies for Android project generation
-        if: matrix.language == 'java-kotlin'
-        run: npm ci
-
-      - name: Generate web assets and Capacitor Android project files
-        if: matrix.language == 'java-kotlin'
-        run: |
-          npm run build
-          npx cap sync android
-
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
           config-file: ./.github/codeql/codeql-config.yml
-
-      - name: Compile Android Java sources for CodeQL
-        if: matrix.language == 'java-kotlin'
-        working-directory: android
-        shell: bash
-        run: |
-          set -euo pipefail
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-          if [ -n "$SDK_ROOT" ]; then
-            CMDLINE_BIN=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager | sort -V | tail -n 1)
-            if [ -n "$CMDLINE_BIN" ]; then
-              yes | "$CMDLINE_BIN" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
-            fi
-          fi
-          chmod +x ./gradlew
-          ./gradlew :app:compileDebugJavaWithJavac --no-daemon
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
