@@ -3,6 +3,7 @@ import { SLOT_DEFINITIONS, SLOT_ORDER } from '../config/providers';
 import { runFullDiagnostics, type DiagnosticsReport } from '../services/diagnostics';
 import { clearIeltsSessionLogs, getLastIeltsEvaluation, getIeltsSessionLogs } from '../services/ieltsTelemetry';
 import { clearLastShadowingAttempt } from '../services/shadowingTelemetry';
+import { escapeHtml } from './shared/html';
 
 let cachedReport: DiagnosticsReport | null = null;
 
@@ -12,14 +13,6 @@ function badgeForBool(ok: boolean, passLabel = 'PASS', failLabel = 'FAIL'): stri
   )}</span>`;
 }
 
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 function renderLastAttemptSection(report: DiagnosticsReport): string {
   const attempt = report.lastShadowingAttempt;

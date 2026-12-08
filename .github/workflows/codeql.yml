@@ -72,10 +72,7 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
-          config: |
-            paths-ignore:
-              - '**/node_modules/**'
-              - 'node_modules/**'
+          config-file: ./.github/codeql/codeql-config.yml
 
       - name: Compile Android Java sources for CodeQL
         if: matrix.language == 'java-kotlin'
