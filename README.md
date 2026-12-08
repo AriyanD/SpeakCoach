@@ -2,7 +2,7 @@
 
 <img src="public/speakcoach-symbol.svg" alt="SpeakCoach logo" width="96" height="96">
 
-# SpeakCoach
+# SpeakCoach – Free Android Shadowing & IELTS Speaking Practice
 
 <div align="left" style="text-align: justify;">
 
