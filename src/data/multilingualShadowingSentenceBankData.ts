@@ -424,7 +424,7 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Partial<Record<Exclude<Shado
         "Wenn es morgen regnet, bleiben wir zu Hause und sehen einen Film.",
         "Der Arzt hat mir gesagt, dass ich mehr Wasser trinken soll.",
         "Wir haben letzten Sommer drei Wochen in Italien verbracht.",
-        "Kannst du bitte das Fenster schließen? Es ist kalt hier.",
+        "Kannst du bitte das Fenster schließen, weil es hier kalt ist?",
         "Die Schule beginnt im September, und ich freue mich schon darauf.",
         "Im Supermarkt gibt es heute frisches Brot im Angebot.",
         "Warum hast du mir nicht früher Bescheid gesagt?",
@@ -663,7 +663,7 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Partial<Record<Exclude<Shado
         "Die Teilnehmer der Podiumsdiskussion waren sich zumindest darin einig, dass die Bildungspolitik grundlegend überarbeitet werden muss."
       ],
       [
-        "Obwohl die Werkstatt den Schaden zunächst als geringfügig eingestuft hatte, verlangte die Versicherung schliesslich einen unabhängigen Sachverständigen.",
+        "Obwohl die Werkstatt den Schaden zunächst als geringfügig eingestuft hatte, verlangte die Versicherung schließlich einen unabhängigen Sachverständigen.",
         "Die Vermieterin behauptet, die Feuchtigkeit im Keller sei auf mangelndes Lüften zurückzuführen, doch die Handwerker haben eine undichte Leitung gefunden.",
         "Die Schöffen am Landgericht werden für mehrere Jahre gewählt, und viele Bürger wissen gar nicht, wie dieses Ehrenamt im Alltag abläuft.",
         "Ich finde es erstaunlich, wie selbstverständlich in deutschen Restaurants nach dem Essen ein Trinkgeld gegeben wird, obwohl die Löhne eigentlich angemessen sein müssten.",
@@ -676,7 +676,7 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Partial<Record<Exclude<Shado
         "Die Gründerin hat im Pitch überzeugend dargelegt, warum ihr Geschäftsmodell auch ohne staatliche Förderung tragfähig ist.",
         "Viele Gäste der Hochzeit wussten bis zum plötzlichen Regen nicht, dass die Trauung im Freien stattfinden sollte.",
         "Ein Reparatur-Café im Stadtteil bietet jeden zweiten Samstag an, kaputte Kleingeräte gemeinsam mit Freiwilligen wieder instand zu setzen.",
-        "Mein Vater pachtet seit dreissig Jahren einen Schrebergarten am Stadtrand, und dort gibt es inzwischen strenge Regeln für den Bau von Lauben.",
+        "Mein Vater pachtet seit dreißig Jahren einen Schrebergarten am Stadtrand, und dort gibt es inzwischen strenge Regeln für den Bau von Lauben.",
         "Das Finanzamt hat mir nach der Prüfung eine Rückerstattung von knapp zweitausend Euro überwiesen, womit ich ehrlich gesagt nicht gerechnet hatte.",
         "Die Schachmeisterschaft war so gut besetzt, dass die Organisatoren kurzfristig einen zweiten Saal anmieten mussten.",
         "Eine ehrliche Absage ist oft respektvoller als ein halbherziges Versprechen, das man am Ende ohnehin nicht einhalten kann.",
