@@ -1,5 +1,7 @@
 name: CodeQL Advanced Analysis
 
+# CI validation: Java analysis uses source-only extraction; see the model pack under extensions.
+
 on:
   push:
     branches:
