@@ -724,7 +724,7 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Partial<Record<Exclude<Shado
         "Por favor, rellene este formulario con sus datos personales.",
         "Mi vecino toca la guitarra muy bien y da clases los sábados.",
         "La próxima semana voy a presentar mi proyecto al jefe.",
-        "¿Podemos cambiar la hora de la clase de cocina al jueves?",
+        "¿Podemos cambiar la clase de cocina al jueves?",
         "Ayer el banco me dio una tarjeta nueva porque perdí la anterior.",
         "Cuando termine el curso, quiero buscar un trabajo en otra ciudad.",
         "No entiendo las instrucciones de este manual, ¿me ayudas?",
@@ -811,8 +811,8 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Partial<Record<Exclude<Shado
         "Mi compañero de piso se ofreció a cuidar a mi gato mientras estoy fuera la semana que viene.",
         "En cuanto recibas la confirmación por correo, podrás elegir el asiento que prefieras.",
         "Hace un año no me atrevía a hablar en público, pero ahora doy charlas en mi empresa cada mes.",
-        "¿Sabes si el seguro del coche cubre los daños causados por un granizo?",
-        "La cocina del restaurante es mucho más creativa que la de la mayoría de sitios del barrio.",
+        "¿Sabes si el seguro del coche cubre los daños causados por el granizo?",
+        "La cocina del restaurante es mucho más creativa que la de la mayoría de los sitios del barrio.",
         "Antes de comprar la bicicleta, comparé varios modelos y leí opiniones de otros usuarios.",
         "Me sorprendió que el museo estuviera casi vacío un domingo por la tarde.",
         "Si no te gusta el resultado, podemos volver a empezar el diseño desde el principio.",
@@ -832,7 +832,7 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Partial<Record<Exclude<Shado
         "¿Crees que sería buena idea invertir una parte de mis ahorros en un curso de programación?",
         "Como el restaurante estaba lleno, nos sentamos en la terraza y esperamos casi media hora.",
         "Graba tu voz al leer en voz alta y compárala con la de un hablante nativo para mejorar la pronunciación.",
-        "El concierto se canceló por problemas técnicos, así que el público recibió el dinero de vuelta.",
+        "El concierto se canceló por problemas técnicos, así que al público le devolvieron el dinero.",
         "Los participantes del congreso pueden elegir entre tres talleres que se celebran a la vez por la tarde.",
         "Me costó acostumbrarme al ritmo de vida de Madrid, pero ahora no me imagino viviendo en otro sitio.",
         "Ojalá me hubieran avisado de que el vuelo tenía escala, porque habría organizado mejor el viaje.",
@@ -864,7 +864,7 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Partial<Record<Exclude<Shado
         "Antes de firmar el contrato de alquiler, conviene revisar bien las cláusulas sobre la fianza y las reparaciones.",
         "La compañía aérea ofrece una compensación si el retraso supera las tres horas, pero hay que presentar una reclamación.",
         "Hace un par de meses, mi equipo decidió externalizar la atención al cliente para reducir los tiempos de espera.",
-        "¿Te importaría revisar mi currículum antes de enviarlo? Quiero asegurarme de que destaco mis proyectos más recientes."
+        "Antes de enviar mi currículum, ¿te importaría revisarlo y decirme si destaco mis proyectos más recientes?"
       ],
       [
         "Aunque el precio parecía razonable, la reparación acabó costando el doble de lo que nos dijeron al principio.",
@@ -935,7 +935,7 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Partial<Record<Exclude<Shado
         "Si el entrenador decide rotar a los jugadores en la semifinal, el equipo tendrá que confiar en suplentes que apenas han disputado minutos este curso."
       ],
       [
-        "La editorial rechazó mi novela, pero el comentario de la editora me pareció tan certero que decidí reescribir el segundo acto antes de volver a enviarla.",
+        "La editorial rechazó mi novela, pero el comentario de la editora me pareció tan certero que decidí reescribir la segunda parte antes de volver a enviarla.",
         "Aunque el fallo les sea desfavorable, la asociación ha descartado recurrir, pues un litigio prolongado agotaría a los socios más que la propia pérdida.",
         "El nuevo director pretende reducir la jornada sin tocar los salarios, pero los sindicatos sospechan que la medida encubre un recorte de plantilla.",
         "La restauradora explicó que el fresco había sobrevivido dos siglos de humedad gracias a una capa de cal que nadie había documentado hasta entonces.",
