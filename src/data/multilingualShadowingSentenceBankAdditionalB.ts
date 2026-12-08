@@ -1634,7 +1634,7 @@ export const ADDITIONAL_SHADOWING_BANKS_B: Partial<Record<string, MultilingualSe
         "Bančna uslužbenka me je opozorila, da bo nakazilo na tuji račun zaradi praznika prispelo šele čez tri delovne dni.",
         "Najbolj cenim prijatelje, ki mi povedo resnico, tudi kadar bi raje slišal kaj prijetnejšega, saj mi takšna iskrenost pomaga bolje razmišljati.",
         "Na turnirju v šahu me je mladi nasprotnik presenetil z varianto, ki sem jo imel za zastarelo, in po sedmih potezah sem že vedel, da sem v težavah.",
-        "Zavetišče za živali išče prostovoljce, ki bi lahko vsaj dvakrat na teden peljali pse na sprehod.",
+        "Zavetišče za živali išče prostovoljce, ki bi lahko vsaj dvakrat na teden peljali na sprehod pse, ki čakajo na nov dom.",
         "Pri načrtovanju poroke sva z zaročenko ugotovila, da je zelo težko uskladiti želje dveh družin, ki si praznovanje predstavljata povsem drugače.",
         "Midva z bratom sva se po dolgih pogovorih odločila, da prodava staro hišo na obrobju in razdeliva dobiček na enake dele.",
         "Pri vpisu na magistrski študij so me presenetile zahteve po dokazilih o znanju tujega jezika, ki sem jih moral pridobiti v zadnjih petih letih.",
