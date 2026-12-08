@@ -4,7 +4,7 @@
 
 # SpeakCoach
 
-<div dir="rtl" style="text-align: justify;">
+<div align="right" dir="rtl" style="text-align: right;">
 
 SpeakCoach یک مربی تمرین برای کسانی است که می‌خواهند در زبان‌های مختلف صحبت‌کردن را تمرین کنند و برای آزمون Speaking آیلتس به زبان انگلیسی آماده شوند. این برنامه دو ابزار اصلی دارد:
 
