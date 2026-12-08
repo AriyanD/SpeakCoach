@@ -106,6 +106,10 @@ describe('Settings visual refresh (Stitch)', () => {
     const container = await renderSettings();
     expect(container.querySelector('#shadowing-prefetch-status')?.textContent).toBe('');
     expect(container.querySelector('#lightweight-generation-status')?.textContent).toBe('');
+    expect(container.querySelector('#app-theme-status')?.textContent).toBe('');
+    expect(container.querySelector('#app-language-status')?.textContent).toBe('');
+    expect(container.textContent).not.toContain('Current appearance:');
+    expect(container.textContent).not.toContain('Language preference is saved on this device.');
     expect(container.querySelector('#speakcoach-update-status')?.textContent).toBe('');
     expect(container.querySelector<HTMLElement>('#speakcoach-update-status')?.hidden).toBe(true);
     expect(container.textContent).not.toContain('This preference is saved on this device');

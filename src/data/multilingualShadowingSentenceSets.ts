@@ -16,6 +16,23 @@ import { PORTUGUESE_PHONETIC_FOCUS_NOTES } from './portuguesePhoneticFocusNotes'
 import { RUSSIAN_PHONETIC_FOCUS_NOTES } from './russianPhoneticFocusNotes';
 import { SPANISH_PHONETIC_FOCUS_NOTES } from './spanishPhoneticFocusNotes';
 import { SWEDISH_PHONETIC_FOCUS_NOTES } from './swedishPhoneticFocusNotes';
+import { INDONESIAN_PHONETIC_FOCUS_NOTES } from './indonesianPhoneticFocusNotes';
+import { BULGARIAN_PHONETIC_FOCUS_NOTES } from './bulgarianPhoneticFocusNotes';
+import { CROATIAN_PHONETIC_FOCUS_NOTES } from './croatianPhoneticFocusNotes';
+import { CZECH_PHONETIC_FOCUS_NOTES } from './czechPhoneticFocusNotes';
+import { ESTONIAN_PHONETIC_FOCUS_NOTES } from './estonianPhoneticFocusNotes';
+import { GREEK_PHONETIC_FOCUS_NOTES } from './greekPhoneticFocusNotes';
+import { HUNGARIAN_PHONETIC_FOCUS_NOTES } from './hungarianPhoneticFocusNotes';
+import { LATVIAN_PHONETIC_FOCUS_NOTES } from './latvianPhoneticFocusNotes';
+import { POLISH_PHONETIC_FOCUS_NOTES } from './polishPhoneticFocusNotes';
+import { ROMANIAN_PHONETIC_FOCUS_NOTES } from './romanianPhoneticFocusNotes';
+import { SLOVAK_PHONETIC_FOCUS_NOTES } from './slovakPhoneticFocusNotes';
+import { SLOVENIAN_PHONETIC_FOCUS_NOTES } from './slovenianPhoneticFocusNotes';
+import { TURKISH_PHONETIC_FOCUS_NOTES } from './turkishPhoneticFocusNotes';
+import { UKRAINIAN_PHONETIC_FOCUS_NOTES } from './ukrainianPhoneticFocusNotes';
+import { VIETNAMESE_PHONETIC_FOCUS_NOTES } from './vietnamesePhoneticFocusNotes';
+import { DANISH_PHONETIC_FOCUS_NOTES } from './danishPhoneticFocusNotes';
+import { LITHUANIAN_PHONETIC_FOCUS_NOTES } from './lithuanianPhoneticFocusNotes';
 
 const PHONETIC_FOCUS_NOTES: Partial<Record<ShadowingLanguageCode, readonly string[]>> = {
   ar: ARABIC_PHONETIC_FOCUS_NOTES,
@@ -32,7 +49,24 @@ const PHONETIC_FOCUS_NOTES: Partial<Record<ShadowingLanguageCode, readonly strin
   pt: PORTUGUESE_PHONETIC_FOCUS_NOTES,
   ru: RUSSIAN_PHONETIC_FOCUS_NOTES,
   es: SPANISH_PHONETIC_FOCUS_NOTES,
-  sv: SWEDISH_PHONETIC_FOCUS_NOTES
+  sv: SWEDISH_PHONETIC_FOCUS_NOTES,
+  bg: BULGARIAN_PHONETIC_FOCUS_NOTES,
+  cs: CZECH_PHONETIC_FOCUS_NOTES,
+  el: GREEK_PHONETIC_FOCUS_NOTES,
+  et: ESTONIAN_PHONETIC_FOCUS_NOTES,
+  hr: CROATIAN_PHONETIC_FOCUS_NOTES,
+  hu: HUNGARIAN_PHONETIC_FOCUS_NOTES,
+  id: INDONESIAN_PHONETIC_FOCUS_NOTES,
+  lv: LATVIAN_PHONETIC_FOCUS_NOTES,
+  pl: POLISH_PHONETIC_FOCUS_NOTES,
+  ro: ROMANIAN_PHONETIC_FOCUS_NOTES,
+  sk: SLOVAK_PHONETIC_FOCUS_NOTES,
+  sl: SLOVENIAN_PHONETIC_FOCUS_NOTES,
+  tr: TURKISH_PHONETIC_FOCUS_NOTES,
+  uk: UKRAINIAN_PHONETIC_FOCUS_NOTES,
+  vi: VIETNAMESE_PHONETIC_FOCUS_NOTES,
+  da: DANISH_PHONETIC_FOCUS_NOTES,
+  lt: LITHUANIAN_PHONETIC_FOCUS_NOTES,
 };
 
 // English has its own existing 300-sentence bank. Other languages use five complete

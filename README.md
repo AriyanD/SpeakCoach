@@ -18,6 +18,8 @@ Shadowing practice supports **33 languages:** English, Spanish, French, Japanese
 
 <h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">Download here</a> 👈</h2>
 
+<p><strong>Compatibility:</strong> Android 6.0 (API 23) or newer is required. Android 5.1 (API 22) and older are not supported.</p>
+
 <div align="center" dir="ltr">
 
 ### 💜 Support SpeakCoach
@@ -73,7 +75,7 @@ Shadowing practice supports **33 languages:** English, Spanish, French, Japanese
 
 SpeakCoach is a practice coach for people who want to practise speaking in multiple languages and prepare for the IELTS Speaking test in English. It has two main tools:
 
-- **Shadowing Trainer** – listen to a sentence, repeat it, and get word-level feedback on what you said and how closely your timing followed the model. Its language picker supports 33 languages. The bundled offline sentence library covers 15 languages: Arabic, Chinese, Dutch, English, French, German, Italian, Japanese, Korean, Persian, European Portuguese, Russian, Spanish, Swedish and Turkish. The 18 additional languages start with an empty history and need an online API to generate their first sentence set.
+- **Shadowing Trainer** – listen to a sentence, repeat it, and get word-level feedback on what you said and how closely your timing followed the model. Its language picker and bundled offline sentence library cover all 33 supported languages. Each language includes 300 starter sentences across Easy, Medium and Hard; AI-generated sets remain available when you want new sentences or a custom topic.
 - **IELTS Speaking** – practise Full test, Part 1, Part 2 (with a preparation timer and notes) or Part 3 using the bundled starter tests or AI-generated question sets, then receive a practice-estimate evaluation.
 
 There is **no SpeakCoach server and no subscription**. For online AI features, you connect your own providers (for example Google Gemini or Groq/Whisper), and the app communicates with them directly from your device. **SpeakCoach also includes a built-in offline text-to-speech engine:** after you download a compatible voice model, it can generate speech on your device without requiring a TTS API.

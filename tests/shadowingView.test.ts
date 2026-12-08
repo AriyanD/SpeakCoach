@@ -543,7 +543,7 @@ describe('Shadowing Trainer UI (Empty-By-Default Transcript, No Reference Fallba
     languageSelect!.dispatchEvent(new Event('change', { bubbles: true }));
     await new Promise((resolve) => setTimeout(resolve, 50));
 
-    expect(root.querySelector('#sh-target-text')?.textContent).toBe('Jag brukar gå till jobbet när vädret är fint.');
+    expect(root.querySelector('#sh-target-text')?.textContent).toBe('När vädret är fint brukar jag promenera till jobbet.');
     expect(root.querySelector('.sh-empty-language-history')).toBeNull();
     expect(root.querySelector('#sh-guidance-panel')).not.toBeNull();
 

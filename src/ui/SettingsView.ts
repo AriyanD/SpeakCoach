@@ -844,7 +844,7 @@ export async function renderSettingsView(
           <button type="button" data-value="dark" aria-pressed="false">Dark</button>
           <button type="button" data-value="system" aria-pressed="false">System</button>
         </div>
-        <div id="app-theme-status" class="appearance-status" role="status" aria-live="polite">Current appearance: ${appSettings.theme === 'system' ? 'System' : appSettings.theme === 'dark' ? 'Dark' : 'Light'}.</div>
+        <div id="app-theme-status" class="appearance-status" role="status" aria-live="polite"></div>
       </div>
       <div class="appearance-setting settings-pref-group">
         <div class="appearance-setting-copy">
@@ -859,7 +859,7 @@ export async function renderSettingsView(
           <button type="button" data-value="en">English</button>
           <button type="button" data-value="fa" lang="fa" data-no-translate>فارسی</button>
         </div>
-        <div id="app-language-status" class="appearance-status" role="status" aria-live="polite">Language preference is saved on this device.</div>
+        <div id="app-language-status" class="appearance-status" role="status" aria-live="polite"></div>
       </div>
       <div class="appearance-setting shadowing-prefetch-setting settings-pref-group settings-pref-group-toggle">
         <label class="settings-toggle-row" for="shadowing-prefetch-enabled">
@@ -1608,7 +1608,7 @@ export async function renderSettingsView(
       applyAppLanguage(language);
       applyLanguageToDocument(language);
       const status = container.querySelector<HTMLElement>('#app-language-status');
-      if (status) status.textContent = language === 'fa' ? 'زبان فارسی انتخاب شد. محتوای آموزشی و بازخورد نهایی آزمون انگلیسی باقی می‌ماند.' : 'English selected. Learning content and final test feedback remain in English.';
+      if (status) status.textContent = '';
       if (language === 'en') await _onSettingsUpdated();
     } catch {
       languageSelect.value = appSettings.language === 'fa' ? 'fa' : 'en';
@@ -1694,9 +1694,7 @@ export async function renderSettingsView(
     try {
       await setThemePreference(requestedTheme);
       appSettings.theme = requestedTheme;
-      if (themeStatus) themeStatus.textContent = requestedTheme === 'system'
-        ? 'Appearance follows your device setting.'
-        : `Appearance set to ${requestedTheme === 'dark' ? 'Dark' : 'Light'}.`;
+      if (themeStatus) themeStatus.textContent = '';
     } catch {
       themeSelect.value = previousValue;
       if (themeStatus) themeStatus.textContent = 'Could not save the appearance setting. Please try again.';

@@ -48,6 +48,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+          cache-dependency-path: android/**/*.gradle*
 
       - name: Install and sync Android project
         if: matrix.language == 'java-kotlin'

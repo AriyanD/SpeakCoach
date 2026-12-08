@@ -282,9 +282,13 @@ html .stitch-scope .settings-preferences-card { padding:16px; }
 html .stitch-scope .settings-pref-group, html .stitch-scope .appearance-setting { display:flex; flex-direction:column; gap:4px; margin:0; padding:0; border:0; background:transparent; }
 html .stitch-scope .settings-pref-group-toggle { padding-top:12px; border-top:1px solid var(--border); }
 html .stitch-scope .appearance-setting-copy { display:flex; flex-direction:column; gap:2px; }
-html .stitch-scope .appearance-setting-copy .form-label { margin:0; font-size:13px; font-weight:500; color:var(--text-secondary); }
-html .stitch-scope .appearance-setting-copy .card-subtitle { color:var(--text-muted); font-size:12px; line-height:1.45; }
+/* Section titles match "Prefetch upcoming sentence audio…" (.settings-toggle-label): 14px / 600 / primary text. */
+html .stitch-scope .settings-preferences-card .appearance-setting-copy .form-label { margin:0; font-size:14px; font-weight:600; line-height:1.3; color:var(--text-primary); }
+/* Helper text matches the 14px / 1.5 helper text under the Prefetch toggle (colour unchanged). */
+html .stitch-scope .settings-preferences-card .appearance-setting-copy .card-subtitle { color:var(--text-muted); font-size:14px; line-height:1.5; }
 html .stitch-scope .appearance-status { margin:0; color:var(--text-muted); font-size:12px; }
+/* The Appearance/Language status lines only carry error messages; no empty gap otherwise. */
+html .stitch-scope .appearance-status:empty { display:none; }
 html .stitch-scope .stitch-segmented { display:grid; gap:4px; }
 html .stitch-scope .stitch-segmented-3 { grid-template-columns:repeat(3, minmax(0, 1fr)); }
 html .stitch-scope .stitch-segmented-2 { grid-template-columns:repeat(2, minmax(0, 1fr)); }
