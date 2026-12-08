@@ -204,7 +204,7 @@ export const LITHUANIAN_PHONETIC_FOCUS_NOTES: readonly string[] = [
   "In «kruopščiai», pronounce uo as the diphthong /uo/ and keep š as /ʃ/ and č as /tʃ/ in the consonant cluster.",
   "In «broliai», keep o long /oː/, palatalize l to /lʲ/ before i, and pronounce final ai as diphthong /ai/.",
   "In «vaistų», pronounce ai as diphthong /ai/ and final ų as long /uː/, keeping the st cluster voiceless /st/.",
-  "In «ruošti», pronounce š as /ʃ/ and keep the final /št/ consonant sequence clear.",
+  "In «savanorių», keep ų long /uː/ and pronounce r as a clear Lithuanian tap or trill.",
   "In «griežtai», pronounce ie as diphthong /ie/, ž as voiced /ʒ/, and final ai as diphthong /ai/ at the end.",
   "In «užsitęsė», pronounce ę as a long [æː] vowel, distinct from ė /eː/; keep the final ė long.",
   "In «konferenciją», pronounce c as /ts/, keep ą as long /aː/, and pronounce j as /j/ before ą.",
