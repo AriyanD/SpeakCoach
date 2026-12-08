@@ -4,6 +4,8 @@
 
 # SpeakCoach
 
+<div dir="rtl" style="text-align: justify;">
+
 SpeakCoach یک مربی تمرین برای کسانی است که می‌خواهند در زبان‌های مختلف صحبت‌کردن را تمرین کنند و برای آزمون Speaking آیلتس به زبان انگلیسی آماده شوند. این برنامه دو ابزار اصلی دارد:
 
 - **Shadowing Trainer (مربی شدوئینگ)** – به جمله گوش می‌دهید، آن را تکرار می‌کنید و دربارهٔ واژه‌هایی که گفته‌اید و میزان تطابق زمان‌بندی گفتارتان با الگو، بازخورد کلمه‌به‌کلمه می‌گیرید. انتخاب‌گر زبان و کتابخانهٔ آفلاین جمله‌ها، هر ۳۳ زبان پشتیبانی‌شده را پوشش می‌دهند. برای هر زبان ۳۰۰ جملهٔ آماده در سه سطح Easy، Medium و Hard وجود دارد؛ هر زمان هم که جمله‌های تازه یا موضوع دلخواه بخواهید، می‌توانید مجموعه‌های جدید را با هوش مصنوعی تولید کنید.
@@ -12,6 +14,8 @@ SpeakCoach یک مربی تمرین برای کسانی است که می‌خو�
 **SpeakCoach سرور اختصاصی و اشتراک ندارد.** برای قابلیت‌های هوش مصنوعی آنلاین، ارائه‌دهنده‌های خودتان (مانند Google Gemini یا Groq/Whisper) را متصل می‌کنید و برنامه مستقیماً از روی دستگاه شما با آن‌ها ارتباط می‌گیرد. **SpeakCoach همچنین موتور داخلی و آفلاین تبدیل متن به گفتار دارد:** پس از دانلود یک مدل صوتی سازگار، می‌تواند بدون نیاز به API سرویس TTS روی خود گوشی صدا تولید کند.
 
 شدوئینگ از **۳۳ زبان** پشتیبانی می‌کند: English, Spanish, French, Japanese, German, Korean, Italian, Chinese, Portuguese, Russian, Hindi, Arabic, Turkish, Dutch, Swedish, Indonesian, Vietnamese, Polish, Ukrainian, Greek, Romanian, Danish, Finnish, Czech, Hungarian, Croatian, Bulgarian, Slovak, Slovenian, Lithuanian, Latvian, Estonian و Persian.
+
+</div>
 
 [English](README.md) · [فارسی](README.fa.md)
 
