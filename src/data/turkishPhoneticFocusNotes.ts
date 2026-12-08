@@ -24,7 +24,7 @@ export const TURKISH_PHONETIC_FOCUS_NOTES: readonly string[] = [
   "In «Bugün», pronounce ü as /y/ by rounding your lips as for u while keeping your tongue front as for i without unrounding your lips.",
   "In «durağı», lengthen the a before ğ and do not pronounce a consonant for ğ, giving a long /aː/ before the final ı.",
   "In «arkadaşımla», pronounce ş as /ʃ/ and ı as /ɯ/, keeping ı unrounded and back rather than relaxing it toward i.",
-  "In «pencereyi», pronounce c as /dʒ/, and in «biraz» keep final z voiced as /z/; Turkish does not devoice this final fricative.",
+  "In «pencereyi», pronounce c as /dʒ/, and in «biraz» keep final z voiced as /z/ as it links into the following vowel in «açar».",
   "In «yüzmeyi», keep z voiced as /z/ between ü and m, and pronounce ü as /y/ with rounded lips and a front tongue in this word.",
   "In «içmemi», pronounce ç as the voiceless affricate /tʃ/, closing fully for t before releasing into ş-like friction.",
   "In «Yarın», tap the r between a and ı as a single quick /ɾ/ contact instead of rolling it into a long trill in this word.",
