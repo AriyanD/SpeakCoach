@@ -31,6 +31,8 @@ import { SLOVENIAN_PHONETIC_FOCUS_NOTES } from './slovenianPhoneticFocusNotes';
 import { TURKISH_PHONETIC_FOCUS_NOTES } from './turkishPhoneticFocusNotes';
 import { UKRAINIAN_PHONETIC_FOCUS_NOTES } from './ukrainianPhoneticFocusNotes';
 import { VIETNAMESE_PHONETIC_FOCUS_NOTES } from './vietnamesePhoneticFocusNotes';
+import { DANISH_PHONETIC_FOCUS_NOTES } from './danishPhoneticFocusNotes';
+import { LITHUANIAN_PHONETIC_FOCUS_NOTES } from './lithuanianPhoneticFocusNotes';
 
 const PHONETIC_FOCUS_NOTES: Partial<Record<ShadowingLanguageCode, readonly string[]>> = {
   ar: ARABIC_PHONETIC_FOCUS_NOTES,
@@ -63,6 +65,8 @@ const PHONETIC_FOCUS_NOTES: Partial<Record<ShadowingLanguageCode, readonly strin
   tr: TURKISH_PHONETIC_FOCUS_NOTES,
   uk: UKRAINIAN_PHONETIC_FOCUS_NOTES,
   vi: VIETNAMESE_PHONETIC_FOCUS_NOTES,
+  da: DANISH_PHONETIC_FOCUS_NOTES,
+  lt: LITHUANIAN_PHONETIC_FOCUS_NOTES,
 };
 
 // English has its own existing 300-sentence bank. Other languages use five complete
