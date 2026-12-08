@@ -1,0 +1,10 @@
+extensions:
+  - addsTo:
+      pack: codeql/javascript-all
+      extensible: barrierModel
+    data:
+      # escapeHtml encodes &, <, >, quotes and apostrophes for safe insertion
+      # into HTML text and quoted attribute contexts.
+      - ["src/ui/shared/html", "Member[escapeHtml].ReturnValue", "html-injection"]
+      - ["src/ui/shared/html.ts", "Member[escapeHtml].ReturnValue", "html-injection"]
+      - ["./shared/html", "Member[escapeHtml].ReturnValue", "html-injection"]

@@ -1,0 +1,7 @@
+name: ariyand/speakcoach-codeql-models
+version: 1.0.0
+library: true
+extensionTargets:
+  codeql/javascript-all: "~3.0.0"
+dataExtensions:
+  - models/**/*.yml

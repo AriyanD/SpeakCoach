@@ -1,17 +1,10 @@
 name: CodeQL Advanced Analysis
-
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
-    types:
-      - opened
-      - synchronize
-      - reopened
-      - ready_for_review
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   schedule:
     - cron: '23 3 * * 1'
   workflow_dispatch:
@@ -38,34 +31,40 @@ jobs:
             build-mode: manual
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
 
-      - name: Set up Node.js for Capacitor Android sync
+      - name: Set up Node.js
         if: matrix.language == 'java-kotlin'
         uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
 
-      - name: Set up JDK for Android source analysis
+      - name: Set up JDK
         if: matrix.language == 'java-kotlin'
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Install npm dependencies for Android project generation
-        if: matrix.language == 'java-kotlin'
-        run: npm ci
-
-      - name: Generate web assets and Capacitor Android project files
+      - name: Install and sync Android project
         if: matrix.language == 'java-kotlin'
         run: |
+          npm ci
           npm run build
           npx cap sync android
+
+      - name: Precompile Android project before CodeQL capture
+        if: matrix.language == 'java-kotlin'
+        working-directory: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew :app:compileDebugJavaWithJavac --no-daemon
+          test -d app/build/intermediates/javac/debug
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
@@ -74,23 +73,56 @@ jobs:
           build-mode: ${{ matrix.build-mode }}
           config-file: ./.github/codeql/codeql-config.yml
 
-      - name: Compile Android Java sources for CodeQL
+      - name: Capture only first-party Android Java
         if: matrix.language == 'java-kotlin'
         working-directory: android
         shell: bash
         run: |
           set -euo pipefail
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-          if [ -n "$SDK_ROOT" ]; then
-            CMDLINE_BIN=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager | sort -V | tail -n 1)
-            if [ -n "$CMDLINE_BIN" ]; then
-              yes | "$CMDLINE_BIN" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
-            fi
+          APP_JAVAC_OUTPUT="app/build/intermediates/javac/debug"
+          test -d "$APP_JAVAC_OUTPUT"
+          rm -rf "$APP_JAVAC_OUTPUT"
+          ./gradlew :app:compileDebugJavaWithJavac --no-daemon --console=plain | tee /tmp/speakcoach-codeql-gradle.log
+          if awk '/^> Task :capacitor[^ ]*:compileDebugJavaWithJavac( |$)/ && $NF != "UP-TO-DATE" && $NF != "NO-SOURCE" && $NF != "SKIPPED" { found=1 } END { exit !found }' /tmp/speakcoach-codeql-gradle.log; then
+            echo "A Capacitor dependency was recompiled during CodeQL capture."
+            exit 1
           fi
-          chmod +x ./gradlew
-          ./gradlew :app:compileDebugJavaWithJavac --no-daemon
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
         with:
           category: '/language:${{ matrix.language }}'
+
+      - name: Assert targeted findings are absent
+        shell: bash
+        env:
+          CODEQL_LANGUAGE: ${{ matrix.language }}
+        run: |
+          set -euo pipefail
+          SARIF_DIR="${CODEQL_ACTION_SARIF_RESULTS_OUTPUT_DIR:-../results}"
+          SARIF_FILE="$(find "$SARIF_DIR" -maxdepth 1 -type f -name '*.sarif' -print -quit)"
+          test -n "$SARIF_FILE"
+          node - "$SARIF_FILE" "$CODEQL_LANGUAGE" <<'NODE'
+          const fs = require('node:fs');
+          const [,, file, language] = process.argv;
+          const sarif = JSON.parse(fs.readFileSync(file, 'utf8'));
+          const found = [];
+          for (const run of sarif.runs ?? []) {
+            const rules = run.tool?.driver?.rules ?? [];
+            for (const result of run.results ?? []) {
+              const id = String(result.ruleId ?? rules[result.ruleIndex]?.id ?? '').toLowerCase();
+              const paths = (result.locations ?? []).map(x => decodeURIComponent(x.physicalLocation?.artifactLocation?.uri ?? ''));
+              const xss = language === 'javascript-typescript' && id.includes('xss-through-dom')
+                && paths.some(p => p.endsWith('src/ui/DiagnosticsView.ts') || p.endsWith('src/ui/ShadowingView.ts'));
+              const capacitor = language === 'java-kotlin'
+                && (id.includes('java/xss') || id.includes('java/error-message-exposure'))
+                && paths.some(p => p.includes('node_modules/') && p.endsWith('/MessageHandler.java'));
+              if (xss || capacitor) found.push({ id, paths });
+            }
+          }
+          if (found.length) {
+            console.error(JSON.stringify(found, null, 2));
+            process.exit(1);
+          }
+          console.log('No targeted CodeQL findings in ' + language + ' SARIF.');
+          NODE
