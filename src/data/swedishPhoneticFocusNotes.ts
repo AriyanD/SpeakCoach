@@ -33,7 +33,7 @@ export const SWEDISH_PHONETIC_FOCUS_NOTES: readonly string[] = [
   "In «öppen», pronounce ö as short rounded /œ/ and make the double p long, with stress on the first syllable.",
   "In «gånger», pronounce å as short /ɔ/ and ng as the single nasal /ŋ/ before the final vowel sound.",
   "In «torget», keep o short and pronounce g as /ɡ/; reduce the unstressed ending to /ət/.",
-  "In «jobbet», keep o short and hold the doubled b, with stress on the first syllable.",
+  "In «jobb», o is short and bb is a long /bː/; keep the word stress clear.",
   "In «sjunger», pronounce sj as /ɧ/ and the short u as /ɵ/, with stress on the first syllable.",
   "In «direkt», keep the main stress on the second syllable and pronounce the final kt as /kt/.",
   "In «gärna», pronounce ä as long /æː/ and rn as the retroflex sound /ɳ/.",
