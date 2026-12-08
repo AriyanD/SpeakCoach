@@ -273,7 +273,7 @@ export const GERMAN_PHONETIC_FOCUS_NOTES: readonly string[] = [
   "In «Dorfplatz neu zu gestalten», keep tz in «Dorfplatz» as /ts/ and pronounce eu in «neu» as /ɔʏ/.",
   "In «Kündigung schriftlich eingereicht», round ü in «Kündigung» and pronounce sch in «schriftlich» as /ʃ/.",
   "In «Bauleiter kurzfristig umplanen», pronounce au in «Bauleiter» as /aʊ/ and ei as /aɪ/.",
-  "In «Studierende, die ein Auslandssemester planen», pronounce ie in «Studierende» as long /iː/ and au in «Auslandssemester» as /aʊ/.",
+  "In «Studierende, die ein Auslandssemester anstreben», pronounce ie in «Studierende» as long /iː/ and au in «Auslandssemester» as /aʊ/.",
   "In «gewissenhaft erledigt», pronounce w in «gewissenhaft» as /v/ and keep the final ft cluster tight.",
   "In «Schiedsrichter», pronounce sch as /ʃ/ and keep ie in «Schieds» long.",
   "In «Klimawandel», pronounce w as /v/ and keep the first syllable of «Klima» long and clear.",
