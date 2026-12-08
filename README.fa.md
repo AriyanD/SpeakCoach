@@ -2,7 +2,7 @@
 
 <img src="public/speakcoach-symbol.svg" alt="لوگوی SpeakCoach" width="96" height="96">
 
-# SpeakCoach
+# SpeakCoach – اپلیکیشن رایگان تمرین مکالمه و شدوئینگ زبان
 
 <div align="right" dir="rtl" style="text-align: right;">
 
