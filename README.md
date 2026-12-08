@@ -6,9 +6,11 @@
 
 <div align="left" style="text-align: justify;">
 
-SpeakCoach is a practice coach for people who want to practise speaking in multiple languages and prepare for the IELTS Speaking test in English. It has two main tools:
+SpeakCoach is a free Android app for **multilingual speaking practice, shadowing, pronunciation improvement and IELTS Speaking preparation**.
 
-- **Shadowing Trainer** – listen to a sentence, repeat it, and get word-level feedback on what you said and how closely your timing followed the model. Its language picker and bundled offline sentence library cover all 33 supported languages. Each language includes 300 starter sentences across Easy, Medium and Hard; AI-generated sets remain available when you want new sentences or a custom topic.
+Practise in **33 languages** with **9,900 built-in offline sentences** (300 per language across Easy, Medium and Hard). Every sentence includes its own **sentence-specific pronunciation guidance**, highlighting the sounds, words, stress patterns or other details worth focusing on in that exact sentence—not just generic language-learning advice.
+
+- **Shadowing Trainer** – listen to a sentence, repeat it, and get word-level feedback on your speech and timing against the model. The offline library covers all 33 supported languages; AI-generated sets are also available for fresh sentences or custom topics.
 - **IELTS Speaking** – practise Full test, Part 1, Part 2 (with a preparation timer and notes) or Part 3 using the bundled starter tests or AI-generated question sets, then receive a practice-estimate evaluation.
 
 There is **no SpeakCoach server and no subscription**. For online AI features, you connect your own providers (for example Google Gemini or Groq/Whisper), and the app communicates with them directly from your device. **SpeakCoach also includes a built-in offline text-to-speech engine:** after you download a compatible voice model, it can generate speech on your device without requiring a TTS API.
@@ -87,7 +89,7 @@ Shadowing practice supports **33 languages:** English, Spanish, French, Japanese
 </p>
 
 ### Shadowing
-- Built-in multilingual sentence library by **language**, **topic** and **difficulty** (Easy / Medium / Hard).
+- Built-in multilingual library of **9,900 offline sentences** across **33 languages**, organised by **language**, **topic** and **difficulty** (Easy / Medium / Hard). Every sentence includes tailored focus notes that point out the pronunciation details to practise in that sentence.
 - **AI-generated sentence sets** (20 sentences) on demand, optionally on a topic you choose, with a **history** you can step back through.
 - A dedicated **IELTS sentence practice mode** with five offline English-only starter sets (20 sentences each), plus AI-generated 20-sentence sets and its own history. It does not mix in the multilingual offline starter library.
 - Optional **automatic next-sentence playback** keeps a practice session moving hands-free.
