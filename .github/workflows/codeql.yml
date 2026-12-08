@@ -82,14 +82,14 @@ jobs:
               const ruleId = String(result.ruleId ?? rules[result.ruleIndex]?.id ?? '').toLowerCase();
               const locations = (result.locations ?? []).map(location => {
                 const uri = location.physicalLocation?.artifactLocation?.uri ?? '';
-                return decodeURIComponent(uri).replace(/\\\\/g, '/');
+                return decodeURIComponent(uri);
               });
               const reportedXss = language === 'javascript-typescript'
                 && ruleId.includes('xss-through-dom')
-                && locations.some(path => path.endsWith('/src/ui/DiagnosticsView.ts') || path.endsWith('/src/ui/ShadowingView.ts'));
+                && locations.some(path => path.endsWith('src/ui/DiagnosticsView.ts') || path.endsWith('src/ui/ShadowingView.ts'));
               const bundledCapacitor = language === 'java-kotlin'
                 && (ruleId.includes('java/xss') || ruleId.includes('java/error-message-exposure'))
-                && locations.some(path => path.includes('/node_modules/') && path.endsWith('/MessageHandler.java'));
+                && locations.some(path => path.includes('node_modules/') && path.endsWith('/MessageHandler.java'));
               if (reportedXss || bundledCapacitor) {
                 findings.push({ ruleId, locations });
               }
