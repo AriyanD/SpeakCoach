@@ -59,3 +59,46 @@ jobs:
         uses: github/codeql-action/analyze@v4
         with:
           category: '/language:${{ matrix.language }}'
+
+      - name: Verify the reported CodeQL findings are absent
+        shell: bash
+        env:
+          CODEQL_LANGUAGE: ${{ matrix.language }}
+        run: |
+          set -euo pipefail
+          SARIF_FILE="$(find results -maxdepth 1 -type f -name '*.sarif' -print -quit)"
+          if [ -z "$SARIF_FILE" ]; then
+            echo "CodeQL SARIF output was not found."
+            exit 1
+          fi
+          node - "$SARIF_FILE" "$CODEQL_LANGUAGE" <<'NODE'
+          const fs = require('node:fs');
+          const [,, sarifPath, language] = process.argv;
+          const sarif = JSON.parse(fs.readFileSync(sarifPath, 'utf8'));
+          const findings = [];
+          for (const run of sarif.runs ?? []) {
+            const rules = run.tool?.driver?.rules ?? [];
+            for (const result of run.results ?? []) {
+              const ruleId = String(result.ruleId ?? rules[result.ruleIndex]?.id ?? '').toLowerCase();
+              const locations = (result.locations ?? []).map(location => {
+                const uri = location.physicalLocation?.artifactLocation?.uri ?? '';
+                return decodeURIComponent(uri).replace(/\\\\/g, '/');
+              });
+              const reportedXss = language === 'javascript-typescript'
+                && ruleId.includes('xss-through-dom')
+                && locations.some(path => path.endsWith('/src/ui/DiagnosticsView.ts') || path.endsWith('/src/ui/ShadowingView.ts'));
+              const bundledCapacitor = language === 'java-kotlin'
+                && (ruleId.includes('java/xss') || ruleId.includes('java/error-message-exposure'))
+                && locations.some(path => path.includes('/node_modules/') && path.endsWith('/MessageHandler.java'));
+              if (reportedXss || bundledCapacitor) {
+                findings.push({ ruleId, locations });
+              }
+            }
+          }
+          if (findings.length) {
+            console.error('The previously reported CodeQL findings are still present:');
+            console.error(JSON.stringify(findings, null, 2));
+            process.exit(1);
+          }
+          console.log(`Verified: no targeted CodeQL findings in ${language} SARIF output.`);
+          NODE
