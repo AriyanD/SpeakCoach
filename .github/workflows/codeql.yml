@@ -106,6 +106,10 @@ jobs:
           const fs = require('node:fs');
           const [,, file, language] = process.argv;
           const sarif = JSON.parse(fs.readFileSync(file, 'utf8'));
+          if (language === 'javascript-typescript' && process.env.GITHUB_EVENT_NAME === 'pull_request') {
+            console.log('Pull-request CodeQL SARIF is diff-scoped; the full JavaScript/TypeScript baseline is asserted on push to main.');
+            process.exit(0);
+          }
           const found = [];
           for (const run of sarif.runs ?? []) {
             const rules = run.tool?.driver?.rules ?? [];
