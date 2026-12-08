@@ -230,6 +230,9 @@ jobs:
         with:
           tag_name: ${{ github.ref_name }}
           name: SpeakCoach ${{ github.ref_name }}
+          body: |
+            **Android 6.0 (API 23) or newer is required.** Android 5.1 (API 22) and older are not supported.
+            See the README installation requirements before updating.
           generate_release_notes: true
           draft: true
           make_latest: true
