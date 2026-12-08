@@ -1,19 +1,10 @@
 name: CodeQL Advanced Analysis
-
-# CI validation: the Java build is warmed before CodeQL starts, then only
-# first-party app Java is recompiled while CodeQL is capturing build commands.
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
-    types:
-      - opened
-      - synchronize
-      - reopened
-      - ready_for_review
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   schedule:
     - cron: '23 3 * * 1'
   workflow_dispatch:
@@ -40,39 +31,32 @@ jobs:
             build-mode: manual
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
 
-      - name: Set up Node.js for Capacitor Android sync
+      - name: Set up Node.js
         if: matrix.language == 'java-kotlin'
         uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
 
-      - name: Set up JDK for Android source analysis
+      - name: Set up JDK
         if: matrix.language == 'java-kotlin'
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Install npm dependencies for Android project generation
-        if: matrix.language == 'java-kotlin'
-        run: npm ci
-
-      - name: Generate web assets and Capacitor Android project files
+      - name: Install and sync Android project
         if: matrix.language == 'java-kotlin'
         run: |
+          npm ci
           npm run build
           npx cap sync android
 
-      # Compile all dependencies before CodeQL instrumentation starts. Their
-      # class files stay available to the app compiler but are not extracted
-      # as source code by CodeQL.
-      - name: Precompile Android project dependencies outside CodeQL capture
+      - name: Precompile Android project before CodeQL capture
         if: matrix.language == 'java-kotlin'
         working-directory: android
         shell: bash
@@ -89,24 +73,18 @@ jobs:
           build-mode: ${{ matrix.build-mode }}
           config-file: ./.github/codeql/codeql-config.yml
 
-      # Remove only the app's Java compiler output. Gradle will recompile the
-      # checked-in app sources, while the already-built Capacitor projects
-      # remain UP-TO-DATE and are not captured as CodeQL source.
-      - name: Compile first-party Android Java for CodeQL
+      - name: Capture only first-party Android Java
         if: matrix.language == 'java-kotlin'
         working-directory: android
         shell: bash
         run: |
           set -euo pipefail
           APP_JAVAC_OUTPUT="app/build/intermediates/javac/debug"
-          if [ ! -d "$APP_JAVAC_OUTPUT" ]; then
-            echo "The precompiled app Java output was not found; refusing an unverified CodeQL build."
-            exit 1
-          fi
+          test -d "$APP_JAVAC_OUTPUT"
           rm -rf "$APP_JAVAC_OUTPUT"
           ./gradlew :app:compileDebugJavaWithJavac --no-daemon --console=plain | tee /tmp/speakcoach-codeql-gradle.log
-          if grep -E '^> Task :capacitor[^ ]*:compileDebugJavaWithJavac( |$)' /tmp/speakcoach-codeql-gradle.log | grep -Ev ' (UP-TO-DATE|NO-SOURCE|SKIPPED); then
-            echo "A Capacitor dependency was recompiled while CodeQL capture was active."
+          if awk '/^> Task :capacitor[^ ]*:compileDebugJavaWithJavac( |$)/ && $NF != "UP-TO-DATE" && $NF != "NO-SOURCE" && $NF != "SKIPPED" { found=1 } END { exit !found }' /tmp/speakcoach-codeql-gradle.log; then
+            echo "A Capacitor dependency was recompiled during CodeQL capture."
             exit 1
           fi
 
@@ -115,7 +93,7 @@ jobs:
         with:
           category: '/language:${{ matrix.language }}'
 
-      - name: Verify the reported CodeQL findings are absent
+      - name: Assert targeted findings are absent
         shell: bash
         env:
           CODEQL_LANGUAGE: ${{ matrix.language }}
@@ -123,91 +101,28 @@ jobs:
           set -euo pipefail
           SARIF_DIR="${CODEQL_ACTION_SARIF_RESULTS_OUTPUT_DIR:-../results}"
           SARIF_FILE="$(find "$SARIF_DIR" -maxdepth 1 -type f -name '*.sarif' -print -quit)"
-          if [ -z "$SARIF_FILE" ]; then
-            echo "CodeQL SARIF output was not found."
-            exit 1
-          fi
+          test -n "$SARIF_FILE"
           node - "$SARIF_FILE" "$CODEQL_LANGUAGE" <<'NODE'
           const fs = require('node:fs');
-          const [,, sarifPath, language] = process.argv;
-          const sarif = JSON.parse(fs.readFileSync(sarifPath, 'utf8'));
-          const findings = [];
+          const [,, file, language] = process.argv;
+          const sarif = JSON.parse(fs.readFileSync(file, 'utf8'));
+          const found = [];
           for (const run of sarif.runs ?? []) {
             const rules = run.tool?.driver?.rules ?? [];
             for (const result of run.results ?? []) {
-              const ruleId = String(result.ruleId ?? rules[result.ruleIndex]?.id ?? '').toLowerCase();
-              const locations = (result.locations ?? []).map(location => {
-                const uri = location.physicalLocation?.artifactLocation?.uri ?? '';
-                return decodeURIComponent(uri);
-              });
-              const reportedXss = language === 'javascript-typescript'
-                && ruleId.includes('xss-through-dom')
-                && locations.some(path => path.endsWith('src/ui/DiagnosticsView.ts') || path.endsWith('src/ui/ShadowingView.ts'));
-              const bundledCapacitor = language === 'java-kotlin'
-                && (ruleId.includes('java/xss') || ruleId.includes('java/error-message-exposure'))
-                && locations.some(path => path.includes('node_modules/') && path.endsWith('/MessageHandler.java'));
-              if (reportedXss || bundledCapacitor) {
-                findings.push({ ruleId, locations });
-              }
+              const id = String(result.ruleId ?? rules[result.ruleIndex]?.id ?? '').toLowerCase();
+              const paths = (result.locations ?? []).map(x => decodeURIComponent(x.physicalLocation?.artifactLocation?.uri ?? ''));
+              const xss = language === 'javascript-typescript' && id.includes('xss-through-dom')
+                && paths.some(p => p.endsWith('src/ui/DiagnosticsView.ts') || p.endsWith('src/ui/ShadowingView.ts'));
+              const capacitor = language === 'java-kotlin'
+                && (id.includes('java/xss') || id.includes('java/error-message-exposure'))
+                && paths.some(p => p.includes('node_modules/') && p.endsWith('/MessageHandler.java'));
+              if (xss || capacitor) found.push({ id, paths });
             }
           }
-          if (findings.length) {
-            console.error('The previously reported CodeQL findings are still present:');
-            console.error(JSON.stringify(findings, null, 2));
+          if (found.length) {
+            console.error(JSON.stringify(found, null, 2));
             process.exit(1);
           }
-          console.log(`Verified: no targeted CodeQL findings in ${language} SARIF output.`);
-          NODE
-; then
-            echo "A Capacitor dependency was recompiled while CodeQL capture was active."
-            exit 1
-          fi
-
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v4
-        with:
-          category: '/language:${{ matrix.language }}'
-
-      - name: Verify the reported CodeQL findings are absent
-        shell: bash
-        env:
-          CODEQL_LANGUAGE: ${{ matrix.language }}
-        run: |
-          set -euo pipefail
-          SARIF_DIR="${CODEQL_ACTION_SARIF_RESULTS_OUTPUT_DIR:-../results}"
-          SARIF_FILE="$(find "$SARIF_DIR" -maxdepth 1 -type f -name '*.sarif' -print -quit)"
-          if [ -z "$SARIF_FILE" ]; then
-            echo "CodeQL SARIF output was not found."
-            exit 1
-          fi
-          node - "$SARIF_FILE" "$CODEQL_LANGUAGE" <<'NODE'
-          const fs = require('node:fs');
-          const [,, sarifPath, language] = process.argv;
-          const sarif = JSON.parse(fs.readFileSync(sarifPath, 'utf8'));
-          const findings = [];
-          for (const run of sarif.runs ?? []) {
-            const rules = run.tool?.driver?.rules ?? [];
-            for (const result of run.results ?? []) {
-              const ruleId = String(result.ruleId ?? rules[result.ruleIndex]?.id ?? '').toLowerCase();
-              const locations = (result.locations ?? []).map(location => {
-                const uri = location.physicalLocation?.artifactLocation?.uri ?? '';
-                return decodeURIComponent(uri);
-              });
-              const reportedXss = language === 'javascript-typescript'
-                && ruleId.includes('xss-through-dom')
-                && locations.some(path => path.endsWith('src/ui/DiagnosticsView.ts') || path.endsWith('src/ui/ShadowingView.ts'));
-              const bundledCapacitor = language === 'java-kotlin'
-                && (ruleId.includes('java/xss') || ruleId.includes('java/error-message-exposure'))
-                && locations.some(path => path.includes('node_modules/') && path.endsWith('/MessageHandler.java'));
-              if (reportedXss || bundledCapacitor) {
-                findings.push({ ruleId, locations });
-              }
-            }
-          }
-          if (findings.length) {
-            console.error('The previously reported CodeQL findings are still present:');
-            console.error(JSON.stringify(findings, null, 2));
-            process.exit(1);
-          }
-          console.log(`Verified: no targeted CodeQL findings in ${language} SARIF output.`);
+          console.log('No targeted CodeQL findings in ' + language + ' SARIF.');
           NODE
