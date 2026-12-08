@@ -4,6 +4,10 @@ import {
   getSupportedMultilingualSentenceLanguages
 } from '../src/data/multilingualShadowingSentenceSets';
 
+const LANGUAGES_WITH_PHONETIC_FOCUS = new Set([
+  'ar', 'de', 'zh', 'nl', 'fi', 'fr', 'hi', 'it', 'ja', 'ko', 'fa', 'pt', 'ru', 'es', 'sv'
+]);
+
 describe('bundled multilingual Shadowing sentence bank', () => {
   it('registers every complete bank imported from the quality-gated repository', () => {
     expect(getSupportedMultilingualSentenceLanguages()).toEqual(expect.arrayContaining([
@@ -28,7 +32,7 @@ describe('bundled multilingual Shadowing sentence bank', () => {
           expect(set, `${languageCode}/${level}/${index + 1} sentence count`).toHaveLength(20);
           for (const sentence of set) {
             expect(sentence.text.trim(), `${languageCode}/${level}/${index + 1} blank sentence`).not.toBe('');
-            if (languageCode === 'ar' || languageCode === 'de') {
+            if (LANGUAGES_WITH_PHONETIC_FOCUS.has(languageCode)) {
               expect(sentence.phoneticFocus?.trim(), `${languageCode}/${level}/${index + 1} pronunciation note`).toBeTruthy();
             } else {
               expect(sentence.phoneticFocus, `${languageCode}/${level}/${index + 1} unexpected pronunciation note`).toBeUndefined();

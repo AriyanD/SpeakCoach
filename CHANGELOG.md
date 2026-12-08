@@ -1,3 +1,8 @@
+## 1.4.5 — 2026-12-08
+
+### Added
+- Added sentence-by-sentence offline pronunciation guidance for Chinese, Dutch, Finnish, French, Hindi, Italian, Japanese, Korean, Persian, Portuguese, Russian, Spanish and Swedish, alongside the existing Arabic and German guidance.
+
 ## 1.4.4 — 2026-12-07
 
 ### Added

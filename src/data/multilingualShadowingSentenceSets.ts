@@ -3,6 +3,37 @@ import { countShadowingLanguageUnits, type ShadowingLanguageCode } from './shado
 import { MULTILINGUAL_SHADOWING_SENTENCE_BANKS } from './multilingualShadowingSentenceBankData';
 import { ARABIC_PHONETIC_FOCUS_NOTES } from './arabicPhoneticFocusNotes';
 import { GERMAN_PHONETIC_FOCUS_NOTES } from './germanPhoneticFocusNotes';
+import { CHINESE_PHONETIC_FOCUS_NOTES } from './chinesePhoneticFocusNotes';
+import { DUTCH_PHONETIC_FOCUS_NOTES } from './dutchPhoneticFocusNotes';
+import { FINNISH_PHONETIC_FOCUS_NOTES } from './finnishPhoneticFocusNotes';
+import { FRENCH_PHONETIC_FOCUS_NOTES } from './frenchPhoneticFocusNotes';
+import { HINDI_PHONETIC_FOCUS_NOTES } from './hindiPhoneticFocusNotes';
+import { ITALIAN_PHONETIC_FOCUS_NOTES } from './italianPhoneticFocusNotes';
+import { JAPANESE_PHONETIC_FOCUS_NOTES } from './japanesePhoneticFocusNotes';
+import { KOREAN_PHONETIC_FOCUS_NOTES } from './koreanPhoneticFocusNotes';
+import { PERSIAN_PHONETIC_FOCUS_NOTES } from './persianPhoneticFocusNotes';
+import { PORTUGUESE_PHONETIC_FOCUS_NOTES } from './portuguesePhoneticFocusNotes';
+import { RUSSIAN_PHONETIC_FOCUS_NOTES } from './russianPhoneticFocusNotes';
+import { SPANISH_PHONETIC_FOCUS_NOTES } from './spanishPhoneticFocusNotes';
+import { SWEDISH_PHONETIC_FOCUS_NOTES } from './swedishPhoneticFocusNotes';
+
+const PHONETIC_FOCUS_NOTES: Partial<Record<ShadowingLanguageCode, readonly string[]>> = {
+  ar: ARABIC_PHONETIC_FOCUS_NOTES,
+  de: GERMAN_PHONETIC_FOCUS_NOTES,
+  zh: CHINESE_PHONETIC_FOCUS_NOTES,
+  nl: DUTCH_PHONETIC_FOCUS_NOTES,
+  fi: FINNISH_PHONETIC_FOCUS_NOTES,
+  fr: FRENCH_PHONETIC_FOCUS_NOTES,
+  hi: HINDI_PHONETIC_FOCUS_NOTES,
+  it: ITALIAN_PHONETIC_FOCUS_NOTES,
+  ja: JAPANESE_PHONETIC_FOCUS_NOTES,
+  ko: KOREAN_PHONETIC_FOCUS_NOTES,
+  fa: PERSIAN_PHONETIC_FOCUS_NOTES,
+  pt: PORTUGUESE_PHONETIC_FOCUS_NOTES,
+  ru: RUSSIAN_PHONETIC_FOCUS_NOTES,
+  es: SPANISH_PHONETIC_FOCUS_NOTES,
+  sv: SWEDISH_PHONETIC_FOCUS_NOTES
+};
 
 // English has its own existing 300-sentence bank. Other languages use five complete
 // 20-sentence offline sets at each level, mapped from A1-A2 / B1-B2 / C1-C2.
@@ -22,9 +53,7 @@ export function getInitialMultilingualShadowingSets(
   if (!bank) return [];
   const sourceLevel = difficulty === 'medium' ? 'normal' : difficulty;
   const groups = bank[sourceLevel];
-  const phoneticFocusNotes = languageCode === 'ar'
-    ? ARABIC_PHONETIC_FOCUS_NOTES
-    : languageCode === 'de' ? GERMAN_PHONETIC_FOCUS_NOTES : undefined;
+  const phoneticFocusNotes = PHONETIC_FOCUS_NOTES[languageCode];
   const noteLevelOffset = difficulty === 'easy' ? 0 : difficulty === 'medium' ? 100 : 200;
   return groups.map((sentences, groupIndex) => sentences.map((text, sentenceIndex) => ({
     id: `builtin-${languageCode}-${difficulty}-set-${groupIndex + 1}-${sentenceIndex + 1}`,
