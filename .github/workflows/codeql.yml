@@ -121,7 +121,8 @@ jobs:
           CODEQL_LANGUAGE: ${{ matrix.language }}
         run: |
           set -euo pipefail
-          SARIF_FILE="$(find results -maxdepth 1 -type f -name '*.sarif' -print -quit)"
+          SARIF_DIR="${CODEQL_ACTION_SARIF_RESULTS_OUTPUT_DIR:-../results}"
+          SARIF_FILE="$(find "$SARIF_DIR" -maxdepth 1 -type f -name '*.sarif' -print -quit)"
           if [ -z "$SARIF_FILE" ]; then
             echo "CodeQL SARIF output was not found."
             exit 1
