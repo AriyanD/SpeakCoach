@@ -2787,7 +2787,7 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Partial<Record<Exclude<Shado
         "De bakker om de hoek verkoopt elke ochtend verse broodjes.",
         "Sinds september speelt mijn dochter viool bij de muziekschool.",
         "Kun je even op onze kat letten als ik morgen laat thuiskom?",
-        "Op zondag vertelt opa verhalen over zijn jeugd op de boerderij.",
+        "Elke zondag vertelt opa verhalen over zijn jeugd op de boerderij.",
         "Het vliegtuig naar Londen vertrekt om zes uur, dus we moeten vroeg op.",
         "Heb je je curriculum vitae al naar dat bedrijf gestuurd?",
         "Ik ben vorige week begonnen als medewerker in een kleine boekhandel.",
@@ -2854,11 +2854,11 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Partial<Record<Exclude<Shado
         "Hoewel het fiscale systeem ingewikkeld lijkt, valt het in de praktijk best mee als je de regels één keer goed doorneemt.",
         "Een goede manier om een nieuwe buurt te leren kennen is meedoen aan een activiteit van de wijkvereniging.",
         "Dit jaar twijfel ik of ik een tweedehands auto koop of nog wat langer in mijn huidige auto blijf rijden.",
-        "Na overleg heeft het bedrijf besloten de werktijden te veranderen, waardoor veel medewerkers hun planning opnieuw moeten maken.",
+        "Het bedrijf heeft besloten de werktijden te veranderen, waardoor veel medewerkers hun planning opnieuw moeten maken.",
         "Zou je het erg vinden als we het gesprek met de klant morgen samen voorbereiden?",
         "Tijdens de vakantie in Schotland hebben we ontdekt dat de mensen daar veel trotser zijn op hun taal dan ik had verwacht.",
         "Een reservekopie van je belangrijke bestanden maken is handig, want je weet nooit wanneer je laptop het begeeft.",
-        "Ondanks het advies van zijn docent besloot hij zijn scriptie over een zelfgekozen onderwerp te schrijven.",
+        "Ondanks het slechte advies van zijn docent besloot hij zijn scriptie over een zelfgekozen onderwerp te schrijven.",
         "Wat zou jij doen als je plotseling een week vrij zou krijgen zonder dat je iets hoeft te regelen?",
         "Veel mensen denken dat vrijwilligerswerk alleen voor gepensioneerden is, maar studenten en jonge werkenden doen het ook steeds vaker.",
         "De gemeente heeft aangekondigd dat de parkeertarieven in het centrum volgend jaar flink omhooggaan.",
@@ -2917,7 +2917,7 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Partial<Record<Exclude<Shado
         "Hij geeft al jaren les op de avondschool, omdat hij het fijn vindt om anderen iets bij te brengen."
       ],
       [
-        "Ondanks de hoge huur hebben we besloten om toch in het centrum te blijven wonen, omdat we daar alles dichtbij hebben.",
+        "Ondanks de hoge huur blijven we toch in het centrum wonen, omdat alle voorzieningen daar dichtbij zijn.",
         "Als je een tentamen op de universiteit wilt herkansen, moet je dat binnen twee weken aanvragen bij de studieadviseur.",
         "Mijn vader is al veertig jaar lid van een schaakclub en speelt nog steeds elke woensdagavond een partij.",
         "Bewaar de bon goed, want zonder bewijs van aankoop kan de winkel het apparaat weigeren.",
@@ -3029,7 +3029,7 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Partial<Record<Exclude<Shado
         "Of je nu kiest voor een studie of voor werk, het belangrijkste is dat de keuze past bij wat je zelf echt belangrijk vindt."
       ],
       [
-        "Hoewel de onderhandelingen maandenlang vastliepen, bleven beide partijen opvallend bereid om naar elkaar te luisteren.",
+        "Hoewel de onderhandelingen maandenlang vastliepen, bleven beide partijen opvallend constructief.",
         "Het is opmerkelijk hoe weinig de gemeente heeft gedaan met de signalen van de bewoners uit die wijk.",
         "Als je het mij vraagt, zit het grootste probleem niet in de planning maar in de communicatie tussen de leidinggevenden.",
         "Zij heeft zich al maanden verdiept in de geschiedenis van het verzet, en dat merk je aan elke opmerking die ze maakt.",
