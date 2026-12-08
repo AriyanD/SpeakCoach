@@ -253,7 +253,7 @@ export const PORTUGUESE_PHONETIC_FOCUS_NOTES: readonly string[] = [
   "In «entrevista», pronounce the s before t as /ʃ/ and the initial e before n as the nasal vowel /ẽ/, keeping stress on -vis-.",
   "In «rio», pronounce the initial r as strong /ʁ/ and keep /i/ and /u/ in separate syllables, with stress on /i/.",
   "In «experiência», pronounce x as /ʃ/ and ê as the nasal vowel /ẽ/, keeping the stress on that nasal syllable.",
-  "In «públicos», stress the first syllable and pronounce c as /k/.",
+  "In «passageiros», pronounce ss as /s/ and g before e as /ʒ/, keeping the main stress on the -gei- syllable.",
   "In «vantajosa», pronounce j as /ʒ/ and the intervocalic s as /z/, keeping the main stress on the -jo- syllable.",
   "In «tribunal», keep the stress on the final syllable and pronounce the final l as dark /ɫ/, with the preceding a as /a/.",
   "In «agrícola», stress the /i/ in -grí- and pronounce c as /k/.",
