@@ -201,7 +201,7 @@ export const UKRAINIAN_PHONETIC_FOCUS_NOTES: readonly string[] = [
   "In «широку», keep ш clearly hard as /ʃ/ before the vowel и /ɪ/ and put the stress on ро in [ʃɪˈroku].",
   "In «побачити», pronounce ч as clearly soft /tʃ/ before и and keep и after ч as /ɪ/, as in [poˈbatʃɪtɪ].",
   "In «готовність», make н soft before і as /nʲi/ and т clearly soft at the end as /tʲ/ in [ɦoˈtɔvnʲistʲ].",
-  "In «що що», pronounce щ in both words as the affricate /ʃtʃ/, keeping the /ʃ/ and /tʃ/ parts distinct.",
+  "In «що», pronounce щ as the affricate /ʃtʃ/, keeping the /ʃ/ and /tʃ/ parts distinct.",
   "In «об’єктивно», keep б hard before the apostrophe and pronounce є as /jɛ/ with a clear /j/ onset.",
   "In «Хоча», stress the second syllable, keep о full and unreduced, and pronounce ч as hard /tʃ/, not soft /tʃʲ/.",
   "In «Багатозначність», pronounce г as voiced /ɦ/, a breathy glottal fricative, not a stopped /g/.",
