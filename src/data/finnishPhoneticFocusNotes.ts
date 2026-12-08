@@ -15,7 +15,7 @@ export const FINNISH_PHONETIC_FOCUS_NOTES: readonly string[] = [
   "In «ystävälleni», pronounce initial y as front rounded /y/ with rounded lips, and lengthen the double l.",
   "In «pöytä», pronounce ö as rounded /ø/ and the final ä as unrounded /æ/, keeping the contrast clear in both syllables.",
   "In «elokuva», keep every vowel short and stress the first syllable, pronouncing v as /ʋ/ between o and a.",
-  "In «ymmärra», lengthen the double m and pronounce rr as a longer trilled /r/ before the final ä.",
+  "In «ymmärrä», keep both consonant geminates long: /mː/ and the rolled /rː/; the final ä is /æ/.",
   "In «jääkiekkoa», hold the initial ää long as /æː/ and lengthen the double k in the middle of the word.",
   "In «sieniä», pronounce ie as the diphthong /ie/ in the first syllable and finish with short front /æ/.",
   "In «keksi», pronounce ks as /ks/ with a clear /k/ followed by /s/, and keep the stress on the first syllable.",
