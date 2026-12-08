@@ -190,7 +190,7 @@ export const POLISH_PHONETIC_FOCUS_NOTES: readonly string[] = [
   "In «zidentyfikowania», pronounce zi as /ʑi/ and f as /f/, keeping stress on the penultimate syllable of the word.",
   "In «kształt», pronounce sz as /ʂ/ and ł as /w/, ending with a clear /t/ in the sequence /kʂtawt/.",
   "In «Wyniki», pronounce both y sounds as /ɨ/ and w as /v/, giving /vɨˈɲiki/ with stress on the middle syllable.",
-  "In «zmieniają», pronounce the sequence ni as the palatal nasal /ɲ/ before a, and keep the penultimate stress, giving /zmjɛˈɲajɔw/.",
+  "In «zmieniają», the sequence «ni» represents the palatal nasal /ɲ/ before a; keep the regular penultimate stress.",
   "In «finansowania», pronounce f as /f/ and w as /v/, giving /finanˈsɔvaɲa/ with stress on the penultimate syllable.",
   "In «między», pronounce ę as /ɛn/ before dz and dz as /d͡z/, giving /ˈmjɛnd͡zɨ/ with stress on the first syllable.",
   "In «zwiększyć», pronounce ę as /ɛŋ/ before k and sz as /ʂ/, giving /ˈzvjɛŋkʂɨt͡ɕ/ with stress on the first syllable.",
