@@ -18,6 +18,8 @@ Shadowing practice supports **33 languages:** English, Spanish, French, Japanese
 
 <h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">Download here</a> 👈</h2>
 
+<p><strong>Compatibility:</strong> Android 6.0 (API 23) or newer is required. Android 5.1 (API 22) and older are not supported.</p>
+
 <div align="center" dir="ltr">
 
 ### 💜 Support SpeakCoach
