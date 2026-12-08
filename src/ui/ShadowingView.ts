@@ -506,14 +506,14 @@ function renderVadWaveformSection(vad?: WavVadAnalysisResult): string {
   const barsHtml = vad.waveformBins
     .map((b) => {
       const hPct = Math.max(12, Math.round(b.amplitude * 100));
-      return `<div class="vad-bar ${escapeHtml(b.state)}" data-vad-state="${escapeHtml(b.state)}" style="height: ${hPct}%" title="${b.startMs}-${b.endMs}ms (${escapeHtml(b.state)})"></div>`;
+      return `<div class="vad-bar ${escapeHtml(b.state)}" data-vad-state="${escapeHtml(b.state)}" style="height: ${escapeHtml(String(hPct))}%" title="${escapeHtml(String(b.startMs))}-${escapeHtml(String(b.endMs))}ms (${escapeHtml(b.state)})"></div>`;
     })
     .join('');
 
   const pausesText =
     vad.midSentencePauses.length > 0
       ? vad.midSentencePauses
-          .map((p, idx) => `#${idx + 1}: ${p.durationMs} ms (@${p.startMs}–${p.endMs} ms)`)
+          .map((p, idx) => `#${escapeHtml(String(idx + 1))}: ${escapeHtml(String(p.durationMs))} ms (@${escapeHtml(String(p.startMs))}–${escapeHtml(String(p.endMs))} ms)`)
           .join(' · ')
       : 'None detected';
 
@@ -524,14 +524,14 @@ function renderVadWaveformSection(vad?: WavVadAnalysisResult): string {
         <span class="tier-badge offline">Approximate VAD</span>
       </div>
       <div class="card-subtitle" id="sh-vad-metrics">
-        Speech: <strong>${vad.speechDurationMs} ms</strong> (Expected: ${vad.expectedDurationMs} ms · Rate: ${Math.round(
+        Speech: <strong>${escapeHtml(String(vad.speechDurationMs))} ms</strong> (Expected: ${escapeHtml(String(vad.expectedDurationMs))} ms · Rate: ${Math.round(
           vad.speakingRateRatio * 100
         )}% ${escapeHtml(vad.speakingRateLabel)}) ·
-        Leading Silence: <strong>${vad.leadingSilenceMs} ms</strong> ·
-        Trailing Silence: <strong>${vad.trailingSilenceMs} ms</strong>
+        Leading Silence: <strong>${escapeHtml(String(vad.leadingSilenceMs))} ms</strong> ·
+        Trailing Silence: <strong>${escapeHtml(String(vad.trailingSilenceMs))} ms</strong>
       </div>
       <div class="card-subtitle vad-pauses" id="sh-vad-pauses">
-        Mid-Sentence Pauses (${vad.midSentencePauses.length}): <strong>${pausesText}</strong>
+        Mid-Sentence Pauses (${vad.midSentencePauses.length}): <strong>${escapeHtml(pausesText)}</strong>
       </div>
       <div class="vad-waveform" id="sh-vad-waveform">
         ${barsHtml}
@@ -557,7 +557,7 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
         !drillMode && !isOfflineMode && w.speedLabel
           ? `<span class="speed-tag ${escapeHtml(w.speedLabel.replace(' ', '-'))}">${escapeHtml(w.speedLabel)}</span>`
           : '';
-      const durationText = !drillMode && !isOfflineMode && w.spokenDurationMs ? ` · ${w.spokenDurationMs}ms` : '';
+      const durationText = !drillMode && !isOfflineMode && w.spokenDurationMs ? ` · ${escapeHtml(String(w.spokenDurationMs))}ms` : '';
       const previous = w.referenceWord ? previousStatuses[w.referenceWord] : undefined;
       const rank: Record<WordMatchStatus, number> = { missing: 0, mispronounced: 1, match: 2, extra: -1 };
       const currentQuality = rank[w.status] * 100 + w.accuracyScore;
@@ -568,11 +568,11 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
           ? 'missing'
           : w.status === 'extra'
             ? `extra${durationText}`
-            : `${w.accuracyScore}%${durationText}`;
+            : `${escapeHtml(String(w.accuracyScore))}%${durationText}`;
       const replayText = (w.referenceWord ?? w.spokenWord ?? '').trim();
       const activeWord = state.wordPlayback?.index === wordIndex;
       return `
-        <button type="button" class="word-chip ${escapeHtml(w.status)} ${activeWord ? 'sh-word-pending' : ''}" data-word-status="${escapeHtml(w.status)}" data-word-index="${wordIndex}" data-word-replay="${escapeHtml(replayText)}" ${activeWord && state.wordPlayback?.phase === 'loading' ? 'aria-busy="true"' : ''} aria-label="Play pronunciation of ${escapeHtml(replayText)}" ${replayText && !audioBusy && (!playbackActive || (wordPlayback && activeWord)) ? '' : 'disabled'}>
+        <button type="button" class="word-chip ${escapeHtml(w.status)} ${activeWord ? 'sh-word-pending' : ''}" data-word-status="${escapeHtml(w.status)}" data-word-index="${escapeHtml(String(wordIndex))}" data-word-replay="${escapeHtml(replayText)}" ${activeWord && state.wordPlayback?.phase === 'loading' ? 'aria-busy="true"' : ''} aria-label="Play pronunciation of ${escapeHtml(replayText)}" ${replayText && !audioBusy && (!playbackActive || (wordPlayback && activeWord)) ? '' : 'disabled'}>
           <span class="word-chip-status" aria-hidden="true">${statusMark}</span>
           <span>${escapeHtml(text)}</span>
           ${activeWord && state.wordPlayback?.phase === 'loading' ? '<span class="sh-word-spinner" aria-hidden="true"></span>' : ''}${speedBadge}
@@ -612,7 +612,7 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
                    <span>${escapeHtml(spokenTimes)} vs ${escapeHtml(modelTimes)} (${ratioPct}%)${escapeHtml(speedText)}</span>
                  </div>
                  <div class="timing-track">
-                   <div class="timing-fill ${escapeHtml(speedClass)}" style="width: ${barWidth}%"></div>
+                   <div class="timing-fill ${escapeHtml(speedClass)}" style="width: ${escapeHtml(String(barWidth))}%"></div>
                  </div>
                </div>
              `;
@@ -646,15 +646,15 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
       <div class="score-metrics-grid ${drillMode ? 'sh-drill-metrics' : ''}">
         ${drillMode ? `
           <div class="metric-tile metric-tile-overall">
-            <div class="metric-value" id="sh-pron-score">${report.pronunciationScore}</div>
+            <div class="metric-value" id="sh-pron-score">${escapeHtml(String(report.pronunciationScore))}</div>
             <div class="metric-label">Word match</div>
           </div>
         ` : `
-          <div class="metric-tile metric-tile-overall"><div class="metric-value" id="sh-overall-score">${report.overallScore}</div><div class="metric-label">Overall score</div></div>
-          <div class="metric-tile"><div class="metric-value" id="sh-pron-score">${report.pronunciationScore}</div><div class="metric-label">${report.activeTier.tier >= 2 ? 'Word match' : 'Pronunciation assessment'}</div></div>
-          <div class="metric-tile"><div class="metric-value" id="sh-fluency-score">${report.fluencyScore}</div><div class="metric-label">Fluency${isOfflineMode ? ' (approx.)' : ''}</div></div>
-          <div class="metric-tile"><div class="metric-value" id="sh-pace-score">${report.paceScore}</div><div class="metric-label">Pace${isOfflineMode ? ' (approx.)' : ''} (${escapeHtml(report.overallPaceLabel)})</div></div>
-          <div class="metric-tile"><div class="metric-value" id="sh-complete-score">${report.completenessScore}%</div><div class="metric-label">Completeness</div></div>
+          <div class="metric-tile metric-tile-overall"><div class="metric-value" id="sh-overall-score">${escapeHtml(String(report.overallScore))}</div><div class="metric-label">Overall score</div></div>
+          <div class="metric-tile"><div class="metric-value" id="sh-pron-score">${escapeHtml(String(report.pronunciationScore))}</div><div class="metric-label">${report.activeTier.tier >= 2 ? 'Word match' : 'Pronunciation assessment'}</div></div>
+          <div class="metric-tile"><div class="metric-value" id="sh-fluency-score">${escapeHtml(String(report.fluencyScore))}</div><div class="metric-label">Fluency${isOfflineMode ? ' (approx.)' : ''}</div></div>
+          <div class="metric-tile"><div class="metric-value" id="sh-pace-score">${escapeHtml(String(report.paceScore))}</div><div class="metric-label">Pace${isOfflineMode ? ' (approx.)' : ''} (${escapeHtml(report.overallPaceLabel)})</div></div>
+          <div class="metric-tile"><div class="metric-value" id="sh-complete-score">${escapeHtml(String(report.completenessScore))}%</div><div class="metric-label">Completeness</div></div>
         `}
       </div>
 
@@ -866,17 +866,17 @@ export function renderShadowingView(
   const remainingDrillWords = [...new Set(drillWords.filter(word => word.status !== 'match').map(word => word.referenceWord!).filter(Boolean))];
   const weakActionHtml = state.lastReport ? (drillMode
     ? remainingDrillWords.length
-      ? `<div class="sh-retry-weak-actions"><button type="button" class="btn btn-primary" id="sh-retry-weak-btn" ${isCaptureBusy || isPlaybackActive ? 'disabled' : ''}><span>Retry remaining weak words</span> (<span>${remainingDrillWords.length}</span>)</button></div>`
+      ? `<div class="sh-retry-weak-actions"><button type="button" class="btn btn-primary" id="sh-retry-weak-btn" ${isCaptureBusy || isPlaybackActive ? 'disabled' : ''}><span>Retry remaining weak words</span> (<span>${escapeHtml(String(remainingDrillWords.length))}</span>)</button></div>`
       : '<p class="sh-drill-success" role="status">All target words matched.</p>'
     : weakReferenceWords.length
-      ? `<div class="sh-retry-weak-actions"><button type="button" class="btn btn-primary" id="sh-retry-weak-btn" ${isCaptureBusy || isPlaybackActive ? 'disabled' : ''}><span>${weakReferenceWords.length === 1 ? 'Practice weak word' : 'Retry weak words'}</span> ${weakReferenceWords.length === 1 ? '' : `(<span>${weakReferenceWords.length}</span>)`}</button></div>`
+      ? `<div class="sh-retry-weak-actions"><button type="button" class="btn btn-primary" id="sh-retry-weak-btn" ${isCaptureBusy || isPlaybackActive ? 'disabled' : ''}><span>${weakReferenceWords.length === 1 ? 'Practice weak word' : 'Retry weak words'}</span> ${weakReferenceWords.length === 1 ? '' : `(<span>${escapeHtml(String(weakReferenceWords.length))}</span>)`}</button></div>`
       : '') : '';
   const resultStripHtml = state.lastReport ? `
     <div class="sh-result-strip" role="group" aria-label="Latest recording result">
       <div class="sh-result-strip-score" role="status" aria-live="polite">
-        ${drillMode ? `<strong>Correct words</strong><span id="sh-drill-correct-count">${drillCorrect} / ${drillWords.length}</span>` : `<strong>Score ${state.lastReport.overallScore}</strong><span>${state.lastReport.completenessScore}% complete · ${escapeHtml(state.lastReport.overallPaceLabel)} pace${state.lastReport.activeTier.tier >= 3 ? ' (approx.)' : ''}</span><span class="tier-badge ${state.lastReport.activeTier.label === 'Online AI' ? 'online' : 'offline'}"><span class="tier-dot"></span>${escapeHtml(state.lastReport.activeTier.label)}</span>`}
+        ${drillMode ? `<strong>Correct words</strong><span id="sh-drill-correct-count">${escapeHtml(String(drillCorrect))} / ${escapeHtml(String(drillWords.length))}</span>` : `<strong>Score ${escapeHtml(String(state.lastReport.overallScore))}</strong><span>${escapeHtml(String(state.lastReport.completenessScore))}% complete · ${escapeHtml(state.lastReport.overallPaceLabel)} pace${state.lastReport.activeTier.tier >= 3 ? ' (approx.)' : ''}</span><span class="tier-badge ${state.lastReport.activeTier.label === 'Online AI' ? 'online' : 'offline'}"><span class="tier-dot"></span>${escapeHtml(state.lastReport.activeTier.label)}</span>`}
       </div>
-      <div class="sh-result-strip-words">${state.lastReport.words.map((word, wordIndex) => { const replayWord = (word.referenceWord || word.spokenWord || '').trim(); const mark = word.status === 'match' ? '✓' : word.status === 'mispronounced' ? '!' : word.status === 'missing' ? '−' : '+'; const activeWord = state.wordPlayback?.index === wordIndex; return `<button type="button" class="sh-result-chip ${escapeHtml(word.status)} ${activeWord ? 'sh-word-pending' : ''}" data-word-index="${wordIndex}" data-word-replay="${escapeHtml(replayWord)}" ${activeWord && state.wordPlayback?.phase === 'loading' ? 'aria-busy="true"' : ''} aria-label="Play pronunciation of ${escapeHtml(replayWord)}" ${replayWord && !isCaptureBusy && (!isPlaybackActive || (isWordPlayback && activeWord)) ? '' : 'disabled'}>${drillMode ? mark + ' ' : ''}${escapeHtml(replayWord)}${activeWord && state.wordPlayback?.phase === 'loading' ? '<span class="sh-word-spinner" aria-hidden="true"></span>' : ''}</button>`; }).join('')}</div>
+      <div class="sh-result-strip-words">${state.lastReport.words.map((word, wordIndex) => { const replayWord = (word.referenceWord || word.spokenWord || '').trim(); const mark = word.status === 'match' ? '✓' : word.status === 'mispronounced' ? '!' : word.status === 'missing' ? '−' : '+'; const activeWord = state.wordPlayback?.index === wordIndex; return `<button type="button" class="sh-result-chip ${escapeHtml(word.status)} ${activeWord ? 'sh-word-pending' : ''}" data-word-index="${escapeHtml(String(wordIndex))}" data-word-replay="${escapeHtml(replayWord)}" ${activeWord && state.wordPlayback?.phase === 'loading' ? 'aria-busy="true"' : ''} aria-label="Play pronunciation of ${escapeHtml(replayWord)}" ${replayWord && !isCaptureBusy && (!isPlaybackActive || (isWordPlayback && activeWord)) ? '' : 'disabled'}>${drillMode ? mark + ' ' : ''}${escapeHtml(replayWord)}${activeWord && state.wordPlayback?.phase === 'loading' ? '<span class="sh-word-spinner" aria-hidden="true"></span>' : ''}</button>`; }).join('')}</div>
       <p class="sh-result-replay-help">${drillMode ? 'Each chip shows the latest result for that target word.' : 'Tap a word to hear it. For more details and practice with difficult words, see Detailed Report below.'}</p>
       ${state.recognizerOutputNotice ? `<p class="sh-recognizer-output-notice">${escapeHtml(state.recognizerOutputNotice)}</p>` : ''}
       <div class="sh-result-actions">
@@ -951,8 +951,8 @@ export function renderShadowingView(
 
       ${renderApiSetupPanel({ panelId: 'sh-guidance-panel', panelClass: 'sh-guidance-panel', hintClass: 'sh-guidance-hint', contentClass: 'sh-guidance-content', actionsClass: 'sh-guidance-actions', openSettingsId: 'sh-api-open-settings-btn', moveBottomId: 'sh-guidance-move-bottom-btn', notices: shadowingSetupNotices, open: state.forceSpeechApiNotice })}
       <section class="sh-sentence-set-details ${isSetPanelOpen ? 'is-open' : 'is-collapsed'}" aria-labelledby="sh-sentence-set-title">
-        <div class="sh-sentence-set-heading section-heading"><h2 id="sh-sentence-set-title">${renderApiHealthLamp('Question & Sentence Generator', [{ name: 'Question & Sentence Generator', connected: summary.slots.llm_generator.label === 'Online AI' }], '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>')}<span>Sentence set</span></h2><span class="sh-sentence-set-summary">${escapeHtml(state.difficulty[0].toUpperCase()+state.difficulty.slice(1))} · Set ${activeSet ? activeHistory.sets.findIndex(set => set.id === activeSet.id)+1 : 0} of ${activeHistory.sets.length} · Change${state.isGeneratingAi ? " · Generating…" : state.aiGenerationError ? " · Error" : ""}</span>
-          ${hasLanguageSentenceSet ? `<button type="button" class="sh-set-toggle" id="sh-set-toggle" aria-expanded="${isSetPanelOpen}" aria-controls="sh-set-body"><span class="sh-set-toggle-text">${escapeHtml(state.difficulty[0].toUpperCase()+state.difficulty.slice(1))} · ${setPosition}/${activeHistory.sets.length}${state.isGeneratingAi ? ' · Generating…' : state.aiGenerationError ? ' · Error' : ''}</span><svg class="sh-set-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>` : ''}
+        <div class="sh-sentence-set-heading section-heading"><h2 id="sh-sentence-set-title">${renderApiHealthLamp('Question & Sentence Generator', [{ name: 'Question & Sentence Generator', connected: summary.slots.llm_generator.label === 'Online AI' }], '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>')}<span>Sentence set</span></h2><span class="sh-sentence-set-summary">${escapeHtml(state.difficulty[0].toUpperCase()+state.difficulty.slice(1))} · Set ${escapeHtml(String(activeSet ? activeHistory.sets.findIndex(set => set.id === activeSet.id)+1 : 0))} of ${escapeHtml(String(activeHistory.sets.length))} · Change${state.isGeneratingAi ? " · Generating…" : state.aiGenerationError ? " · Error" : ""}</span>
+          ${hasLanguageSentenceSet ? `<button type="button" class="sh-set-toggle" id="sh-set-toggle" aria-expanded="${isSetPanelOpen}" aria-controls="sh-set-body"><span class="sh-set-toggle-text">${escapeHtml(state.difficulty[0].toUpperCase()+state.difficulty.slice(1))} · ${escapeHtml(String(setPosition))}/${escapeHtml(String(activeHistory.sets.length))}${state.isGeneratingAi ? ' · Generating…' : state.aiGenerationError ? ' · Error' : ''}</span><svg class="sh-set-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>` : ''}
         </div>
         <div class="sh-set-body" id="sh-set-body" ${isSetPanelOpen ? '' : 'hidden'}>
       <div class="sh-language-picker-field sh-language-combo-field">
@@ -986,14 +986,14 @@ export function renderShadowingView(
             ${state.isGeneratingAi ? '<span class="ielts-loading-spinner" aria-hidden="true"></span><span>Generating…</span>' : `${stitchIcon('sparkle')}<span>New set</span>`}
           </button>
           <button type="button" class="btn btn-secondary sh-translation-toggle sh-auto-download-toggle ${state.autoDownloadShadowingAudio && !autoAudioUnavailable ? 'is-on' : 'is-off'} ${autoAudioUnavailable ? 'is-unavailable' : ''} ${activeAudioBuild?.active ? 'is-processing' : ''} ${activeAudioBuild?.failed ? 'has-error' : ''}" id="sh-auto-download-audio-toggle" ${autoAudioUnavailable ? 'hidden' : ''} aria-hidden="${autoAudioUnavailable ? 'true' : 'false'}" aria-disabled="${autoAudioUnavailable ? 'true' : 'false'}" aria-label="${escapeHtml(autoAudioUnavailable ? autoAudioTooltip : activeAudioBuild?.errorMessage || autoAudioTooltip)}" data-tooltip="${escapeHtml(autoAudioUnavailable ? autoAudioTooltip : activeAudioBuild?.errorMessage || autoAudioTooltip)}" title="${escapeHtml(autoAudioUnavailable ? autoAudioTooltip : activeAudioBuild?.errorMessage || autoAudioTooltip)}" aria-pressed="${state.autoDownloadShadowingAudio && !autoAudioUnavailable}" aria-busy="${activeAudioBuild?.active ? 'true' : 'false'}" ${isRec || isStopping || state.isGeneratingAi ? 'disabled' : ''}>
-            <span class="sh-auto-audio-icon"><svg class="sh-auto-audio-progress" xmlns="http://www.w3.org/2000/svg" viewBox="-48 -48 96 96" width="96" height="96" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><mask id="sh-auto-audio-arrow-gap" maskUnits="userSpaceOnUse" x="-50" y="-50" width="100" height="100"><rect x="-50" y="-50" width="100" height="100" fill="white" stroke="none"/><path d="M-5 -34 H5 V-19.8 H12.75 L0 0 L-12.75 -19.8 H-5 Z" fill="black" stroke="black" stroke-width="8"/></mask></defs><circle r="42" stroke-width="6" opacity="0.25"/><path class="sh-auto-audio-progress-value" d="M0 -42 A42 42 0 1 1 0 42 A42 42 0 1 1 0 -42" pathLength="100" stroke-width="6" stroke-dasharray="100 100" stroke-dashoffset="${activeAudioProgressOffset}"/><path d="M-33 -9 H-21 L4 -22 V22 L-21 9 H-33 Z" stroke-width="3.5" mask="url(#sh-auto-audio-arrow-gap)"/><path d="M15 -8 V8 M23.5 -15 V15 M32 -7 V7" stroke-width="4"/><path d="M-5 -34 H5 V-19.8 H12.75 L0 0 L-12.75 -19.8 H-5 Z" fill="currentColor" stroke-width="2"/></svg></span>
-            <span class="sh-auto-audio-count" aria-hidden="true">${activeAudioBuild?.active ? `${activeAudioBuild.completed}/${activeAudioBuild.total}` : ''}</span><span class="sh-auto-audio-error-icon" aria-hidden="true">${activeAudioBuild?.failed ? '!' : ''}</span>
+            <span class="sh-auto-audio-icon"><svg class="sh-auto-audio-progress" xmlns="http://www.w3.org/2000/svg" viewBox="-48 -48 96 96" width="96" height="96" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><mask id="sh-auto-audio-arrow-gap" maskUnits="userSpaceOnUse" x="-50" y="-50" width="100" height="100"><rect x="-50" y="-50" width="100" height="100" fill="white" stroke="none"/><path d="M-5 -34 H5 V-19.8 H12.75 L0 0 L-12.75 -19.8 H-5 Z" fill="black" stroke="black" stroke-width="8"/></mask></defs><circle r="42" stroke-width="6" opacity="0.25"/><path class="sh-auto-audio-progress-value" d="M0 -42 A42 42 0 1 1 0 42 A42 42 0 1 1 0 -42" pathLength="100" stroke-width="6" stroke-dasharray="100 100" stroke-dashoffset="${escapeHtml(String(activeAudioProgressOffset))}"/><path d="M-33 -9 H-21 L4 -22 V22 L-21 9 H-33 Z" stroke-width="3.5" mask="url(#sh-auto-audio-arrow-gap)"/><path d="M15 -8 V8 M23.5 -15 V15 M32 -7 V7" stroke-width="4"/><path d="M-5 -34 H5 V-19.8 H12.75 L0 0 L-12.75 -19.8 H-5 Z" fill="currentColor" stroke-width="2"/></svg></span>
+            <span class="sh-auto-audio-count" aria-hidden="true">${activeAudioBuild?.active ? `${escapeHtml(String(activeAudioBuild.completed))}/${escapeHtml(String(activeAudioBuild.total))}` : ''}</span><span class="sh-auto-audio-error-icon" aria-hidden="true">${activeAudioBuild?.failed ? '!' : ''}</span>
           </button>
           <button type="button" class="btn btn-secondary sh-translation-toggle ${state.autoTranslateSentenceSets ? 'is-on' : 'is-off'}" id="sh-auto-translate-toggle" aria-label="Translate new sentence sets automatically" title="Translate new sentence sets automatically" aria-pressed="${state.autoTranslateSentenceSets}" ${isRec || isStopping || state.isGeneratingAi ? 'disabled' : ''}><svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h9M7.5 3.5V6"/><path d="M5.2 6c.5 2.9 2.2 5 5 6.3"/><path d="M10 6c-.6 3-2.4 5.3-5.6 6.7"/><path d="m12.2 20.5 3.8-9 3.8 9"/><path d="M13.6 17.5h4.8"/></svg></button>
         </div>
         <div class="sh-history-controls" aria-label="Sentence set history">
           <span class="sh-history-caption">From history</span>
-          <span id="sh-history-position" class="card-subtitle sh-history-position"><span class="sc-sr">Set </span><span>${activeSet ? activeHistory.sets.findIndex(set => set.id === activeSet.id) + 1 : 0}</span><span class="sc-sr"> of </span><span>${activeHistory.sets.length}</span></span>
+          <span id="sh-history-position" class="card-subtitle sh-history-position"><span class="sc-sr">Set </span><span>${escapeHtml(String(activeSet ? activeHistory.sets.findIndex(set => set.id === activeSet.id) + 1 : 0))}</span><span class="sc-sr"> of </span><span>${escapeHtml(String(activeHistory.sets.length))}</span></span>
           <div class="sh-history-arrows">
             <button type="button" class="btn btn-secondary sh-history-arrow" id="sh-history-prev-btn" aria-label="Older sentence set" title="Older sentence set" ${isRec || isStopping ? 'disabled' : ''} ${!activeSet || activeHistory.sets.findIndex(set => set.id === activeSet.id) <= 0 ? 'disabled' : ''}>←</button>
             <button type="button" class="btn btn-secondary sh-history-arrow" id="sh-history-next-btn" aria-label="Newer sentence set" title="Newer sentence set" ${isRec || isStopping ? 'disabled' : ''}  >→</button>
@@ -1011,7 +1011,7 @@ export function renderShadowingView(
 
       <section class="sc-exercise-card" aria-labelledby="sh-exercise-title">
       <div class="sh-sentence-set-heading section-heading sh-exercise-heading"><h2 id="sh-exercise-title">${renderApiHealthLamp('Exercise', [{ name: 'Voice / TTS', connected: summary.slots.voice_tts.label === 'Online AI', fallbackAvailable: false }, { name: 'Pronunciation / STT', connected: summary.slots.pronunciation_scoring.label === 'Online AI' }], '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 8v8M20 11v2"/></svg>')}<span>Exercise</span></h2></div>
-      <p class="card-subtitle sh-ai-sentence-count shadowing-topic-label">${state.customDrillText ? 'Weak-word drill' : `<span class="sh-topic-caption" dir="auto">${escapeHtml(sentence?.topic ?? 'Offline practice')}</span><span class="sh-sentence-count">${hasLanguageSentenceSet ? `<span class="sc-sr">Sentence </span>${state.index + 1} / ${activeSet?.sentences.length ?? 0}` : 'No sentence set yet'}</span>`}</p>
+      <p class="card-subtitle sh-ai-sentence-count shadowing-topic-label">${state.customDrillText ? 'Weak-word drill' : `<span class="sh-topic-caption" dir="auto">${escapeHtml(sentence?.topic ?? 'Offline practice')}</span><span class="sh-sentence-count">${hasLanguageSentenceSet ? `<span class="sc-sr">Sentence </span>${escapeHtml(String(state.index + 1))} / ${escapeHtml(String(activeSet?.sentences.length ?? 0))}` : 'No sentence set yet'}</span>`}</p>
       <div class="sentence-box" id="sh-target-text">${escapeHtml(targetText)}</div>
       ${state.customDrillText
         ? '<p class="card-subtitle sh-focus-copy">Weak-word practice is active — choose Full Sentence to return.</p>'

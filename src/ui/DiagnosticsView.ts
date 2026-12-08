@@ -33,7 +33,7 @@ function renderLastAttemptSection(report: DiagnosticsReport): string {
   const altsText =
     attempt.recognizerAlternatives.length > 0
       ? attempt.recognizerAlternatives
-          .map((a) => `"${escapeHtml(a.transcript)}" (${Math.round(a.confidence * 100)}%)`)
+          .map((a) => `"${escapeHtml(a.transcript)}" (${escapeHtml(String(Math.round(a.confidence * 100)))}%)`)
           .join(' · ')
       : 'None';
 
@@ -42,7 +42,7 @@ function renderLastAttemptSection(report: DiagnosticsReport): string {
       ? attempt.words
           .map((w) => {
             const label = w.referenceWord ?? `+${w.spokenWord ?? ''}`;
-            return `${escapeHtml(label)} [${escapeHtml(w.status)}:${w.accuracyScore}%]`;
+            return `${escapeHtml(label)} [${escapeHtml(w.status)}:${escapeHtml(String(w.accuracyScore))}%]`;
           })
           .join(', ')
       : 'No words aligned (empty recognizer output — not scored)';
@@ -50,7 +50,7 @@ function renderLastAttemptSection(report: DiagnosticsReport): string {
   const wordTimestampsSummary =
     attempt.sttWordTimestamps && attempt.sttWordTimestamps.length > 0
       ? attempt.sttWordTimestamps
-          .map((w) => `${escapeHtml(w.word)} [${w.startMs}–${w.endMs} ms]`)
+          .map((w) => `${escapeHtml(w.word)} [${escapeHtml(String(w.startMs))}–${escapeHtml(String(w.endMs))} ms]`)
           .join(', ')
       : 'No word timestamps recorded';
 
@@ -81,9 +81,9 @@ function renderLastAttemptSection(report: DiagnosticsReport): string {
             <div class="card-subtitle" id="diag-last-raw">
               ${
                 attempt.rawRecognizerText
-                  ? `"${escapeHtml(attempt.rawRecognizerText)}" (${Math.round(
+                  ? `"${escapeHtml(attempt.rawRecognizerText)}" (${escapeHtml(String(Math.round(
                       attempt.recognizerConfidence * 100
-                    )}%)`
+                    )))}%)`
                   : '(EMPTY — Nothing recognized)'
               }
               ${attempt.recognizerError ? ` · Error: ${escapeHtml(attempt.recognizerError)}` : ''}
@@ -116,7 +116,7 @@ function renderLastAttemptSection(report: DiagnosticsReport): string {
           <div>
             <div class="slot-summary-title">Scores (Overall / Word Match / Fluency / Completeness)</div>
             <div class="card-subtitle" id="diag-last-scores">
-              Overall: ${attempt.overallScore} · Word match estimate: ${attempt.pronunciationScore} · Fluency: ${attempt.fluencyScore} · Completeness: ${attempt.completenessScore}%
+              Overall: ${escapeHtml(String(attempt.overallScore))} · Word match estimate: ${escapeHtml(String(attempt.pronunciationScore))} · Fluency: ${escapeHtml(String(attempt.fluencyScore))} · Completeness: ${escapeHtml(String(attempt.completenessScore))}%
             </div>
           </div>
         </div>
@@ -167,7 +167,7 @@ async function renderLastIeltsSection(): Promise<string> {
           <div class="slot-summary-row">
             <div>
               <div class="slot-summary-title">Answers Preserved</div>
-              <div class="card-subtitle">${lastIelts.answers.length} question(s) saved in history</div>
+              <div class="card-subtitle">${escapeHtml(String(lastIelts.answers.length))} question(s) saved in history</div>
             </div>
           </div>
         </div>
@@ -181,10 +181,10 @@ async function renderLastIeltsSection(): Promise<string> {
       <div class="card-header">
         <div>
           <h2 class="card-title"><svg class="diag-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5 12 4l9 4.5-9 4.5-9-4.5Z"/><path d="M7 11v5c3 2.2 7 2.2 10 0v-5M21 9v6"/></svg> Last IELTS Evaluation (${escapeHtml(lastIelts.mode.toUpperCase())})</h2>
-          <p class="card-subtitle">Band: ${lastIelts.overallBand.toFixed(1)} · ${isAiAssisted ? 'AI-assisted practice estimate' : 'Offline analysis'}</p>
+          <p class="card-subtitle">Band: ${escapeHtml(lastIelts.overallBand.toFixed(1))} · ${isAiAssisted ? 'AI-assisted practice estimate' : 'Offline analysis'}</p>
         </div>
         <span class="tier-badge ${isAiAssisted ? 'online' : 'offline'}">
-          <span class="tier-dot"></span>ESTIMATE ${lastIelts.overallBand.toFixed(1)}
+          <span class="tier-dot"></span>ESTIMATE ${escapeHtml(lastIelts.overallBand.toFixed(1))}
         </span>
       </div>
       <div class="slot-summary-list">
@@ -192,9 +192,9 @@ async function renderLastIeltsSection(): Promise<string> {
           <div>
             <div class="slot-summary-title">Assessed criteria (FC / LR / GRA; Pronunciation not assessed)</div>
             <div class="card-subtitle">
-              FC: ${evalRes.fluencyCoherenceBand != null ? evalRes.fluencyCoherenceBand.toFixed(1) : '—'} ·
-              LR: ${evalRes.lexicalResourceBand != null ? evalRes.lexicalResourceBand.toFixed(1) : '—'} ·
-              GRA: ${evalRes.grammaticalRangeBand != null ? evalRes.grammaticalRangeBand.toFixed(1) : '—'} ·
+              FC: ${evalRes.fluencyCoherenceBand != null ? escapeHtml(evalRes.fluencyCoherenceBand.toFixed(1)) : '—'} ·
+              LR: ${evalRes.lexicalResourceBand != null ? escapeHtml(evalRes.lexicalResourceBand.toFixed(1)) : '—'} ·
+              GRA: ${evalRes.grammaticalRangeBand != null ? escapeHtml(evalRes.grammaticalRangeBand.toFixed(1)) : '—'} ·
               PR: Not assessed
             </div>
           </div>
@@ -202,7 +202,7 @@ async function renderLastIeltsSection(): Promise<string> {
         <div class="slot-summary-row">
           <div>
             <div class="slot-summary-title">Answers Evaluated</div>
-            <div class="card-subtitle">${lastIelts.answers.length} question(s) transcribed</div>
+            <div class="card-subtitle">${escapeHtml(String(lastIelts.answers.length))} question(s) transcribed</div>
           </div>
         </div>
       </div>
@@ -254,7 +254,7 @@ function renderIeltsSessionLogsSection(): string {
       <div class="card-header">
         <div>
           <h2 class="card-title"><svg class="diag-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8M9 3h6v3H9zM6 5H4v16h16V5h-2"/><path d="M8 11h8M8 15h8"/></svg> Last IELTS Session Log</h2>
-          <p class="card-subtitle">${logs.length} technical event(s) recorded</p>
+          <p class="card-subtitle">${escapeHtml(String(logs.length))} technical event(s) recorded</p>
         </div>
         <button type="button" class="btn btn-secondary" id="diag-clear-ielts-logs-btn">Clear technical logs</button>
         <span class="tier-badge ${hasError ? 'offline' : 'online'}">
