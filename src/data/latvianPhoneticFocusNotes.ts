@@ -12,7 +12,7 @@ export const LATVIAN_PHONETIC_FOCUS_NOTES: readonly string[] = [
   "In «vilcienu uz Rīgu», pronounce ie in the first word as the diphthong /ie/ and ī in the last word as long /iː/, with stress on each first syllable.",
   "In «kolēģe», pronounce ē as long /eː/ and ģ as voiced palatal /ɟ/, with stress on the first syllable.",
   "In «termiņš», pronounce ņ as palatal /ɲ/ and final š as /ʃ/, keeping stress on the first syllable.",
-  "In «pareizi izdarīt», pronounce ei in the first word as the diphthong /ei/ and ī in the second word as long /iː/.",
+  "In «pareizi izpildīt», pronounce ei in pareizi as the diphthong /ei/ and keep ī in izpildīt long /iː/.",
   "In «uz jūru», pronounce initial j in «jūru» as the glide /j/ and ū as long /uː/, with stress on its first syllable.",
   "In «apmeklēt», keep stress on the first syllable and make final ē long as /eː/ in the last syllable.",
   "In «Pastnieks», pronounce ie as the diphthong /ie/ and final ks as /ks/, with stress on the first syllable.",
