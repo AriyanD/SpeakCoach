@@ -6,7 +6,7 @@ import {
 
 const LANGUAGES_WITH_PHONETIC_FOCUS = new Set([
   'ar', 'de', 'zh', 'nl', 'fi', 'fr', 'hi', 'it', 'ja', 'ko', 'fa', 'pt', 'ru', 'es', 'sv',
-  'bg', 'cs', 'el', 'et', 'hr', 'hu', 'id', 'lv', 'pl', 'ro', 'sk', 'sl', 'tr', 'uk', 'vi'
+  'bg', 'cs', 'el', 'et', 'hr', 'hu', 'id', 'lv', 'pl', 'ro', 'sk', 'sl', 'tr', 'uk', 'vi', 'da', 'lt'
 ]);
 
 describe('bundled multilingual Shadowing sentence bank', () => {
@@ -17,9 +17,9 @@ describe('bundled multilingual Shadowing sentence bank', () => {
     ]));
   });
 
-  it('has pronunciation coaching for every bundled language except Danish and Lithuanian', () => {
+  it('has pronunciation coaching for every bundled language', () => {
     const languages = getSupportedMultilingualSentenceLanguages();
-    expect(languages.filter(code => !LANGUAGES_WITH_PHONETIC_FOCUS.has(code)).sort()).toEqual(['da', 'lt']);
+    expect(languages.filter(code => !LANGUAGES_WITH_PHONETIC_FOCUS.has(code))).toEqual([]);
   });
 
   it('ships five complete 20-sentence sets at each level for every bundled language', () => {
