@@ -60,7 +60,7 @@ describe('bundled multilingual Shadowing sentence bank', () => {
               const targetMatch = focus.match(/«([^»]+)»|“([^”]+)”|"([^"]+)"/u);
               expect(targetMatch, `${languageCode}/${level}/${index + 1} quoted pronunciation target`).not.toBeNull();
               const firstTarget = targetMatch?.[1] ?? targetMatch?.[2] ?? targetMatch?.[3] ?? '';
-              const targetWords = firstTarget.split(/\\s+/u).filter(word => normalizeText(word).length > 0);
+              const targetWords = firstTarget.split(/\s+/u).filter(word => normalizeText(word).length > 0);
               const normalizedSentence = normalizeText(sentence.text);
               for (const word of targetWords) {
                 expect(
