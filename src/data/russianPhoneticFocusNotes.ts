@@ -1,5 +1,5 @@
 export const RUSSIAN_PHONETIC_FOCUS_NOTES: readonly string[] = [
-  "In «учится», stress the second syllable «чи́»; ч is soft /tɕ/, and -тся is pronounced [t͡sə].",
+  "In «учится», stress the first syllable «у́»; ч is soft /tɕ/, and -тся is pronounced [t͡sə].",
   "In «стоматологу», stress the ло syllable and reduce the unstressed о vowels to [ɐ] or [ə], not full [o].",
   "In «во́зле», keep з hard, soften л before е, and reduce the final е to [ɪ].",
   "In «велосипед», stress the final syllable, devoice final д to [t], and keep п soft as /pʲ/ before е.",
@@ -43,7 +43,7 @@ export const RUSSIAN_PHONETIC_FOCUS_NOTES: readonly string[] = [
   "In «музей», stress the final syllable, pronounce з as soft /zʲ/ before е, and end the word with the glide /j/.",
   "In «меню», put the stress on the final ю and pronounce м and н as soft /mʲ/ and /nʲ/ before е and ю in this word.",
   "In «Завтра», devoice в to /f/ before т, keep the stress on the first а, and reduce the final а to a weak [ə] sound.",
-  "In «учи́тся», stress и; ч is soft /tɕ/, and тся is pronounced [t͡sə].",
+  "In «учится», stress the first syllable «у́»; ч is soft /tɕ/, and -тся is pronounced [t͡sə].",
   "In «умеешь», stress the middle е, make м soft /mʲ/ before it, and pronounce the final ш as hard /ʂ/ with no softness.",
   "In «закройте», stress the о in the middle, pronounce й as a glide /j/ before т, and make that т soft /tʲ/ before the final е.",
   "In «прошлом», pronounce ш as hard /ʂ/, keep л hard before о, and reduce the final о to [ə] after the stressed first syllable.",
