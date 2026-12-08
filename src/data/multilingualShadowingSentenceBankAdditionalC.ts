@@ -19,7 +19,7 @@ export const ADDITIONAL_SHADOWING_BANKS_C: Partial<Record<string, MultilingualSe
         "Gydytojas man patarė daugiau miegoti ir gerti vandenį.",
         "Šitas autobusas važiuoja į universitetą?",
         "Mes nusprendėme pirkti naują kompiuterį, nes senasis sugedo.",
-        "Penktadienį vakare visi darbuotojai eis švęsti gimtadienį.",
+        "Penktadienio vakarą visi darbuotojai eis švęsti gimtadienį.",
         "Prašome palaukti eilėje, kol jus pakvies.",
         "Mėgstu fotografuoti gamtą, ypač rudenį, kai lapai geltonuoja.",
         "Galima atsiskaityti kortele, o ne grynaisiais?",
@@ -36,7 +36,7 @@ export const ADDITIONAL_SHADOWING_BANKS_C: Partial<Record<string, MultilingualSe
         "Jei lis, mes pasiliksime namuose ir žiūrėsime filmą.",
         "Muziejus šeštadieniais dirba ilgiau nei įprastai.",
         "Praėjusią savaitę mes su šeima išvykome prie jūros.",
-        "Ar jūs kada nors ragavote duonos su spanguolėmis?",
+        "Ar kada nors ragavote lietuviškos duonos su spanguolėmis?",
         "Įmonėje nauja kolegė greitai išmoko naudotis kompiuterine programa.",
         "Gal galėtumėte kalbėti lėčiau, nes aš dar nelabai gerai suprantu?",
         "Vaikai kiemelyje žaidžia futbolą, o tėvai sėdi ant suoliuko.",
@@ -109,7 +109,7 @@ export const ADDITIONAL_SHADOWING_BANKS_C: Partial<Record<string, MultilingualSe
         "Ar tu moki vairuoti automobilį, ar dar mokaisi?",
         "Ateinantį sekmadienį planuojame kepti šašlykus sode su draugais.",
         "Jei nesuprantate taisyklių, paklauskite instruktoriaus.",
-        "Mokykloje vyksta piešimo konkursas, kuriame mokiniai pavaizduoja savo šalį.",
+        "Mokykloje vyksta piešimo konkursas, kuriame mokiniai piešia savo šalį.",
         "Bankas dabar dirba iki šeštos valandos vakaro.",
         "Kai buvau vaikas, labai mėgau skaityti komiksus.",
         "Norėčiau užsisakyti stalą dviem žmonėms šeštą valandą vakaro."
@@ -155,7 +155,7 @@ export const ADDITIONAL_SHADOWING_BANKS_C: Partial<Record<string, MultilingualSe
         "Teatro premjera buvo tokia įtempta, kad žiūrovai dar ilgai po spektaklio nekalbėjo.",
         "Jei kompanija pasirinks mūsų pasiūlymą, projektą galėsime pradėti jau kitą mėnesį.",
         "Vaikystėje senelė mane mokė siuvinėti, ir dabar tai man padeda atsipalaiduoti.",
-        "Mieste atsidarė dviračių dirbtuvės, kuriose žmonės gali išmokti patys taisyti savo dviračius.",
+        "Mieste atsidarė dviračių remonto kooperatyvas, kuriame žmonės gali išmokti patys taisyti savo dviračius.",
         "Nors oras buvo šaltas, žmonės prie ežero susirinko kūrenti laužo ir dainuoti.",
         "Ar jums atrodo, kad socialiniai tinklai daro mūsų pokalbius paviršutiniškesnius?",
         "Gerai, kad pasirinkote šią profesiją, nes ji reikalauja ne tik žinių, bet ir kantrybės."
@@ -198,7 +198,7 @@ export const ADDITIONAL_SHADOWING_BANKS_C: Partial<Record<string, MultilingualSe
         "Jei sužinosite, kad vaistai baigiasi, paskambinkite vaistininkui dar prieš atvykdami.",
         "Renovacijos darbai truks iki rudens, todėl kai kurios bendro naudojimo patalpos bus uždarytos.",
         "Norėtume sužinoti, ar jūsų įmonė gali pasiūlyti tėvams lankstų darbo grafiką.",
-        "Kelionės agentūra pažadėjo grąžinti pinigus, jei viešbutis nebus toks, kaip buvo aprašyta.",
+        "Kelionių agentūra pažadėjo grąžinti pinigus, jei viešbutis neatitiks pateikto aprašymo.",
         "Sužinojau, kad dažnai geriausios idėjos gimsta ne per didelius susitikimus, o per trumpus pokalbius kavos pertraukos metu.",
         "Universitete vyksta paskaitų ciklas apie tai, kaip ekonomika keičia kasdienį miestiečių gyvenimą.",
         "Jei norite išsinuomoti dviratį prie ežero, rezervuokite jį iš anksto, nes vasarą jų visada trūksta.",
@@ -222,7 +222,7 @@ export const ADDITIONAL_SHADOWING_BANKS_C: Partial<Record<string, MultilingualSe
         "Nepaisant lietaus, dalyviai nusprendė tęsti žygį ir pasiekti kalną iki vakaro.",
         "Kiekvieną mėnesį mūsų kaimo bendruomenė rengia susirinkimus, kuriuose aptariami vietiniai projektai.",
         "Man atrodo, kad vaizdo pamokos patogios, bet be gyvo mokytojo sunku pastebėti savo klaidas.",
-        "Pamiršus laiku sumokėti sąskaitą, gali tekti kreiptis į skolų išieškojimo tarnybą.",
+        "Jei laiku nesumokėsite sąskaitos, gali tekti kreiptis į skolų išieškojimo tarnybą.",
         "Nors atrodo, kad laiko visada trūksta, mokausi planuoti kiekvieną dieną iš anksto.",
         "Gal galėtume kartu parengti bendrą projektą, kuris padėtų ir jums, ir mums?"
       ]
@@ -292,7 +292,7 @@ export const ADDITIONAL_SHADOWING_BANKS_C: Partial<Record<string, MultilingualSe
         "Nemanau, kad finansinio raštingumo pamokos gali pakeisti tikrą patirtį, nors jos tikrai naudingos.",
         "Jei planuojate ilgesnį darbo projektą užsienyje, pravartu iš anksto susitarti dėl atostogų ir atsiskaitymo tvarkos.",
         "Ji sakė, kad tikrasis nuovargis kyla ne iš darbų gausos, o iš nuolatinio jausmo, kad niekas nepastebi įdėtų pastangų.",
-        "Nepaisydamas abejonių dėl savo įgūdžių, užsirašiau į atviro mikrofono vakarą ir perskaičiau vieną eilėraštį."
+        "Nors abejojau savo įgūdžiais, nusprendžiau dalyvauti atviro mikrofono vakare ir perskaityti savo eilėraščius."
       ],
       [
         "Nors sutartis atrodė paprasta, paaiškėjo, kad joje slypi keletas sąlygų, kurias verta atidžiai perskaityti.",
@@ -313,7 +313,7 @@ export const ADDITIONAL_SHADOWING_BANKS_C: Partial<Record<string, MultilingualSe
         "Po ilgos sesijos studentai sutarė surengti neformalų vakarą, kuriame kiekvienas galėtų pasidalyti savo patirtimi.",
         "Savivaldybė ketina įvesti papildomus mokėjimo būdus, kad gyventojams būtų lengviau susimokėti už komunalines paslaugas.",
         "Vertėja pripažino, kad sunkiausia buvo perteikti poezijos ritmą ir vidinę įtampą, nekeičiant autoriaus minties.",
-        "Skubotas sprendimas gali atrodyti veiksmingas, tačiau derybose kantrybė ir gebėjimas išklausyti kitą pusę dažnai duoda geresnių rezultatų.",
+        "Nors dažnai atrodo, kad svarbiausia greitai priimti sprendimą, sėkmingos derybos reikalauja kantrybės.",
         "Kai pirmą kartą atvykau į šią šalį, visų pirma nustebino tai, kaip ramiai žmonės sprendžia kasdienius nesklandumus."
       ],
       [
