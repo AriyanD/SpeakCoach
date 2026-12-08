@@ -249,7 +249,7 @@ export const ARABIC_PHONETIC_FOCUS_NOTES: readonly string[] = [
   "In «مفاوضات», pronounce ض emphatically, and sustain the long /iː/ in «طويلة».",
   "In «جودة المياه», pronounce ج as /dʒ/ and maintain the long /aː/ in «المياه».",
   "In «يُتوقع أن تُعاد تهيئة», pronounce ق in «يُتوقع» uvular and keep the hamza in «أن» distinct.",
-  "In «المؤسسات», articulate the medial hamza as a glottal stop; keep ص in «الصغيرة» emphatic.",
+  "In «للمؤسسات», articulate the medial hamza as a glottal stop; keep ص in «الصغيرة» emphatic.",
   "In «فكّر مليًا», sustain the doubled ك in «فكّر» and keep ر as a light tap.",
   "In «بنود العقد», pronounce ق in «العقد» uvular and keep ع as a clear pharyngeal onset.",
   "In «وصفات حلويات», keep ص emphatic in «وصفات» and pronounce ح in «حلويات» pharyngeally.",
