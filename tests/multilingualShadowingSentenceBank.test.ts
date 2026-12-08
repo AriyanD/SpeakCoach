@@ -54,8 +54,8 @@ describe('bundled multilingual Shadowing sentence bank', () => {
               const normalize = (value: string): string => value
                 .normalize('NFD')
                 .toLocaleLowerCase()
-                .replace(/\\p{M}/gu, '')
-                .replace(/[^\\p{L}\\p{N}]/gu, '');
+                .replace(/\p{M}/gu, '')
+                .replace(/[^\p{L}\p{N}]/gu, '');
               const targets = Array.from(focus.matchAll(/«([^»]+)»/gu), match => match[1]);
               expect(targets.length, `${languageCode}/${level}/${index + 1} quoted pronunciation target`).toBeGreaterThan(0);
               const normalizedSentence = normalize(sentence.text);
