@@ -4,6 +4,9 @@
 - Added offline Shadowing sentence banks for 18 additional languages, each with 300 approved starter sentences across Easy, Medium and Hard. All 33 supported Shadowing languages now include 300 offline starter sentences each (9,900 total).
 - Added sentence-by-sentence pronunciation guidance to all 32 non-English offline language banks, with 300 sentence-specific focus notes per language.
 
+### Compatibility
+- Requires Android 6.0 (API 23) or newer. Android 5.1 (API 22) and older are not supported.
+
 
 ## 1.4.4 — 2026-12-07
 
