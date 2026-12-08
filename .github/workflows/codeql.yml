@@ -1,7 +1,7 @@
 name: CodeQL Advanced Analysis
 
-# CI validation: Java analysis uses source-only extraction; see the model pack under extensions.
-
+# CI validation: the Java build is warmed before CodeQL starts, then only
+# first-party app Java is recompiled while CodeQL is capturing build commands.
 on:
   push:
     branches:
@@ -36,11 +36,8 @@ jobs:
         include:
           - language: javascript-typescript
             build-mode: none
-          # Java is analyzed without building so CodeQL's paths-ignore rules
-          # exclude npm-installed Capacitor sources while retaining checked-in
-          # first-party Android Java sources. This repository has no Kotlin.
           - language: java-kotlin
-            build-mode: none
+            build-mode: manual
 
     steps:
       - name: Checkout repository
@@ -48,12 +45,70 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Node.js for Capacitor Android sync
+        if: matrix.language == 'java-kotlin'
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Set up JDK for Android source analysis
+        if: matrix.language == 'java-kotlin'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install npm dependencies for Android project generation
+        if: matrix.language == 'java-kotlin'
+        run: npm ci
+
+      - name: Generate web assets and Capacitor Android project files
+        if: matrix.language == 'java-kotlin'
+        run: |
+          npm run build
+          npx cap sync android
+
+      # Compile all dependencies before CodeQL instrumentation starts. Their
+      # class files stay available to the app compiler but are not extracted
+      # as source code by CodeQL.
+      - name: Precompile Android project dependencies outside CodeQL capture
+        if: matrix.language == 'java-kotlin'
+        working-directory: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew :app:compileDebugJavaWithJavac --no-daemon
+          test -d app/build/intermediates/javac/debug/compileDebugJavaWithJavac
+
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
           config-file: ./.github/codeql/codeql-config.yml
+
+      # Remove only the app's Java compiler output. Gradle will recompile the
+      # checked-in app sources, while the already-built Capacitor projects
+      # remain UP-TO-DATE and are not captured as CodeQL source.
+      - name: Compile first-party Android Java for CodeQL
+        if: matrix.language == 'java-kotlin'
+        working-directory: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_JAVAC_OUTPUT="app/build/intermediates/javac/debug/compileDebugJavaWithJavac"
+          if [ ! -d "$APP_JAVAC_OUTPUT" ]; then
+            echo "The precompiled app Java output was not found; refusing an unverified CodeQL build."
+            exit 1
+          fi
+          rm -rf "$APP_JAVAC_OUTPUT"
+          ./gradlew :app:compileDebugJavaWithJavac --no-daemon --console=plain | tee /tmp/speakcoach-codeql-gradle.log
+          if grep -E '^> Task :capacitor[^ ]*:compileDebugJavaWithJavac( |$)' /tmp/speakcoach-codeql-gradle.log | grep -vq 'UP-TO-DATE'; then
+            echo "A Capacitor dependency was recompiled while CodeQL capture was active."
+            exit 1
+          fi
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
