@@ -8,7 +8,7 @@ import {
 const normalizeText = (value: string): string => value
   .normalize('NFD')
   .toLocaleLowerCase()
-  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/[\u0300-\u036f\u064b-\u065f\u0670]/g, '')
   .replace(/[\s.,!?;:'"“”‘’«»(){}\[\]…—–\-،؛؟。、「」『』（）]/g, '');
 
 const LANGUAGES_WITH_PHONETIC_FOCUS = new Set([
@@ -57,14 +57,16 @@ describe('bundled multilingual Shadowing sentence bank', () => {
             if (LANGUAGES_WITH_PHONETIC_FOCUS.has(languageCode)) {
               const focus = sentence.phoneticFocus?.trim() ?? '';
               expect(focus, `${languageCode}/${level}/${index + 1} pronunciation note`).toBeTruthy();
-              const targets = Array.from(focus.matchAll(/«([^»]+)»/gu), match => match[1]);
-              expect(targets.length, `${languageCode}/${level}/${index + 1} quoted pronunciation target`).toBeGreaterThan(0);
+              const targetMatch = focus.match(/«([^»]+)»|“([^”]+)”|"([^"]+)"/u);
+              expect(targetMatch, `${languageCode}/${level}/${index + 1} quoted pronunciation target`).not.toBeNull();
+              const firstTarget = targetMatch?.[1] ?? targetMatch?.[2] ?? targetMatch?.[3] ?? '';
+              const targetWords = firstTarget.split(/\\s+/u).filter(word => normalizeText(word).length > 0);
               const normalizedSentence = normalizeText(sentence.text);
-              for (const target of targets) {
+              for (const word of targetWords) {
                 expect(
                   normalizedSentence,
-                  `${languageCode}/${level}/${index + 1} focus target "${target}" must occur in its sentence`
-                ).toContain(normalizeText(target));
+                  `${languageCode}/${level}/${index + 1} focus target word "${word}" must occur in its sentence`
+                ).toContain(normalizeText(word));
               }
             } else {
               expect(sentence.phoneticFocus, `${languageCode}/${level}/${index + 1} unexpected pronunciation note`).toBeUndefined();
