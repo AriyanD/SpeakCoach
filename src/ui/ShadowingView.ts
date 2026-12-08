@@ -678,7 +678,7 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
 
 function renderGrammarExplanationHtml(text: string, languageCode: string): string {
   return parseGrammarExplanation(text, languageCode).map(section =>
-    '<section class="sh-grammar-section sh-grammar-section-' + section.id + '"><h3>' + escapeHtml(section.title) + '</h3><div class="sh-grammar-section-content" dir="auto">' + escapeHtml(section.content).replace(/\n/g, '<br>') + '</div></section>'
+    '<section class="sh-grammar-section sh-grammar-section-' + escapeHtml(section.id) + '"><h3>' + escapeHtml(section.title) + '</h3><div class="sh-grammar-section-content" dir="auto">' + escapeHtml(section.content).replace(/\n/g, '<br>') + '</div></section>'
   ).join('');
 }
 
@@ -978,7 +978,7 @@ export function renderShadowingView(
         ${state.navigationNotice ? `<div class="status-box notice sh-end-notice" role="status" aria-live="polite">${escapeHtml(state.navigationNotice)}</div>` : ''}
         <div class="form-field sh-topic-field">
           <label class="form-label" for="sh-topic-input">Topic (optional)</label>
-          <input type="text" class="form-input sh-topic-input" id="sh-topic-input" maxlength="100" placeholder="Leave blank for a mix of topics." value="${escapeHtml(state.topicInput)}" />
+          <input type="text" class="form-input sh-topic-input" id="sh-topic-input" maxlength="100" placeholder="Leave blank for a mix of topics." value="" />
         </div>
         <div class="sc-set-actions">
         <div class="btn-row sh-generate-actions">
@@ -1079,7 +1079,7 @@ export function renderShadowingView(
       <div class="sh-translation-body" id="sh-translation-body" ${state.translationPanelOpen ? '' : 'hidden'}>
       <div class="form-field">
         <label class="form-label" for="sh-translation-input">Text to translate</label>
-        <textarea class="form-input sh-translation-input" id="sh-translation-input" rows="3" maxlength="4000" placeholder="Your sentence or word will appear here." ${state.isTranslating ? 'disabled' : ''}>${escapeHtml(state.translationText)}</textarea>
+        <textarea class="form-input sh-translation-input" id="sh-translation-input" rows="3" maxlength="4000" placeholder="Your sentence or word will appear here." ${state.isTranslating ? 'disabled' : ''}></textarea>
       </div>
       <div class="sh-translation-controls">
         <div class="sh-translation-actions">
@@ -1101,12 +1101,29 @@ export function renderShadowingView(
       </div>
       ${state.translationResult ? `<div class="sh-translation-result" id="sh-translation-result"><div class="form-label">Translation</div><p dir="auto">${escapeHtml(state.translationResult)}</p></div>` : ''}
       ${state.grammarResult ? `<div class="sh-translation-result sh-grammar-result" id="sh-grammar-result"><div class="form-label">Grammar explanation</div><div class="sh-scroll-field sh-grammar-scroll-shell sh-resizable-scroll-field" data-resize-key="grammar" data-default-height="112"><div class="sh-grammar-scroll-body sh-scroll-body" id="sh-grammar-scroll-body" dir="auto">${renderGrammarExplanationHtml(state.grammarResult, state.explainGrammarInTranslationLanguage ? state.translationTargetLanguage : state.languageCode).replace(/\n/g, "<br>")}</div><div class="sh-scroll-rail"><button type="button" class="sh-scroll-arrow is-up" id="sh-grammar-scroll-up" aria-label="Scroll grammar explanation up" title="Scroll up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button><div class="sh-scroll-track" id="sh-grammar-scroll-track" role="scrollbar" aria-label="Grammar explanation scroll position" aria-controls="sh-grammar-scroll-body" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div class="sh-scroll-thumb" id="sh-grammar-scroll-thumb"></div></div><button type="button" class="sh-scroll-arrow is-down" id="sh-grammar-scroll-down" aria-label="Scroll grammar explanation down" title="Scroll down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg></button></div><button type="button" class="sh-resize-handle" data-resize-handle role="slider" aria-orientation="vertical" tabindex="0" aria-label="Resize grammar explanation height" title="Drag to resize · Use arrow keys" aria-valuemin="96" aria-valuemax="640" aria-valuenow="112"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M5 2h14M5 6h14M5 10h14"/></svg></button></div></div>
-      <div class="sh-grammar-chat" id="sh-grammar-chat"><div class="sh-grammar-chat-heading"><strong>Ask a follow-up</strong><span>Continue the conversation about this explanation</span></div><div class="sh-scroll-field sh-grammar-chat-scroll-field sh-resizable-scroll-field" data-resize-key="chat" data-default-height="112"><div class="sh-grammar-chat-messages sh-scroll-body" id="sh-grammar-chat-messages" role="log" aria-live="polite" aria-relevant="additions">${state.grammarChatMessages.map(message => `<div class="sh-grammar-chat-message ${escapeHtml(message.role)}" dir="auto">${escapeHtml(message.role === 'assistant' ? stripGrammarMarkdown(message.content) : message.content)}</div>`).join('')}${state.grammarChatBusy ? '<div class="sh-grammar-chat-thinking" role="status" aria-label="AI is responding"><span></span><span></span><span></span></div>' : ''}${state.grammarChatError ? `<div class="status-box fail" role="alert">${escapeHtml(state.grammarChatError)}</div>` : ''}</div><div class="sh-scroll-rail"><button type="button" class="sh-scroll-arrow is-up" id="sh-grammar-chat-scroll-up" aria-label="Scroll follow-up messages up" title="Scroll up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button><div class="sh-scroll-track" id="sh-grammar-chat-scroll-track" role="scrollbar" aria-label="Follow-up messages scroll position" aria-controls="sh-grammar-chat-messages" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div class="sh-scroll-thumb"></div></div><button type="button" class="sh-scroll-arrow is-down" id="sh-grammar-chat-scroll-down" aria-label="Scroll follow-up messages down" title="Scroll down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg></button></div><button type="button" class="sh-resize-handle" data-resize-handle role="slider" aria-orientation="vertical" tabindex="0" aria-label="Resize AI conversation height" title="Drag to resize · Use arrow keys" aria-valuemin="96" aria-valuemax="640" aria-valuenow="112"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M5 2h14M5 6h14M5 10h14"/></svg></button></div><div class="sh-grammar-chat-compose"><textarea class="form-input" id="sh-grammar-chat-input" aria-label="Ask a follow-up question" rows="1" maxlength="500" placeholder="Ask a follow-up question…" ${state.grammarChatBusy ? 'disabled' : ''}>${escapeHtml(state.grammarChatDraft)}</textarea><button type="button" class="sh-grammar-chat-send" id="sh-grammar-chat-send" aria-label="Send message" title="Send message" ${state.grammarChatBusy || !state.grammarChatDraft.trim() ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button></div></div>` : ''}
+      <div class="sh-grammar-chat" id="sh-grammar-chat"><div class="sh-grammar-chat-heading"><strong>Ask a follow-up</strong><span>Continue the conversation about this explanation</span></div><div class="sh-scroll-field sh-grammar-chat-scroll-field sh-resizable-scroll-field" data-resize-key="chat" data-default-height="112"><div class="sh-grammar-chat-messages sh-scroll-body" id="sh-grammar-chat-messages" role="log" aria-live="polite" aria-relevant="additions">${state.grammarChatBusy ? '<div class="sh-grammar-chat-thinking" role="status" aria-label="AI is responding"><span></span><span></span><span></span></div>' : ''}${state.grammarChatError ? `<div class="status-box fail" role="alert">${escapeHtml(state.grammarChatError)}</div>` : ''}</div><div class="sh-scroll-rail"><button type="button" class="sh-scroll-arrow is-up" id="sh-grammar-chat-scroll-up" aria-label="Scroll follow-up messages up" title="Scroll up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button><div class="sh-scroll-track" id="sh-grammar-chat-scroll-track" role="scrollbar" aria-label="Follow-up messages scroll position" aria-controls="sh-grammar-chat-messages" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div class="sh-scroll-thumb"></div></div><button type="button" class="sh-scroll-arrow is-down" id="sh-grammar-chat-scroll-down" aria-label="Scroll follow-up messages down" title="Scroll down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg></button></div><button type="button" class="sh-resize-handle" data-resize-handle role="slider" aria-orientation="vertical" tabindex="0" aria-label="Resize AI conversation height" title="Drag to resize · Use arrow keys" aria-valuemin="96" aria-valuemax="640" aria-valuenow="112"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M5 2h14M5 6h14M5 10h14"/></svg></button></div><div class="sh-grammar-chat-compose"><textarea class="form-input" id="sh-grammar-chat-input" aria-label="Ask a follow-up question" rows="1" maxlength="500" placeholder="Ask a follow-up question…" ${state.grammarChatBusy ? 'disabled' : ''}></textarea><button type="button" class="sh-grammar-chat-send" id="sh-grammar-chat-send" aria-label="Send message" title="Send message" ${state.grammarChatBusy || !state.grammarChatDraft.trim() ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button></div></div>` : ''}
       ${state.translationStatus ? `<div class="status-box ${escapeHtml(state.translationStatusType)}" id="sh-translation-status" role="status" aria-live="polite">${escapeHtml(state.translationStatus)}</div>` : ''}
       </div>
     </section>
 
   `;
+
+  const topicInput = container.querySelector<HTMLInputElement>('#sh-topic-input');
+  if (topicInput) topicInput.value = state.topicInput;
+  const translationInput = container.querySelector<HTMLTextAreaElement>('#sh-translation-input');
+  if (translationInput) translationInput.value = state.translationText;
+  const grammarChatInput = container.querySelector<HTMLTextAreaElement>('#sh-grammar-chat-input');
+  if (grammarChatInput) grammarChatInput.value = state.grammarChatDraft;
+  const grammarMessages = container.querySelector<HTMLElement>('#sh-grammar-chat-messages');
+  if (grammarMessages) {
+    for (const message of [...state.grammarChatMessages].reverse()) {
+      const bubble = document.createElement('div');
+      bubble.className = `sh-grammar-chat-message ${message.role === 'assistant' ? 'assistant' : 'user'}`;
+      bubble.dir = 'auto';
+      bubble.textContent = message.role === 'assistant' ? stripGrammarMarkdown(message.content) : message.content;
+      grammarMessages.prepend(bubble);
+    }
+  }
 
   bindApiHealthLamps(container);
   applyAutoAudioAvailability(container, autoAudioBlockReason);
