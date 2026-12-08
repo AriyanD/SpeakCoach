@@ -1370,7 +1370,7 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Partial<Record<Exclude<Shado
         "Est-ce que je peux emprunter ce livre pendant deux semaines ?",
         "Nous nous sommes perdus dans la vieille ville, alors nous avons demandé notre chemin à un passant.",
         "Mon fils joue au basket le mercredi après-midi dans un club près de chez nous.",
-        "Tu peux m'aider à remplir ce formulaire ? Je ne comprends pas la dernière question.",
+        "Tu peux m'aider à remplir ce formulaire en m'expliquant la dernière question ?",
         "Il faut signer le contrat avant vendredi, sinon l'offre ne sera plus valable.",
         "Les enfants dessinent un grand soleil sur le mur de la cour de l'école.",
         "Ce soir, j'écris une lettre à mon ancienne professeure d'espagnol pour la remercier.",
@@ -1384,7 +1384,7 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Partial<Record<Exclude<Shado
         "Le club de randonnée organise une sortie dans les Pyrénées au mois de juin.",
         "Je suis désolé, mais je ne peux pas venir à ton anniversaire samedi.",
         "Avez-vous une chambre libre pour deux personnes ce week-end ?",
-        "Le maire de notre commune a annoncé la construction d'une nouvelle piscine."
+        "Le maire a annoncé qu'une nouvelle piscine serait bientôt construite dans notre commune."
       ],
       [
         "Est-ce que tu peux m'aider à porter ces valises jusqu'à l'ascenseur ?",
@@ -1400,10 +1400,10 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Partial<Record<Exclude<Shado
         "Notre équipe de football a gagné le match contre le village voisin.",
         "Tu dois absolument goûter ce gâteau au chocolat, il est délicieux.",
         "Le médecin m'a conseillé de boire beaucoup d'eau et de me reposer.",
-        "Dans cette ville, on peut louer des vélos à presque chaque coin de rue.",
+        "Dans cette ville, on peut louer des vélos à presque tous les coins de rue.",
         "Pendant la réunion, la directrice a présenté le nouveau projet à toute l'équipe.",
         "Nous allons bientôt déménager dans un appartement plus grand avec un balcon.",
-        "Peux-tu fermer la fenêtre, s'il te plaît ? Il fait un peu froid ici.",
+        "Ferme la fenêtre, s'il te plaît, parce qu'il fait un peu froid ici.",
         "Le restaurant d'en face propose un menu complet pour moins de quinze euros.",
         "Mes voisins ont organisé une fête de quartier pour faire connaissance.",
         "Si tu arrives en retard à l'examen, tu risques de perdre des points."
@@ -1551,18 +1551,18 @@ export const MULTILINGUAL_SHADOWING_SENTENCE_BANKS: Partial<Record<Exclude<Shado
         "Pour rejoindre le stade, prenez le tram jusqu'à l'arrêt Gare, puis marchez environ dix minutes le long du canal.",
         "Les chercheurs pensent avoir découvert une nouvelle espèce d'oiseau dans la forêt tropicale, mais ils attendent encore la confirmation.",
         "Nous nous sommes disputés à propos de l'argent qu'il me devait, puis nous avons fini par nous réconcilier autour d'un café.",
-        "Le refuge pour animaux cherche des bénévoles pour promener les chiens le week-end, et il n'y a pas besoin d'expérience.",
-        "Si tu réussis le test de niveau, tu pourras intégrer directement le groupe avancé du cours de langue.",
-        "Je lis les actualités chaque matin, mais je trouve que certains articles exagèrent les faits pour attirer l'attention.",
+        "Pourriez-vous promener les chiens du refuge le week-end, même si vous n'avez aucune expérience avec les animaux ?",
+        "Tu pourras rejoindre directement le groupe avancé après avoir réussi ton test de niveau de langue.",
+        "Chaque matin, je parcours les actualités en ligne, mais je trouve que certains articles exagèrent les faits pour attirer l'attention.",
         "Mon cousin a commencé un apprentissage en boulangerie, ce qui lui permet de gagner un salaire tout en apprenant le métier.",
         "Au marché des producteurs, on peut goûter les fromages avant de les acheter, ce qui est très pratique.",
-        "Si la neige arrive plus tôt cette année, nous réserverons un chalet pour le mois de février.",
-        "Je ne comprends pas pourquoi on utilise tant d'anglicismes dans les réunions, alors que les équivalents français existent.",
+        "En février, nous réserverons un chalet si la neige arrive plus tôt que prévu cette année.",
+        "Je ne comprends pas pourquoi tant d'anglicismes sont utilisés dans les réunions alors que les équivalents français existent.",
         "Ma recette de crêpes demande un peu de patience, mais le résultat en vaut vraiment la peine.",
-        "Le vétérinaire m'a expliqué que mon chat avait besoin d'un régime plus léger après sa stérilisation.",
-        "Les historiens pensent que cette ville a été fondée par des marchands au douzième siècle, bien que les sources restent rares.",
+        "Après sa stérilisation, mon chat a besoin d'un régime plus léger, m'a expliqué le vétérinaire.",
+        "Selon les historiens, cette ville aurait été fondée par des marchands au douzième siècle, mais les sources restent rares.",
         "Dès que la mairie aura validé le budget, les travaux de rénovation de la piscine pourront commencer.",
-        "Pourquoi ne pas inviter Julie à la séance de yoga du jeudi soir ? Elle dit qu'elle s'y sent beaucoup mieux depuis des mois."
+        "Pourquoi ne pas inviter Julie à la séance de yoga du jeudi soir, puisqu'elle s'y sent beaucoup mieux depuis des mois ?"
       ],
       [
         "Bien que le loyer soit élevé, nous préférons rester dans ce quartier, parce que les commerces et les transports sont tout près.",
