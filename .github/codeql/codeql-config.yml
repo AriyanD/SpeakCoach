@@ -1,0 +1,8 @@
+name: SpeakCoach CodeQL configuration
+
+# Third-party dependencies are installed/generated during CI and are not
+# maintained application source. Analyze first-party Android code only.
+paths-ignore:
+  - '**/node_modules/**'
+  - 'node_modules/**'
+  - '**/@capacitor/android/**'
