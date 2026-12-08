@@ -524,14 +524,14 @@ function renderVadWaveformSection(vad?: WavVadAnalysisResult): string {
         <span class="tier-badge offline">Approximate VAD</span>
       </div>
       <div class="card-subtitle" id="sh-vad-metrics">
-        Speech: <strong>${escapeHtml(String(vad.speechDurationMs))} ms</strong> (Expected: ${escapeHtml(String(vad.expectedDurationMs))} ms · Rate: ${Math.round(
+        Speech: <strong>${escapeHtml(String(vad.speechDurationMs))} ms</strong> (Expected: ${escapeHtml(String(vad.expectedDurationMs))} ms · Rate: ${escapeHtml(String(Math.round(
           vad.speakingRateRatio * 100
-        )}% ${escapeHtml(vad.speakingRateLabel)}) ·
+        )))}% ${escapeHtml(vad.speakingRateLabel)}) ·
         Leading Silence: <strong>${escapeHtml(String(vad.leadingSilenceMs))} ms</strong> ·
         Trailing Silence: <strong>${escapeHtml(String(vad.trailingSilenceMs))} ms</strong>
       </div>
       <div class="card-subtitle vad-pauses" id="sh-vad-pauses">
-        Mid-Sentence Pauses (${vad.midSentencePauses.length}): <strong>${escapeHtml(pausesText)}</strong>
+        Mid-Sentence Pauses (${escapeHtml(String(vad.midSentencePauses.length))}): <strong>${escapeHtml(pausesText)}</strong>
       </div>
       <div class="vad-waveform" id="sh-vad-waveform">
         ${barsHtml}
@@ -609,7 +609,7 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
                      <strong>${escapeHtml(w.referenceWord ?? '')}</strong> (${escapeHtml(w.status)})
                      ${w.speedLabel ? `<span class="speed-pill ${escapeHtml(speedClass)}">${escapeHtml(w.speedLabel)}</span>` : ''}
                    </span>
-                   <span>${escapeHtml(spokenTimes)} vs ${escapeHtml(modelTimes)} (${ratioPct}%)${escapeHtml(speedText)}</span>
+                   <span>${escapeHtml(spokenTimes)} vs ${escapeHtml(modelTimes)} (${escapeHtml(String(ratioPct))}%)${escapeHtml(speedText)}</span>
                  </div>
                  <div class="timing-track">
                    <div class="timing-fill ${escapeHtml(speedClass)}" style="width: ${escapeHtml(String(barWidth))}%"></div>
@@ -625,9 +625,9 @@ function renderReportHtml(report: ShadowingScoreReport, hasRecording: boolean, d
       <summary class="sh-detailed-report-summary">
         <h2 class="card-title">Detailed Report</h2>
         <span class="card-subtitle sh-report-subtitle">
-          Scored via <strong>${escapeHtml(report.activeTier.detailLabel)}</strong> · Overall Pace: <strong>${Math.round(
+          Scored via <strong>${escapeHtml(report.activeTier.detailLabel)}</strong> · Overall Pace: <strong>${escapeHtml(String(Math.round(
             report.overallPaceRatio * 100
-          )}% (${escapeHtml(report.overallPaceLabel)})</strong>
+          )))}% (${escapeHtml(report.overallPaceLabel)})</strong>
         </span>
         <span class="tier-badge ${report.activeTier.label === 'Online AI' ? 'online' : 'offline'}">
           <span class="tier-dot"></span>
