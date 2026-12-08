@@ -64,6 +64,7 @@ jobs:
           set -euo pipefail
           chmod +x ./gradlew
           ./gradlew :app:compileDebugJavaWithJavac --no-daemon
+          test -d app/build/intermediates/javac/debug
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
@@ -78,7 +79,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          rm -rf app/build
+          APP_JAVAC_OUTPUT="app/build/intermediates/javac/debug"
+          test -d "$APP_JAVAC_OUTPUT"
+          rm -rf "$APP_JAVAC_OUTPUT"
           ./gradlew :app:compileDebugJavaWithJavac --no-daemon --console=plain | tee /tmp/speakcoach-codeql-gradle.log
           if awk '/^> Task :capacitor[^ ]*:compileDebugJavaWithJavac( |$)/ && $NF != "UP-TO-DATE" && $NF != "NO-SOURCE" && $NF != "SKIPPED" { found=1 } END { exit !found }' /tmp/speakcoach-codeql-gradle.log; then
             echo "A Capacitor dependency was recompiled during CodeQL capture."
