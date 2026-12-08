@@ -16,6 +16,8 @@
 
 <h2>👈 <a href="https://github.com/AriyanD/SpeakCoach/releases">دانلود برنامه</a> 👉</h2>
 
+<p dir="rtl"><strong>سازگاری:</strong> اندروید ۶٫۰ (API 23) یا جدیدتر لازم است؛ اندروید ۵٫۱ (API 22) و نسخه‌های قدیمی‌تر پشتیبانی نمی‌شوند.</p>
+
 <div align="center" dir="ltr">
 
 <h3 dir="rtl">💜 حمایت از SpeakCoach</h3>
