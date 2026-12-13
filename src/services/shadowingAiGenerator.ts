@@ -206,7 +206,7 @@ async function requestSentences(params: {
     } else {
       const prepared = buildCustomEndpointRequest({ baseUrl, defaultPath: '/chat/completions', apiKey, slotConfig: attemptConfig, defaultHeaders: { 'Content-Type': 'application/json' } });
       response = await withLightweightTruncationRetry({
-        enabled: params.lightweight === true, wireFormat, providerId: attemptConfig.providerId, baseUrl, model
+        enabled: reduceReasoning, wireFormat, providerId: attemptConfig.providerId, baseUrl, model
       }, extraFields => {
         return retryTransientProviderRejection(() => {
           params.onRequest?.();
