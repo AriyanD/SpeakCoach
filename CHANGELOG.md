@@ -1,3 +1,13 @@
+## Unreleased
+
+### Fixed
+- Shadowing generation preserves the original provider failure instead of hiding it behind a cooldown error.
+- HTTP 429 and 503 responses are retried once; ambiguous network failures and server errors are not replayed.
+- Invalid, empty, blocked and truncated model responses are reported as content errors without cooling down a healthy API key.
+- Standard Shadowing generation uses supported low-reasoning controls, truncation retry and a 120-second timeout.
+- Style-only opening and pronunciation-focus mismatches can be backfilled while hard validity and duplicate checks remain enforced.
+- The response parser accepts bare arrays and common wrapper keys.
+
 ## 1.4.5 — 2026-12-08
 
 ### Added

@@ -84,3 +84,11 @@
 - Prompt budget is checked with the same chars/4 estimate in Vitest for both generators against the previous 3,874-character / ~969-token base-prompt budget (the previous mature-memory Shadowing prompt was 4,634 characters / ~1,159 tokens). Actual provider tokenizers can differ. The updated prompts must remain at or below that baseline.
 - All selection, similarity, memory and validation work is local. No new automatic API calls, schedulers, screens, buttons or provider settings were added.
 - Two potentially invasive IELTS memory/deck changes were deliberately deferred. First, `createIeltsGenerationContext` consumes cue-card type/subject and form decks synchronously before an API attempt; rolling these back after a failed/retried request would require a transaction/preview design spanning context creation, retry handling and successful save. Second, `ieltsGenerationQuality.ts` and `ieltsQuestionTracker.ts` expose synchronous localStorage reads/writes; Capacitor Preferences is asynchronous, so safely making it authoritative requires an async migration and cold-start reconciliation. Neither behavior was changed in this maintenance pass.
+
+
+## 11. Generation failure handling (2026-12-14)
+- If the only fallback account was just put into cooldown by the failed request, stop and preserve the original error; retain distinct errors in root-cause order.
+- Retry explicit HTTP 429 and 503 responses once. Do not replay timeouts, network failures or HTTP 500/502/504.
+- Invalid JSON, empty answers and missing sentence lists are content errors, not account failures.
+- Apply supported model-specific low-reasoning controls and truncation retry to standard Shadowing generation, with a 120-second timeout.
+- Treat opening variety and pronunciation-focus mismatches as soft validation; preserve hard length and duplicate/similarity checks.
