@@ -254,9 +254,15 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: SpeakCoach ${{ github.ref_name }}
           body: |
+            ### Improvements
+            - More reliable AI Shadowing sentence generation, with preserved provider diagnostics and safer fallback behavior.
+            - Single retries for explicit HTTP 429/503 responses, without replaying ambiguous network failures.
+            - More tolerant parsing of model responses and improved handling of empty, malformed or truncated answers.
+            - Valid sentence candidates can backfill style-only opening and pronunciation-focus mismatches without weakening hard validation.
+
             **Android 6.0 (API 23) or newer is required.** Android 5.1 (API 22) and older are not supported.
             See the README installation requirements before updating.
           generate_release_notes: true
-          draft: true
+          draft: false
           make_latest: true
           files: release-assets/*.apk

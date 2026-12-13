@@ -1,4 +1,4 @@
-## Unreleased
+## 1.4.6 — 2026-12-14
 
 ### Fixed
 - Shadowing generation preserves the original provider failure instead of hiding it behind a cooldown error.
