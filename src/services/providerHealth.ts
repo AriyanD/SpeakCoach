@@ -84,7 +84,7 @@ function getStatus(error: unknown): { status?: number; retryAfterMs?: number; re
           ? 'Provider quota or rate limit was reached.'
           : status !== undefined && status >= 500
             ? 'Provider service is temporarily unavailable.'
-            : status === 408 || networkFailure
+            : status === 408 || status === 0 || networkFailure
               ? 'Network request timed out or the connection failed.'
               : 'Provider request failed.';
   return { status, retryAfterMs, reason, networkFailure };

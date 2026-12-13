@@ -16,7 +16,7 @@ import {
   seedVarietyMemory, validateVarietyBatch, openingKey, SHADOWING_LENGTH_BANDS
 } from './generationVariety';
 import { buildIeltsShadowingSlots, buildIeltsShadowingPrompt, splitIeltsShadowingSlotsForLightweight, validateIeltsShadowingCandidates, type IeltsShadowingCandidate } from './ieltsShadowingQuality';
-import { buildGeminiJsonRequestBody, buildOpenAiJsonRequestBody, generationWasTruncated, logGenerationRequestMetrics, logGenerationRunMetrics, withLightweightTruncationRetry } from './lightweightGeneration';
+import { buildGeminiJsonRequestBody, buildOpenAiJsonRequestBody, generationWasTruncated, logGenerationRequestMetrics, logGenerationRunMetrics, retryTransientProviderRejection, withLightweightTruncationRetry } from './lightweightGeneration';
 
 export interface GeneratedShadowingSentence extends ShadowingSentence {
   providerName: string;
@@ -120,10 +120,49 @@ async function seedFromExistingHistory(languageCode: ShadowingLanguageCode, diff
     await seedVarietyMemory(languageCode, difficulty, texts);
   } catch { /* Variety memory remains best-effort if legacy history cannot be read. */ }
 }
-function parseResponseItems(raw: string, expectedCount: number): unknown[] {
-  const parsed = JSON.parse(cleanJsonPayload(raw)) as Record<string, unknown>;
-  if (Array.isArray(parsed.sentences)) return parsed.sentences;
-  return expectedCount === 1 ? [parsed] : [];
+/** Errors about the model's answer (not the account): they must never trigger an account cooldown. */
+export const GENERATION_CONTENT_ERROR = 'GENERATION_CONTENT_ERROR';
+function contentError(message: string): Error {
+  const error = new Error(message) as Error & { code?: string };
+  error.code = GENERATION_CONTENT_ERROR;
+  return error;
+}
+function parseJsonLeniently(raw: string): unknown {
+  const text = raw.trim().replace(/^```[a-zA-Z]*\s*/, '').replace(/\s*```$/, '').trim();
+  try { return JSON.parse(text); } catch { /* try next strategy */ }
+  try { return JSON.parse(cleanJsonPayload(raw)); } catch { /* try bare array */ }
+  const start = text.indexOf('['), end = text.lastIndexOf(']');
+  if (start >= 0 && end > start) return JSON.parse(text.slice(start, end + 1));
+  throw new SyntaxError('no JSON object or array found');
+}
+function findItemList(value: unknown, depth = 0): unknown[] | null {
+  if (Array.isArray(value)) return value;
+  if (!value || typeof value !== 'object' || depth > 2) return null;
+  const record = value as Record<string, unknown>;
+  for (const key of ['sentences','items','result','results','response','rows','data','output','list']) {
+    const found = findItemList(record[key], depth + 1);
+    if (found) return found;
+  }
+  return null;
+}
+export function parseShadowingResponseItems(raw: string, expectedCount: number): unknown[] {
+  const parsed = parseJsonLeniently(raw);
+  const list = findItemList(parsed);
+  if (list) return list;
+  return expectedCount === 1 && parsed && typeof parsed === 'object' ? [parsed] : [];
+}
+function describeGenerationError(error: unknown): string {
+  const candidate = error && typeof error === 'object' ? error as { humanMessage?: unknown; isTimeout?: unknown; status?: unknown } : {};
+  const message = error instanceof Error ? error.message : String(error);
+  if ((candidate.isTimeout === true || candidate.status === 0) && typeof candidate.humanMessage === 'string') return candidate.humanMessage + ' [' + message + ']';
+  return message;
+}
+const STANDARD_PATH_TIMEOUT_MS = 120_000;
+const LIGHTWEIGHT_PATH_TIMEOUT_MS = 60_000;
+const LIMIT_REASONING_ON_STANDARD_PATH = true;
+async function accountIsCoolingDown(account: 'primary' | 'secondary'): Promise<boolean> {
+  const readiness = await getSlotAccountReadiness('llm_generator', account);
+  return !readiness.usable && /cooling down|new connection test/i.test(readiness.reason);
 }
 async function requestSentences(params: {
   prompt: string; difficulty: ShadowingDifficulty; languageCode: ShadowingLanguageCode;
@@ -138,6 +177,8 @@ async function requestSentences(params: {
     const wireFormat = resolveWireFormat({ ...attemptConfig, baseUrl });
     const model = (attemptConfig.modelOrVoice || preset.defaultModelOrVoice).trim();
     const temperature = Number((0.7 + Math.random() * 0.3).toFixed(2));
+    const reduceReasoning = params.lightweight === true || LIMIT_REASONING_ON_STANDARD_PATH;
+    const requestTimeoutMs = params.lightweight === true ? LIGHTWEIGHT_PATH_TIMEOUT_MS : STANDARD_PATH_TIMEOUT_MS;
     const requestStartedAt = Date.now();
     let response: any;
 
@@ -145,14 +186,16 @@ async function requestSentences(params: {
       const modelPath = model.startsWith('models/') ? model : `models/${model}`;
       const prepared = buildGeminiEndpointRequest({ baseUrl, defaultPath: `/${modelPath}:generateContent`, apiKey, slotConfig: attemptConfig });
       response = await withLightweightTruncationRetry({
-        enabled: params.lightweight === true, wireFormat, providerId: attemptConfig.providerId, baseUrl, model
+        enabled: reduceReasoning, wireFormat, providerId: attemptConfig.providerId, baseUrl, model
       }, extraFields => {
-        params.onRequest?.();
-        return nativeHttpRequest<any>({
-          url: prepared.url, method: 'POST', headers: prepared.headers,
-          data: buildGeminiJsonRequestBody({ prompt: params.prompt, temperature, extraFields }),
-          timeoutMs: 60000, maxRetries: 0
-        }, params.transport);
+        return retryTransientProviderRejection(() => {
+          params.onRequest?.();
+          return nativeHttpRequest<any>({
+            url: prepared.url, method: 'POST', headers: prepared.headers,
+            data: buildGeminiJsonRequestBody({ prompt: params.prompt, temperature, extraFields }),
+            timeoutMs: requestTimeoutMs, maxRetries: 0
+          }, params.transport);
+        });
       }, result => {
         const body = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
         return generationWasTruncated(body?.candidates?.[0]?.finishReason);
@@ -163,18 +206,20 @@ async function requestSentences(params: {
     } else {
       const prepared = buildCustomEndpointRequest({ baseUrl, defaultPath: '/chat/completions', apiKey, slotConfig: attemptConfig, defaultHeaders: { 'Content-Type': 'application/json' } });
       response = await withLightweightTruncationRetry({
-        enabled: params.lightweight === true, wireFormat, providerId: attemptConfig.providerId, baseUrl, model
+        enabled: reduceReasoning, wireFormat, providerId: attemptConfig.providerId, baseUrl, model
       }, extraFields => {
-        params.onRequest?.();
-        return nativeHttpRequest<any>({
-          url: prepared.url, method: 'POST', headers: prepared.headers,
-          data: buildOpenAiJsonRequestBody({
-            model,
-            systemPrompt: `Generate idiomatic ${getShadowingLanguage(params.languageCode).promptName} practice material. Return valid JSON only.`,
-            prompt: params.prompt, temperature, extraFields
-          }),
-          timeoutMs: 60000, maxRetries: 0
-        }, params.transport);
+        return retryTransientProviderRejection(() => {
+          params.onRequest?.();
+          return nativeHttpRequest<any>({
+            url: prepared.url, method: 'POST', headers: prepared.headers,
+            data: buildOpenAiJsonRequestBody({
+              model,
+              systemPrompt: `Generate idiomatic ${getShadowingLanguage(params.languageCode).promptName} practice material. Return valid JSON only.`,
+              prompt: params.prompt, temperature, extraFields
+            }),
+            timeoutMs: requestTimeoutMs, maxRetries: 0
+          }, params.transport);
+        });
       }, result => {
         const body = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
         return generationWasTruncated(body?.choices?.[0]?.finish_reason);
@@ -186,7 +231,9 @@ async function requestSentences(params: {
 
     const requestMs = Date.now() - requestStartedAt;
     const processingStartedAt = Date.now();
-    const body = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
+    let body: any;
+    try { body = typeof response.data === 'string' ? JSON.parse(response.data) : response.data; }
+    catch { throw contentError('The provider returned a response that is not valid JSON (check the Base URL / endpoint).'); }
     const finishReason = wireFormat === 'gemini'
       ? body?.candidates?.[0]?.finishReason
       : body?.choices?.[0]?.finish_reason;
@@ -208,7 +255,15 @@ async function requestSentences(params: {
       completionTokens: usage?.candidatesTokenCount ?? usage?.completion_tokens,
       reasoningTokens: usage?.thoughtsTokenCount ?? usage?.completion_tokens_details?.reasoning_tokens
     });
-    const items = parseResponseItems(raw, params.expectedCount);
+    const finishLabel = typeof finishReason === 'string' ? finishReason : 'unknown';
+    if (!raw.trim()) {
+      const blocked = body?.promptFeedback?.blockReason ? ', blocked: ' + String(body.promptFeedback.blockReason) : '';
+      throw contentError('The AI returned an empty response (finishReason=' + finishLabel + blocked + ').');
+    }
+    let items: unknown[];
+    try { items = parseShadowingResponseItems(raw, params.expectedCount); }
+    catch (error) { throw contentError(('The AI answer could not be read as JSON (finishReason=' + finishLabel + '): ' + (error instanceof Error ? error.message : String(error))).slice(0, 400)); }
+    if (!items.length) throw contentError('The AI answer contained no sentence list (finishReason=' + finishLabel + ').');
     return { items, providerName: preset.name, modelName: attemptConfig.modelOrVoice, finishReason: typeof finishReason === 'string' ? finishReason : 'unknown' };
   }, { preferredAccount: params.account });
   return { ...attempt.result, account: attempt.account };
@@ -247,7 +302,11 @@ async function generateIeltsEnglishShadowingSet(
       });
     }
   };
-  let lastError = '';
+  const errorTrail: string[] = [];
+    const noteError = (error: unknown) => {
+      const message = describeGenerationError(error);
+      if (message && !errorTrail.includes(message)) errorTrail.push(message);
+    };
   let repairUsed = false;
   try {
     if (lightweight) {
@@ -260,11 +319,9 @@ async function generateIeltsEnglishShadowingSet(
       })));
       const successful = settled.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
       for (const result of settled) {
-        if (result.status === 'rejected') {
-          lastError = result.reason instanceof Error ? result.reason.message : String(result.reason);
-        }
+        if (result.status === 'rejected') noteError(result.reason);
       }
-      if (!successful.length) throw new Error(lastError || 'Both IELTS Shadowing generation chunks failed.');
+      if (!successful.length) throw new Error(errorTrail.join(' | ') || 'Both IELTS Shadowing generation chunks failed.');
       first = successful[0];
       for (const result of successful) recordCandidateProvenance(result.items, result);
       candidates = successful.flatMap(result => result.items.filter((item): item is IeltsShadowingCandidate =>
@@ -280,10 +337,11 @@ async function generateIeltsEnglishShadowingSet(
           expectedCount: 22, account: firstAccount, transport, lightweight: false, onRequest: trackRequest
         });
       } catch (error) {
-        lastError = error instanceof Error ? error.message : String(error);
+        noteError(error);
         const fallback = firstAccount === 'primary'
           ? (secondaryReady.usable ? 'secondary' : 'primary')
           : (primaryReady.usable ? 'primary' : 'secondary');
+        if (fallback === firstAccount && await accountIsCoolingDown(fallback)) throw error;
         calls++;
         first = await requestSentences({
           prompt: buildIeltsShadowingPrompt(slots, false, false), difficulty: 'ielts', languageCode,
@@ -321,7 +379,7 @@ async function generateIeltsEnglishShadowingSet(
       validation = validateIeltsShadowingCandidates(candidates, slots, history);
     }
     if (validation.missing.length) {
-      throw new Error(`The model supplied ${validation.sentences.length} of 20 valid answer sentences after ${calls} request(s); ${validation.missing.length} slots remain. Rejected: ${JSON.stringify(validation.rejectionReasons)}. Missing: ${validation.missing.map(slot => `${slot.q}:${slot.fn}`).join(', ')}. ${lastError}`);
+      throw new Error(`The model supplied ${validation.sentences.length} of 20 valid answer sentences after ${calls} request(s); ${validation.missing.length} slots remain. Rejected: ${JSON.stringify(validation.rejectionReasons)}. Missing: ${validation.missing.map(slot => `${slot.q}:${slot.fn}`).join(', ')}.`);
     }
     await rememberVarietySentences(languageCode, 'ielts', validation.sentences.map(sentence => sentence.text));
     return validation.sentences.map(sentence => ({
@@ -331,7 +389,8 @@ async function generateIeltsEnglishShadowingSet(
       })
     }));
   } catch (error) {
-    throw new Error(`IELTS Shadowing generation failed within the ${lightweight ? 'two-chunk and one-repair' : 'two-request'} limit: ${error instanceof Error ? error.message : String(error)}`);
+    noteError(error);
+    throw new Error(`IELTS Shadowing generation failed within the ${lightweight ? 'two-chunk and one-repair' : 'two-request'} limit: ${errorTrail.join(' | ')}`);
   } finally {
     logGenerationRunMetrics({ feature: 'shadowing', mode: lightweight ? 'lightweight' : 'default', wallTimeMs: Date.now() - generationStartedAt, requests: actualRequests });
   }
@@ -373,7 +432,12 @@ async function generateAiShadowingSentences(
   const usedSlots = new Set<number>();
   const seen = new Set<string>();
   const acceptedSlotFoci = new Set<string>();
-  let lastError = '';
+  // Keep the original failure first; a later local cooldown error must not replace it.
+  const errorTrail: string[] = [];
+  const noteError = (error: unknown) => {
+    const message = describeGenerationError(error);
+    if (message && !errorTrail.includes(message)) errorTrail.push(message);
+  };
   let calls = 0;
   let repairUsed = false;
   const chunkDiagnostics: string[] = [];
@@ -396,8 +460,14 @@ async function generateAiShadowingSentences(
         const sentence = parseSentence(JSON.stringify(rawItem), difficulty, language.code);
         if (!focusMatchesSentence(sentence.phoneticFocus, sentence.text, language.code)) {
           rejectionCounts.set('focus', (rejectionCounts.get('focus') ?? 0) + 1);
-          if (lightweight) sentence.phoneticFocus = deck.slots[slotIndices[rowIndex]]?.focus || sentence.phoneticFocus;
-          else continue;
+          sentence.phoneticFocus = deck.slots[slotIndices[rowIndex]]?.focus || sentence.phoneticFocus;
+          if (!lightweight) {
+            softCandidates.push({
+              sentence: { ...sentence, providerName, modelName, promptVariantId: deck.promptVariantId },
+              slotIndex: slotIndices[rowIndex]
+            });
+            continue;
+          }
         }
         candidates.push({
           sentence: { ...sentence, providerName, modelName, promptVariantId: deck.promptVariantId },
@@ -415,7 +485,7 @@ async function generateAiShadowingSentences(
     );
     for (const rejected of variety.rejected) {
       rejectionCounts.set(rejected.reason, (rejectionCounts.get(rejected.reason) ?? 0) + 1);
-      if (lightweight && rejected.reason === 'opening' && candidates[rejected.index]) {
+      if (rejected.reason === 'opening' && candidates[rejected.index]) {
         softCandidates.push(candidates[rejected.index]);
       }
     }
@@ -433,7 +503,7 @@ async function generateAiShadowingSentences(
       }
       if (acceptedOpenings.has(opening) && acceptedOpenings.size < requiredDistinctOpenings) {
         rejectionCounts.set('opening', (rejectionCounts.get('opening') ?? 0) + 1);
-        if (lightweight) softCandidates.push(candidate);
+        softCandidates.push(candidate);
         continue;
       }
       const assignedFocus = deck.slots[candidate.slotIndex]?.focus ?? '';
@@ -481,12 +551,11 @@ async function generateAiShadowingSentences(
           finishReasons.push(result.value.result.finishReason);
           chunkDiagnostics.push(`chunk${index + 1}:ok(${result.value.result.items.length},finish=${result.value.result.finishReason})`);
         } else {
-          const detail = result.reason instanceof Error ? result.reason.message : String(result.reason);
-          lastError = detail;
-          chunkDiagnostics.push(`chunk${index + 1}:failed(${detail})`);
+          noteError(result.reason);
+          chunkDiagnostics.push(`chunk${index + 1}:failed(${describeGenerationError(result.reason)})`);
         }
       });
-      if (!successful.length) throw new Error(lastError || 'All Shadowing generation chunks failed.');
+      if (!successful.length) throw new Error('All Shadowing generation chunks failed.');
       first = successful[0].result;
       for (const chunk of successful.sort((a, b) => a.slotIndices[0] - b.slotIndices[0])) {
         const openingConstraint = getLightweightOpeningConstraint(language.code, chunk.chunkIndex);
@@ -500,10 +569,11 @@ async function generateAiShadowingSentences(
           expectedCount: firstCount, account: firstAccount, transport, lightweight: false, onRequest: trackRequest
         });
       } catch (firstError) {
-        lastError = firstError instanceof Error ? firstError.message : String(firstError);
+        noteError(firstError);
         const fallbackAccount = firstAccount === 'primary'
           ? (secondaryReady.usable ? 'secondary' : 'primary')
           : (primaryReady.usable ? 'primary' : 'secondary');
+        if (fallbackAccount === firstAccount && await accountIsCoolingDown(fallbackAccount)) throw firstError;
         calls++;
         first = await requestSentences({
           prompt: firstPrompt, difficulty, languageCode: language.code,
@@ -549,9 +619,9 @@ async function generateAiShadowingSentences(
       consume(repair.items, unused.map(item => item.index), unused.map(item => item.index + 1), repair.providerName, repair.modelName);
     }
   } catch (error) {
-    lastError = error instanceof Error ? error.message : String(error);
+    noteError(error);
   }
-  if (lightweight && collected.length < count) {
+  if (collected.length < count) {
     const pooled = new Set<number>();
     for (const candidate of softCandidates) {
       if (collected.length >= count) break;
@@ -573,7 +643,7 @@ async function generateAiShadowingSentences(
   }
   if (collected.length < count) {
     logGenerationRunMetrics({ feature: 'shadowing', mode: lightweight ? 'lightweight' : 'default', wallTimeMs: Date.now() - generationStartedAt, requests: actualRequests });
-    throw new Error(`Could not complete the sentence set: received ${collected.length} of ${count} valid sentences after ${actualRequests} HTTP request(s) across ${calls} generation call(s). RejectionCounts=${JSON.stringify(Object.fromEntries(rejectionCounts))}; chunks=[${chunkDiagnostics.join('; ') || 'single-request path'}]; finishReason=${finishReasons.join(',') || 'unknown'}; ${lastError} Please try again.`);
+    throw new Error(`Could not complete the sentence set: received ${collected.length} of ${count} valid sentences after ${actualRequests} HTTP request(s) across ${calls} generation call(s). RejectionCounts=${JSON.stringify(Object.fromEntries(rejectionCounts))}; chunks=[${chunkDiagnostics.join('; ') || 'single-request path'}]; finishReason=${finishReasons.join(',') || 'unknown'}; ${errorTrail.join(' | ')} Please try again.`);
   }
   await rememberVarietySentences(language.code, difficulty, collected.map(sentence => sentence.text));
   logGenerationRunMetrics({ feature: 'shadowing', mode: lightweight ? 'lightweight' : 'default', wallTimeMs: Date.now() - generationStartedAt, requests: actualRequests });

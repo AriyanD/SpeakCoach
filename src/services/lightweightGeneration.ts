@@ -215,6 +215,27 @@ export async function withLightweightTruncationRetry<T>(
   return retry;
 }
 
+/** Retry one explicit provider rejection; never replay ambiguous transport failures. */
+export const TRANSIENT_RETRY_MAX_WAIT_MS = 10_000;
+export const TRANSIENT_RETRY_DEFAULT_WAIT_MS = 2_500;
+export function isReplayableProviderRejection(error: unknown): boolean {
+  const status = error && typeof error === 'object' ? (error as { status?: unknown }).status : undefined;
+  return status === 429 || status === 503;
+}
+export async function retryTransientProviderRejection<T>(send: () => Promise<T>, options: { maxRetries?: number; sleep?: (ms: number) => Promise<void> } = {}): Promise<T> {
+  const maxRetries = options.maxRetries ?? 1;
+  const sleep = options.sleep ?? (ms => new Promise<void>(resolve => setTimeout(resolve, ms)));
+  for (let attempt = 0; ; attempt++) {
+    try { return await send(); }
+    catch (error) {
+      if (attempt >= maxRetries || !isReplayableProviderRejection(error)) throw error;
+      const retryAfterMs = (error as { retryAfterMs?: unknown }).retryAfterMs;
+      if (typeof retryAfterMs === 'number' && retryAfterMs > TRANSIENT_RETRY_MAX_WAIT_MS) throw error;
+      const wait = typeof retryAfterMs === 'number' && retryAfterMs > 0 ? Math.max(500, retryAfterMs) : TRANSIENT_RETRY_DEFAULT_WAIT_MS * (attempt + 1);
+      await sleep(wait);
+    }
+  }
+}
 export function logGenerationRunMetrics(metrics: {
   feature: 'shadowing' | 'ielts-question-sets';
   mode: 'default' | 'lightweight';

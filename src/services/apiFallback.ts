@@ -35,7 +35,8 @@ export async function getSlotAccountReadiness(
   if (health?.state === 'needs-retest') return { usable: false, reason: `the provider needs a new connection test (${health.status ? `HTTP ${health.status}` : health.reason}). Open Settings > ${label} and run Test again.`, config };
   if (health?.state === 'cooldown') {
     const remaining = health.cooldownUntil ? Math.max(1, Math.ceil((health.cooldownUntil - Date.now()) / 1000)) : undefined;
-    return { usable: false, reason: `the provider is cooling down after a temporary failure${remaining ? `; try again in about ${remaining} seconds` : ''}. Check the network or quota, then retry.`, config };
+    const cause = [health.reason, health.status !== undefined ? `HTTP ${health.status}` : ''].filter(Boolean).join(' ');
+    return { usable: false, reason: `the provider is cooling down after a temporary failure${cause ? ` (${cause})` : ''}${remaining ? `; try again in about ${remaining} seconds` : ''}. Check the network or quota, then retry.`, config };
   }
   if (account === 'primary') {
     const test = await loadSlotConnectionTestResult(slotId);
@@ -150,7 +151,7 @@ export async function runWithSlotApiFallback<T>(
         ? (error as { code?: unknown }).code : undefined;
       // A language/model mismatch is not an account outage. Do not cool down a
       // healthy API key just because this particular practice language is unsupported.
-      if (errorCode !== 'TTS_PROVIDER_LANGUAGE_UNSUPPORTED') {
+      if (errorCode !== 'TTS_PROVIDER_LANGUAGE_UNSUPPORTED' && errorCode !== 'GENERATION_CONTENT_ERROR') {
         await markProviderAccountFailure(slotId, attempt.account, error);
       }
       const accountLabel = attempt.account === 'primary' ? 'API 1 (primary)' : 'API 2 (secondary)';
