@@ -18,7 +18,7 @@ describe('Shadowing response parsing resilience', () => {
 
 describe('transient provider retry policy', () => {
   it('replays 429 and 503 once, honoring a short Retry-After', async () => {
-    let calls = 0; const waits = [];
+    let calls = 0; const waits: number[] = [];
     const result = await retryTransientProviderRejection(async () => {
       if (++calls === 1) throw Object.assign(new Error('HTTP 429'), { status: 429, retryAfterMs: 3000 });
       return 'ok';
