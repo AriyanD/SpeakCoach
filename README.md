@@ -4,6 +4,18 @@
 
 # SpeakCoach – Free Android Shadowing & IELTS Speaking Practice
 
+### Stop studying silently. Start speaking.
+
+**33 languages · 9,900 offline sentences · No subscription**
+
+[English](README.md) · [فارسی](README.fa.md)
+
+[![Latest release](https://img.shields.io/github/v/release/AriyanD/SpeakCoach?label=release)](https://github.com/AriyanD/SpeakCoach/releases/latest) [![Build](https://github.com/AriyanD/SpeakCoach/actions/workflows/build-apk.yml/badge.svg)](https://github.com/AriyanD/SpeakCoach/actions/workflows/build-apk.yml) ![Platform](https://img.shields.io/badge/platform-Android-3DDC84) ![Capacitor](https://img.shields.io/badge/Capacitor-6-119EFF) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
+
+## [⬇️ Download for Android](https://github.com/AriyanD/SpeakCoach/releases/latest)
+
+</div>
+
 <div align="left" style="text-align: justify;">
 
 SpeakCoach is a free Android app for **multilingual speaking practice, shadowing, pronunciation improvement and IELTS Speaking preparation**.
@@ -19,17 +31,7 @@ Shadowing practice supports **33 languages:** English, Spanish, French, Japanese
 
 </div>
 
-[English](README.md) · [فارسی](README.fa.md)
-
-[![Latest release](https://img.shields.io/github/v/release/AriyanD/SpeakCoach?label=release)](https://github.com/AriyanD/SpeakCoach/releases/latest)
-[![Build](https://github.com/AriyanD/SpeakCoach/actions/workflows/build-apk.yml/badge.svg)](https://github.com/AriyanD/SpeakCoach/actions/workflows/build-apk.yml)
-![Platform](https://img.shields.io/badge/platform-Android-3DDC84)
-![Capacitor](https://img.shields.io/badge/Capacitor-6-119EFF)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
-
-<h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">Download here</a> 👈</h2>
-
-<p><strong>Compatibility:</strong> Android 6.0 (API 23) or newer is required. Android 5.1 (API 22) and older are not supported.</p>
+<a id="support"></a>
 
 <div align="center" dir="ltr">
 
@@ -378,3 +380,20 @@ Support is entirely optional. Starring the repository, reporting bugs and sharin
 ## License
 
 No license file has been added to this repository yet. Until one is added, all rights are reserved by the author.
+
+## FAQ
+
+**Is it really free?** Yes, there is no subscription. Online AI features use your own provider account, so that provider’s limits and pricing apply.
+
+**Does it work offline?** The sentence library and starter tests are built in, and neural voices work offline after you download a supported model. AI generation, IELTS evaluation and translation need an online provider.
+
+**Are the IELTS bands official?** No. They are practice estimates.
+
+**Is there an iPhone version?** No, SpeakCoach is for Android.
+
+<details>
+<summary><b>Which languages are supported?</b></summary>
+
+English, Spanish, French, Japanese, German, Korean, Italian, Chinese, Portuguese, Russian, Hindi, Arabic, Turkish, Dutch, Swedish, Indonesian, Vietnamese, Polish, Ukrainian, Greek, Romanian, Danish, Finnish, Czech, Hungarian, Croatian, Bulgarian, Slovak, Slovenian, Lithuanian, Latvian, Estonian and Persian.
+
+</details>
