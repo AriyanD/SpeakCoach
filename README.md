@@ -33,7 +33,7 @@ Shadowing practice supports **33 languages:** English, Spanish, French, Japanese
 
 <div align="center">
 
-<img src="docs/screenshots/speakcoach-intro-en.webp" alt="SpeakCoach introduction animation" width="640">
+<img src="docs/screenshots/speakcoach-intro-en.webp" alt="SpeakCoach introduction animation" width="448">
 
 </div>
 
