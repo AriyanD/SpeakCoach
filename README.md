@@ -4,6 +4,18 @@
 
 # SpeakCoach – Free Android Shadowing & IELTS Speaking Practice
 
+### Stop studying silently. Start speaking.
+
+**33 languages · 9,900 offline sentences · No subscription**
+
+[English](README.md) · [فارسی](README.fa.md)
+
+[![Latest release](https://img.shields.io/github/v/release/AriyanD/SpeakCoach?label=release)](https://github.com/AriyanD/SpeakCoach/releases/latest) [![Build](https://github.com/AriyanD/SpeakCoach/actions/workflows/build-apk.yml/badge.svg)](https://github.com/AriyanD/SpeakCoach/actions/workflows/build-apk.yml) ![Platform](https://img.shields.io/badge/platform-Android-3DDC84) ![Capacitor](https://img.shields.io/badge/Capacitor-6-119EFF) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
+
+## [⬇️ Download for Android](https://github.com/AriyanD/SpeakCoach/releases/latest)
+
+</div>
+
 <div align="left" style="text-align: justify;">
 
 SpeakCoach is a free Android app for **multilingual speaking practice, shadowing, pronunciation improvement and IELTS Speaking preparation**.
@@ -19,23 +31,15 @@ Shadowing practice supports **33 languages:** English, Spanish, French, Japanese
 
 </div>
 
-[English](README.md) · [فارسی](README.fa.md)
-
-[![Latest release](https://img.shields.io/github/v/release/AriyanD/SpeakCoach?label=release)](https://github.com/AriyanD/SpeakCoach/releases/latest)
-[![Build](https://github.com/AriyanD/SpeakCoach/actions/workflows/build-apk.yml/badge.svg)](https://github.com/AriyanD/SpeakCoach/actions/workflows/build-apk.yml)
-![Platform](https://img.shields.io/badge/platform-Android-3DDC84)
-![Capacitor](https://img.shields.io/badge/Capacitor-6-119EFF)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
-
-<h2>👉 <a href="https://github.com/AriyanD/SpeakCoach/releases">Download here</a> 👈</h2>
-
-<p><strong>Compatibility:</strong> Android 6.0 (API 23) or newer is required. Android 5.1 (API 22) and older are not supported.</p>
+<a id="support"></a>
 
 <div align="center" dir="ltr">
 
 ### 💜 Support SpeakCoach
 
 <sub dir="ltr">SpeakCoach is free and built in spare time. If it helps your practice and you would like to support further development:</sub>
+
+<sub dir="ltr">⭐ Can't donate? You can still support SpeakCoach by starring this repository, sharing the app with someone learning a language, or reporting a bug. Every bit of support helps!</sub>
 
 <table width="100%">
 <tr>
@@ -85,7 +89,7 @@ Shadowing practice supports **33 languages:** English, Spanish, French, Japanese
 ## Features
 
 <p align="center">
-  <img src="docs/screenshots/light-0-shadowing.jpg" alt="SpeakCoach Shadowing practice screen" width="720">
+  <img src="docs/screenshots/light-0-shadowing.jpg" alt="SpeakCoach Shadowing practice screen" height="480">
 </p>
 
 ### Shadowing
@@ -101,7 +105,7 @@ Shadowing practice supports **33 languages:** English, Spanish, French, Japanese
 - **Fast replays:** AI voice audio for the active set is saved on your phone, so sentences you already heard play again instantly, even after restarting the app. Upcoming sentences are fetched in the background in groups of four as you progress (can be switched off in Settings to save quota).
 
 <p align="center">
-  <img src="docs/screenshots/light-0-IELTS.jpg" alt="SpeakCoach IELTS Speaking screen" width="720">
+  <img src="docs/screenshots/light-0-IELTS.jpg" alt="SpeakCoach IELTS Speaking screen" height="480">
 </p>
 
 ### IELTS Speaking
@@ -114,7 +118,7 @@ Shadowing practice supports **33 languages:** English, Spanish, French, Japanese
 - Interrupted sessions keep your answers so you can retry evaluation later.
 
 <p align="center">
-  <img src="docs/screenshots/light-0-IELTS-Result.jpg" alt="SpeakCoach IELTS evaluation result screen" width="720">
+  <img src="docs/screenshots/light-0-IELTS-Result.jpg" alt="SpeakCoach IELTS evaluation result screen" height="480">
 </p>
 
 ### Flexible AI, with fallbacks
@@ -217,9 +221,10 @@ TypeScript · vanilla DOM UI · Vite · Capacitor 6 (Android) · Vitest · GitHu
 - [Changelog and upcoming release notes](CHANGELOG.md)
 - [Mobile preview in the browser](MOBILE_PREVIEW.md)
 
-## Screenshot gallery
+<details>
+<summary><b>Screenshot gallery</b> — browse dark and light themes</summary>
 
-Dark-theme screenshots are shown by default. Expand the section below to view the light-theme versions.
+Dark-theme screenshots are shown first; expand the light-theme subsection to view the alternate versions.
 
 ### Shadowing
 
@@ -337,11 +342,15 @@ Dark-theme screenshots are shown by default. Expand the section below to view th
 
 </details>
 
-## Support the project ☕
-
-SpeakCoach is free and built in spare time. If it helps your practice and you would like to support further development:
+</details>
 
 <div align="center" dir="ltr">
+
+### 💜 Support SpeakCoach
+
+<sub dir="ltr">SpeakCoach is free and built in spare time. If it helps your practice and you would like to support further development:</sub>
+
+<sub dir="ltr">⭐ Can't donate? You can still support SpeakCoach by starring this repository, sharing the app with someone learning a language, or reporting a bug. Every bit of support helps!</sub>
 
 <table width="100%">
 <tr>
@@ -373,7 +382,22 @@ SpeakCoach is free and built in spare time. If it helps your practice and you wo
 
 </div>
 
-Support is entirely optional. Starring the repository, reporting bugs and sharing the app with a friend help just as much. 💜
+## FAQ
+
+**Is it really free?** Yes, there is no subscription. Online AI features use your own provider account, so that provider’s limits and pricing apply.
+
+**Does it work offline?** The sentence library and starter tests are built in, and neural voices work offline after you download a supported model. AI generation, IELTS evaluation and translation need an online provider.
+
+**Are the IELTS bands official?** No. They are practice estimates.
+
+**Is there an iPhone version?** No, SpeakCoach is for Android.
+
+<details>
+<summary><b>Which languages are supported?</b></summary>
+
+English, Spanish, French, Japanese, German, Korean, Italian, Chinese, Portuguese, Russian, Hindi, Arabic, Turkish, Dutch, Swedish, Indonesian, Vietnamese, Polish, Ukrainian, Greek, Romanian, Danish, Finnish, Czech, Hungarian, Croatian, Bulgarian, Slovak, Slovenian, Lithuanian, Latvian, Estonian and Persian.
+
+</details>
 
 ## License
 
