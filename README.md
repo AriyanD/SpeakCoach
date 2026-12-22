@@ -33,41 +33,54 @@ Shadowing practice supports **33 languages:** English, Spanish, French, Japanese
 
 <a id="support"></a>
 
-<div align="center" dir="ltr">
+## 💜 Keep SpeakCoach free and growing
 
-### 💜 Support SpeakCoach
+SpeakCoach is built in spare time, with no subscription. If it has helped you practise, you can support further development in whichever way suits you. **Any amount is appreciated.**
 
-<sub dir="ltr">SpeakCoach is free and built in spare time. If it helps your practice and you would like to support further development:</sub>
-
-<table width="100%">
+<table dir="ltr" width="100%">
 <tr>
 <td width="33%" align="center" valign="top">
 
-<b dir="ltr">USDT · TRC-20</b><br><sub dir="ltr">TRON network</sub><br>&nbsp;<br>
-<img src="docs/QR/Tron.jpg" width="240" height="240" alt="TRON donation QR"><br>&nbsp;<br>
-<sub><sub>TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP</sub></sub>
+**USDT · TRC-20**<br>
+<sub>TRON network</sub>
+
+<img src="docs/QR/Tron.jpg" width="220" height="220" alt="USDT · TRC-20 donation QR">
+
+```
+TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP
+```
 
 </td>
 <td width="33%" align="center" valign="top">
 
-<b dir="ltr">BNB · BEP-20</b><br><sub dir="ltr">BNB Smart Chain</sub><br>&nbsp;<br>
-<img src="docs/QR/BNB.jpg" width="240" height="240" alt="BNB Smart Chain donation QR"><br>&nbsp;<br>
-<sub><sub>0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39</sub></sub>
+**BNB · BEP-20**<br>
+<sub>BNB Smart Chain</sub>
+
+<img src="docs/QR/BNB.jpg" width="220" height="220" alt="BNB · BEP-20 donation QR">
+
+```
+0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39
+```
 
 </td>
 <td width="33%" align="center" valign="top">
 
-<b dir="ltr">Rial · CoffeeBede</b><br><sub dir="ltr">Donate in rials</sub><br>&nbsp;<br>
-<a href="https://www.coffeebede.com/ariyand"><img src="docs/QR/coffeebede.png" width="240" height="240" alt="CoffeeBede donation QR"></a><br>&nbsp;<br>
-<a href="https://www.coffeebede.com/ariyand"><b dir="ltr">☕ Buy me a coffee</b></a><br><sub><sub><a href="https://www.coffeebede.com/ariyand"></a></sub></sub>
+**Rial · CoffeeBede**<br>
+<sub>Scan or tap the code</sub>
+
+<a href="https://www.coffeebede.com/ariyand"><img src="docs/QR/coffeebede.png" width="220" height="220" alt="Rial · CoffeeBede donation QR"></a>
+
+```
+https://www.coffeebede.com/ariyand
+```
 
 </td>
 </tr>
 </table>
 
-<sub dir="ltr">⚠️ Always choose the matching network in your wallet; a transfer on the wrong network can be lost.</sub>
+> ⚠️ For crypto, choose the matching network in your wallet; a transfer on the wrong network can be lost.
 
-</div>
+**Can’t donate?** ⭐ Star the repository, send the app to a friend who is learning a language, or [report a bug](https://github.com/AriyanD/SpeakCoach/issues). All of these help.
 
 ## App preview
 
@@ -339,43 +352,54 @@ Dark-theme screenshots are shown by default. Expand the section below to view th
 
 </details>
 
-## Support the project ☕
+## 💜 Keep SpeakCoach free and growing
 
-SpeakCoach is free and built in spare time. If it helps your practice and you would like to support further development:
+SpeakCoach is built in spare time, with no subscription. If it has helped you practise, you can support further development in whichever way suits you. **Any amount is appreciated.**
 
-<div align="center" dir="ltr">
-
-<table width="100%">
+<table dir="ltr" width="100%">
 <tr>
 <td width="33%" align="center" valign="top">
 
-<b dir="ltr">USDT · TRC-20</b><br><sub dir="ltr">TRON network</sub><br>&nbsp;<br>
-<img src="docs/QR/Tron.jpg" width="240" height="240" alt="TRON donation QR"><br>&nbsp;<br>
-<sub><sub>TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP</sub></sub>
+**USDT · TRC-20**<br>
+<sub>TRON network</sub>
+
+<img src="docs/QR/Tron.jpg" width="220" height="220" alt="USDT · TRC-20 donation QR">
+
+```
+TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP
+```
 
 </td>
 <td width="33%" align="center" valign="top">
 
-<b dir="ltr">BNB · BEP-20</b><br><sub dir="ltr">BNB Smart Chain</sub><br>&nbsp;<br>
-<img src="docs/QR/BNB.jpg" width="240" height="240" alt="BNB Smart Chain donation QR"><br>&nbsp;<br>
-<sub><sub>0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39</sub></sub>
+**BNB · BEP-20**<br>
+<sub>BNB Smart Chain</sub>
+
+<img src="docs/QR/BNB.jpg" width="220" height="220" alt="BNB · BEP-20 donation QR">
+
+```
+0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39
+```
 
 </td>
 <td width="33%" align="center" valign="top">
 
-<b dir="ltr">Rial · CoffeeBede</b><br><sub dir="ltr">Donate in rials</sub><br>&nbsp;<br>
-<a href="https://www.coffeebede.com/ariyand"><img src="docs/QR/coffeebede.png" width="240" height="240" alt="CoffeeBede donation QR"></a><br>&nbsp;<br>
-<a href="https://www.coffeebede.com/ariyand"><b dir="ltr">☕ Buy me a coffee</b></a><br><sub><sub><a href="https://www.coffeebede.com/ariyand"></a></sub></sub>
+**Rial · CoffeeBede**<br>
+<sub>Scan or tap the code</sub>
+
+<a href="https://www.coffeebede.com/ariyand"><img src="docs/QR/coffeebede.png" width="220" height="220" alt="Rial · CoffeeBede donation QR"></a>
+
+```
+https://www.coffeebede.com/ariyand
+```
 
 </td>
 </tr>
 </table>
 
-<sub dir="ltr">⚠️ Always choose the matching network in your wallet; a transfer on the wrong network can be lost.</sub>
+> ⚠️ For crypto, choose the matching network in your wallet; a transfer on the wrong network can be lost.
 
-</div>
-
-Support is entirely optional. Starring the repository, reporting bugs and sharing the app with a friend help just as much. 💜
+**Can’t donate?** ⭐ Star the repository, send the app to a friend who is learning a language, or [report a bug](https://github.com/AriyanD/SpeakCoach/issues). All of these help.
 
 ## License
 
