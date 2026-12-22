@@ -341,75 +341,6 @@ Dark-theme screenshots are shown by default. Expand the section below to view th
 
 </details>
 
-## 💜 Keep SpeakCoach free and growing
-
-SpeakCoach is built in spare time, with no subscription. If it has helped you practise, you can support further development in whichever way suits you. **Any amount is appreciated.**
-
-<table dir="ltr" width="100%">
-<tr>
-<td width="33%" align="center" valign="top">
-
-**USDT · TRC-20**<br>
-<sub>TRON network</sub>
-
-<img src="docs/QR/Tron.jpg" width="220" height="220" alt="USDT · TRC-20 donation QR">
-
-```
-TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP
-```
-
-</td>
-<td width="33%" align="center" valign="top">
-
-**BNB · BEP-20**<br>
-<sub>BNB Smart Chain</sub>
-
-<img src="docs/QR/BNB.jpg" width="220" height="220" alt="BNB · BEP-20 donation QR">
-
-```
-0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39
-```
-
-</td>
-<td width="33%" align="center" valign="top">
-
-**Rial · CoffeeBede**<br>
-<sub>Scan or tap the code</sub>
-
-<a href="https://www.coffeebede.com/ariyand"><img src="docs/QR/coffeebede.png" width="220" height="220" alt="Rial · CoffeeBede donation QR"></a>
-
-```
-https://www.coffeebede.com/ariyand
-```
-
-</td>
-</tr>
-</table>
-
-> ⚠️ For crypto, choose the matching network in your wallet; a transfer on the wrong network can be lost.
-
-**Can’t donate?** ⭐ Star the repository, send the app to a friend who is learning a language, or [report a bug](https://github.com/AriyanD/SpeakCoach/issues). All of these help.
-
-## License
-
-No license file has been added to this repository yet. Until one is added, all rights are reserved by the author.
-
-## FAQ
-
-**Is it really free?** Yes, there is no subscription. Online AI features use your own provider account, so that provider’s limits and pricing apply.
-
-**Does it work offline?** The sentence library and starter tests are built in, and neural voices work offline after you download a supported model. AI generation, IELTS evaluation and translation need an online provider.
-
-**Are the IELTS bands official?** No. They are practice estimates.
-
-**Is there an iPhone version?** No, SpeakCoach is for Android.
-
-<details>
-<summary><b>Which languages are supported?</b></summary>
-
-English, Spanish, French, Japanese, German, Korean, Italian, Chinese, Portuguese, Russian, Hindi, Arabic, Turkish, Dutch, Swedish, Indonesian, Vietnamese, Polish, Ukrainian, Greek, Romanian, Danish, Finnish, Czech, Hungarian, Croatian, Bulgarian, Slovak, Slovenian, Lithuanian, Latvian, Estonian and Persian.
-
-</details>
 <div align="center" dir="ltr">
 
 ### 💜 Support SpeakCoach
@@ -468,3 +399,4 @@ No license file has been added to this repository yet. Until one is added, all r
 English, Spanish, French, Japanese, German, Korean, Italian, Chinese, Portuguese, Russian, Hindi, Arabic, Turkish, Dutch, Swedish, Indonesian, Vietnamese, Polish, Ukrainian, Greek, Romanian, Danish, Finnish, Czech, Hungarian, Croatian, Bulgarian, Slovak, Slovenian, Lithuanian, Latvian, Estonian and Persian.
 
 </details>
+<div align="center" dir="ltr">
