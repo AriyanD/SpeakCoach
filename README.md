@@ -89,7 +89,7 @@ Shadowing practice supports **33 languages:** English, Spanish, French, Japanese
 ## Features
 
 <p align="center">
-  <img src="docs/screenshots/light-0-shadowing.jpg" alt="SpeakCoach Shadowing practice screen" width="720">
+  <img src="docs/screenshots/light-0-shadowing.jpg" alt="SpeakCoach Shadowing practice screen" height="480">
 </p>
 
 ### Shadowing
@@ -105,7 +105,7 @@ Shadowing practice supports **33 languages:** English, Spanish, French, Japanese
 - **Fast replays:** AI voice audio for the active set is saved on your phone, so sentences you already heard play again instantly, even after restarting the app. Upcoming sentences are fetched in the background in groups of four as you progress (can be switched off in Settings to save quota).
 
 <p align="center">
-  <img src="docs/screenshots/light-0-IELTS.jpg" alt="SpeakCoach IELTS Speaking screen" width="720">
+  <img src="docs/screenshots/light-0-IELTS.jpg" alt="SpeakCoach IELTS Speaking screen" height="480">
 </p>
 
 ### IELTS Speaking
@@ -118,7 +118,7 @@ Shadowing practice supports **33 languages:** English, Spanish, French, Japanese
 - Interrupted sessions keep your answers so you can retry evaluation later.
 
 <p align="center">
-  <img src="docs/screenshots/light-0-IELTS-Result.jpg" alt="SpeakCoach IELTS evaluation result screen" width="720">
+  <img src="docs/screenshots/light-0-IELTS-Result.jpg" alt="SpeakCoach IELTS evaluation result screen" height="480">
 </p>
 
 ### Flexible AI, with fallbacks
@@ -221,9 +221,10 @@ TypeScript · vanilla DOM UI · Vite · Capacitor 6 (Android) · Vitest · GitHu
 - [Changelog and upcoming release notes](CHANGELOG.md)
 - [Mobile preview in the browser](MOBILE_PREVIEW.md)
 
-## Screenshot gallery
+<details>
+<summary><b>Screenshot gallery</b> — browse dark and light themes</summary>
 
-Dark-theme screenshots are shown by default. Expand the section below to view the light-theme versions.
+Dark-theme screenshots are shown first; expand the light-theme subsection to view the alternate versions.
 
 ### Shadowing
 
@@ -341,6 +342,8 @@ Dark-theme screenshots are shown by default. Expand the section below to view th
 
 </details>
 
+</details>
+
 <div align="center" dir="ltr">
 
 ### 💜 Support SpeakCoach
@@ -379,10 +382,6 @@ Dark-theme screenshots are shown by default. Expand the section below to view th
 
 </div>
 
-## License
-
-No license file has been added to this repository yet. Until one is added, all rights are reserved by the author.
-
 ## FAQ
 
 **Is it really free?** Yes, there is no subscription. Online AI features use your own provider account, so that provider’s limits and pricing apply.
@@ -399,3 +398,7 @@ No license file has been added to this repository yet. Until one is added, all r
 English, Spanish, French, Japanese, German, Korean, Italian, Chinese, Portuguese, Russian, Hindi, Arabic, Turkish, Dutch, Swedish, Indonesian, Vietnamese, Polish, Ukrainian, Greek, Romanian, Danish, Finnish, Czech, Hungarian, Croatian, Bulgarian, Slovak, Slovenian, Lithuanian, Latvian, Estonian and Persian.
 
 </details>
+
+## License
+
+No license file has been added to this repository yet. Until one is added, all rights are reserved by the author.
