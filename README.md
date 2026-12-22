@@ -33,54 +33,43 @@ Shadowing practice supports **33 languages:** English, Spanish, French, Japanese
 
 <a id="support"></a>
 
-## 💜 Keep SpeakCoach free and growing
+<div align="center" dir="ltr">
 
-SpeakCoach is built in spare time, with no subscription. If it has helped you practise, you can support further development in whichever way suits you. **Any amount is appreciated.**
+### 💜 Support SpeakCoach
 
-<table dir="ltr" width="100%">
+<sub dir="ltr">SpeakCoach is free and built in spare time. If it helps your practice and you would like to support further development:</sub>
+
+<sub dir="ltr">⭐ Can't donate? You can still support SpeakCoach by starring this repository, sharing the app with someone learning a language, or reporting a bug. Every bit of support helps!</sub>
+
+<table width="100%">
 <tr>
 <td width="33%" align="center" valign="top">
 
-**USDT · TRC-20**<br>
-<sub>TRON network</sub>
-
-<img src="docs/QR/Tron.jpg" width="220" height="220" alt="USDT · TRC-20 donation QR">
-
-```
-TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP
-```
+<b dir="ltr">USDT · TRC-20</b><br><sub dir="ltr">TRON network</sub><br>&nbsp;<br>
+<img src="docs/QR/Tron.jpg" width="240" height="240" alt="TRON donation QR"><br>&nbsp;<br>
+<sub><sub>TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP</sub></sub>
 
 </td>
 <td width="33%" align="center" valign="top">
 
-**BNB · BEP-20**<br>
-<sub>BNB Smart Chain</sub>
-
-<img src="docs/QR/BNB.jpg" width="220" height="220" alt="BNB · BEP-20 donation QR">
-
-```
-0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39
-```
+<b dir="ltr">BNB · BEP-20</b><br><sub dir="ltr">BNB Smart Chain</sub><br>&nbsp;<br>
+<img src="docs/QR/BNB.jpg" width="240" height="240" alt="BNB Smart Chain donation QR"><br>&nbsp;<br>
+<sub><sub>0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39</sub></sub>
 
 </td>
 <td width="33%" align="center" valign="top">
 
-**Rial · CoffeeBede**<br>
-<sub>Scan or tap the code</sub>
-
-<a href="https://www.coffeebede.com/ariyand"><img src="docs/QR/coffeebede.png" width="220" height="220" alt="Rial · CoffeeBede donation QR"></a>
-
-```
-https://www.coffeebede.com/ariyand
-```
+<b dir="ltr">Rial · CoffeeBede</b><br><sub dir="ltr">Donate in rials</sub><br>&nbsp;<br>
+<a href="https://www.coffeebede.com/ariyand"><img src="docs/QR/coffeebede.png" width="240" height="240" alt="CoffeeBede donation QR"></a><br>&nbsp;<br>
+<a href="https://www.coffeebede.com/ariyand"><b dir="ltr">☕ Buy me a coffee</b></a><br><sub><sub><a href="https://www.coffeebede.com/ariyand"></a></sub></sub>
 
 </td>
 </tr>
 </table>
 
-> ⚠️ For crypto, choose the matching network in your wallet; a transfer on the wrong network can be lost.
+<sub dir="ltr">⚠️ Always choose the matching network in your wallet; a transfer on the wrong network can be lost.</sub>
 
-**Can’t donate?** ⭐ Star the repository, send the app to a friend who is learning a language, or [report a bug](https://github.com/AriyanD/SpeakCoach/issues). All of these help.
+</div>
 
 ## App preview
 
@@ -400,6 +389,64 @@ https://www.coffeebede.com/ariyand
 > ⚠️ For crypto, choose the matching network in your wallet; a transfer on the wrong network can be lost.
 
 **Can’t donate?** ⭐ Star the repository, send the app to a friend who is learning a language, or [report a bug](https://github.com/AriyanD/SpeakCoach/issues). All of these help.
+
+## License
+
+No license file has been added to this repository yet. Until one is added, all rights are reserved by the author.
+
+## FAQ
+
+**Is it really free?** Yes, there is no subscription. Online AI features use your own provider account, so that provider’s limits and pricing apply.
+
+**Does it work offline?** The sentence library and starter tests are built in, and neural voices work offline after you download a supported model. AI generation, IELTS evaluation and translation need an online provider.
+
+**Are the IELTS bands official?** No. They are practice estimates.
+
+**Is there an iPhone version?** No, SpeakCoach is for Android.
+
+<details>
+<summary><b>Which languages are supported?</b></summary>
+
+English, Spanish, French, Japanese, German, Korean, Italian, Chinese, Portuguese, Russian, Hindi, Arabic, Turkish, Dutch, Swedish, Indonesian, Vietnamese, Polish, Ukrainian, Greek, Romanian, Danish, Finnish, Czech, Hungarian, Croatian, Bulgarian, Slovak, Slovenian, Lithuanian, Latvian, Estonian and Persian.
+
+</details>
+<div align="center" dir="ltr">
+
+### 💜 Support SpeakCoach
+
+<sub dir="ltr">SpeakCoach is free and built in spare time. If it helps your practice and you would like to support further development:</sub>
+
+<sub dir="ltr">⭐ Can't donate? You can still support SpeakCoach by starring this repository, sharing the app with someone learning a language, or reporting a bug. Every bit of support helps!</sub>
+
+<table width="100%">
+<tr>
+<td width="33%" align="center" valign="top">
+
+<b dir="ltr">USDT · TRC-20</b><br><sub dir="ltr">TRON network</sub><br>&nbsp;<br>
+<img src="docs/QR/Tron.jpg" width="240" height="240" alt="TRON donation QR"><br>&nbsp;<br>
+<sub><sub>TA1Sy5jxd1EM6tMiuAV186ginYpVCdE6TP</sub></sub>
+
+</td>
+<td width="33%" align="center" valign="top">
+
+<b dir="ltr">BNB · BEP-20</b><br><sub dir="ltr">BNB Smart Chain</sub><br>&nbsp;<br>
+<img src="docs/QR/BNB.jpg" width="240" height="240" alt="BNB Smart Chain donation QR"><br>&nbsp;<br>
+<sub><sub>0x8417CBbeafDB90Cd92105DEA44eEEb2434901b39</sub></sub>
+
+</td>
+<td width="33%" align="center" valign="top">
+
+<b dir="ltr">Rial · CoffeeBede</b><br><sub dir="ltr">Donate in rials</sub><br>&nbsp;<br>
+<a href="https://www.coffeebede.com/ariyand"><img src="docs/QR/coffeebede.png" width="240" height="240" alt="CoffeeBede donation QR"></a><br>&nbsp;<br>
+<a href="https://www.coffeebede.com/ariyand"><b dir="ltr">☕ Buy me a coffee</b></a><br><sub><sub><a href="https://www.coffeebede.com/ariyand"></a></sub></sub>
+
+</td>
+</tr>
+</table>
+
+<sub dir="ltr">⚠️ Always choose the matching network in your wallet; a transfer on the wrong network can be lost.</sub>
+
+</div>
 
 ## License
 
