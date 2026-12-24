@@ -30,10 +30,23 @@ public class BackupExportPlugin extends Plugin {
             call.reject("A file name is required.");
             return;
         }
-        if (call.getString("contents") == null) {
+        String contents = call.getString("contents");
+        if (contents == null) {
             call.reject("Backup contents are missing.");
             return;
         }
+
+        // Capacitor writes the pending call's data into the Activity's saved instance state
+        // while the file picker is open. A large backup there exceeds Android's Binder limit
+        // (TransactionTooLargeException), so stage it on disk and drop it from the call.
+        try (OutputStream staged = new FileOutputStream(backupTempFile())) {
+            staged.write(contents.getBytes(StandardCharsets.UTF_8));
+        } catch (Exception error) {
+            backupTempFile().delete();
+            call.reject("Could not prepare the backup: " + error.getMessage(), error);
+            return;
+        }
+        call.getData().remove("contents");
 
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -46,18 +59,23 @@ public class BackupExportPlugin extends Plugin {
     private void handleSaveResult(PluginCall call, ActivityResult result) {
         if (call == null) return;
         if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
+            backupTempFile().delete();
             call.reject("Save cancelled.");
             return;
         }
         Uri uri = result.getData().getData();
         if (uri == null) {
+            backupTempFile().delete();
             call.reject("No destination was selected.");
             return;
         }
-        try (OutputStream output = getContext().getContentResolver().openOutputStream(uri)) {
+        // Open the staged file first so a missing file never leaves a partial write behind.
+        try (InputStream input = new FileInputStream(backupTempFile());
+             OutputStream output = getContext().getContentResolver().openOutputStream(uri)) {
             if (output == null) throw new IllegalStateException("Could not open the selected destination.");
-            String contents = call.getString("contents", "");
-            output.write(contents.getBytes(StandardCharsets.UTF_8));
+            byte[] buffer = new byte[65536];
+            int read;
+            while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
             output.flush();
             JSObject resultData = new JSObject();
             resultData.put("uri", uri.toString());
@@ -65,7 +83,14 @@ public class BackupExportPlugin extends Plugin {
             call.resolve(resultData);
         } catch (Exception error) {
             call.reject("Could not save the backup: " + error.getMessage(), error);
+        } finally {
+            // AI-settings backups can contain API keys; do not keep the staged copy.
+            backupTempFile().delete();
         }
+    }
+
+    private File backupTempFile() {
+        return new File(getContext().getCacheDir(), "backup-export.json");
     }
 
     private File audioTempFile() {
