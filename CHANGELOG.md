@@ -1,3 +1,19 @@
+## 1.5.0 — 2026-12-25
+
+### Added
+- IELTS Speaking sessions now retain recorded candidate-answer audio and examiner-question audio for the five most recent saved tests on the device.
+- Added a full-session WAV export that combines the available recorded answers with the corresponding question audio, ready to save or share for external feedback.
+- Added clearer guidance on using an external chatbot to review copied answers or an exported audio recording when an IELTS evaluation API is unavailable.
+- Added storage-capacity notices for IELTS question batches and Shadowing sentence sets, explaining when the oldest generated content will be replaced.
+
+### Improved
+- Added one-handed Shadowing controls with quick Play, Record and Next actions, plus clearer physical left/right control placement in RTL layouts.
+- Refined Shadowing and Settings spacing, mobile controls, and Persian translations.
+- Improved IELTS audio retention cleanup when test history entries are deleted or replaced.
+
+### Compatibility
+- Requires Android 6.0 (API 23) or newer. Android 5.1 (API 22) and older are not supported.
+
 ## 1.4.6 — 2026-12-14
 
 ### Fixed
