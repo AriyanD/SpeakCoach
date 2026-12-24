@@ -1,3 +1,9 @@
+## 1.5.1 — 2026-12-25
+
+### Fixed
+- Fixed Android backup export crashes with large backups by staging the JSON in the app cache before opening the document picker, then streaming it to the selected destination in chunks.
+- Removed the staged backup file after save, cancellation or failure so temporary copies of potentially sensitive backup data are not retained.
+
 ## 1.5.0 — 2026-12-25
 
 ### Added
