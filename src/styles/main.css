@@ -4857,3 +4857,6 @@ html.sc-session-focus .bottom-nav { display: none !important; }
 }
 
 .api-health-lamp-popover .is-fallback { color:var(--success); }
+
+/* Side gutter between every section card and the screen edge. */
+#app .view-container { padding-inline: 14px; }

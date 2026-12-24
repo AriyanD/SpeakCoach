@@ -926,6 +926,8 @@ export async function speakSentenceWithTierFallback(
     locale?: string;
     shadowingSetAudio?: { setId: string; generation: number; kind: 'sentence' | 'extra' };
     onSynthesisStart?: () => void;
+    /** Receives the generated audio (not called for the Android system voice). */
+    onAudio?: (dataUrl: string) => void;
   }
 ): Promise<SpeakResult> {
   // Stop the previous utterance once, before taking this request's generation token.
@@ -1037,6 +1039,7 @@ export async function speakSentenceWithTierFallback(
       if (playbackGeneration !== activePlaybackGeneration) { offlinePlaybackCancelled = true; return null; }
       const setAudio = options?.shadowingSetAudio;
       if (setAudio && audio.persistedToActiveSet) markActiveSetAudioPlaying(setAudio.setId, audio.hash);
+      options?.onAudio?.(audio.dataUrl);
       try { await playAudioDataUrl(audio.dataUrl, playbackRate, 60000, options?.onPlaybackStart, false, playbackGeneration); }
       finally { if (setAudio && audio.persistedToActiveSet) await releaseActiveSetAudioPlaying(setAudio.setId, audio.hash); }
       if (playbackGeneration !== activePlaybackGeneration) { offlinePlaybackCancelled = true; return null; }
@@ -1089,6 +1092,7 @@ export async function speakSentenceWithTierFallback(
       usedProviderConfig.current = { config: attempt.config, account: attempt.account };
       const { dataUrl, fromCache, cacheHash, persistedToActiveSet } = attempt.result;
       activeSetAudioHash = cacheHash;
+      options?.onAudio?.(dataUrl);
       if (options?.shadowingSetAudio) {
         const activeSet = await getActiveShadowingAudioSet();
         if (activeSet.setId !== options.shadowingSetAudio.setId || activeSet.generation !== options.shadowingSetAudio.generation) return true;

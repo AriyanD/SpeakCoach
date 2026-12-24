@@ -155,7 +155,6 @@
 .sc-ui.sc-shadowing .sh-player-icon-btn { flex: none; width: 48px; min-width: 48px; padding: 0; }
 .sc-ui.sc-shadowing .sh-play-main-btn { flex: 1 1 auto; width: auto; min-width: 0; background: var(--sc-accent); border-color: transparent; color: var(--sc-on-accent); }
 .sc-ui.sc-shadowing .sh-slow-btn { order: 4; }
-.sc-ui.sc-shadowing .sh-autoplay-toggle { order: 5; }
 .sc-ui.sc-shadowing .sh-autoplay-toggle[aria-pressed="true"], .sc-ui.sc-shadowing .sh-slow-btn.is-playing { border-color: var(--sc-accent); background: var(--sc-accent-soft); color: var(--sc-accent); }
 /* Loading ring for the slow-playback button. A full faint track plus a bright head keeps the glyph symmetrical
    (a ring with one transparent side looked shifted left), and auto margins centre it in the button. */
@@ -842,3 +841,28 @@
   line-height: 21px;
   overflow-wrap: anywhere;
 }
+
+/* Physical left/right positions must not flip in the right-to-left UI. */
+.sc-ui.sc-shadowing .sh-player-controls, .sc-ui.sc-shadowing .sh-record-controls { direction: ltr; }
+.sc-ui.sc-shadowing .sh-playback-error-popup { unicode-bidi: plaintext; }
+/* Same 8px pull-out as the other section headings, so the icons line up. */
+.sc-ui.sc-shadowing .sc-exercise-card > .sh-exercise-heading { margin: 0 -8px; }
+/* One-hand buttons beside Record */
+.sc-ui.sc-shadowing .sh-record-controls { gap: 8px; }
+.sc-ui.sc-shadowing #sh-record-btn { min-width: 0; }
+.sc-ui.sc-shadowing .sh-record-controls .btn.sh-quick-btn { flex: 0 0 56px; width: 56px; min-width: 56px; min-height: 52px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 14px; }
+.sc-ui.sc-shadowing .sh-record-controls .sh-quick-btn svg { width: 26px; height: 26px; flex: none; margin: 0; }
+/* Play / stop / next glyphs are solid; the stroke keeps the bar of the "next" glyph visible. */
+.sc-ui.sc-shadowing .sh-record-controls .sh-quick-btn svg.sh-inline-icon { fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.sc-ui.sc-shadowing .sh-record-controls .sh-quick-btn[data-mode="stop"] svg.sh-inline-icon,
+.sc-ui.sc-shadowing .sh-record-controls .sh-quick-btn[data-mode="playing"] svg.sh-inline-icon { width: 34px; height: 34px; }
+/* Stop glyphs are solid squares, both on the one-hand buttons and on the main play button. */
+.sc-ui.sc-shadowing .sh-record-controls .sh-quick-btn[data-mode="stop"] svg,
+.sc-ui.sc-shadowing .sh-record-controls .sh-quick-btn[data-mode="playing"] svg,
+.sc-ui.sc-shadowing #sh-play-normal-btn.is-playing svg { fill: currentColor; stroke: currentColor; }
+.sc-ui.sc-shadowing .sh-record-controls .btn.sh-quick-btn[data-mode="play"], .sc-ui.sc-shadowing .sh-record-controls .btn.sh-quick-btn[data-mode="playing"] { background-color: var(--sc-accent); border-color: transparent; color: var(--sc-on-accent); }
+.sc-ui.sc-shadowing .sh-record-controls .btn.sh-quick-btn[data-mode="record"], .sc-ui.sc-shadowing .sh-record-controls .btn.sh-quick-btn[data-mode="stop"] { background-color: var(--sc-danger); border-color: transparent; color: var(--sc-on-danger); }
+.sc-ui.sc-shadowing .sh-record-controls .btn.sh-quick-btn:disabled { opacity: .45; }
+/* Storage-full notice */
+.sc-ui.sc-shadowing .sh-capacity-notice, .sc-ui.sc-ielts .ielts-capacity-notice { margin: 8px 0 0; color: var(--sc-warning); font-size: 12px; line-height: 18px; font-weight: 600; }
+.sc-ui.sc-ielts .ielts-capacity-notice[hidden] { display: none; }

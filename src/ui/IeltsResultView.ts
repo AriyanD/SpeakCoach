@@ -16,6 +16,7 @@ import {
   getRingSegmentFills,
   isSkippedAnswer
 } from './ieltsResultHelpers';
+import { buildIeltsRecordingWav, countRecordedAnswers, saveIeltsRecording } from '../services/ieltsSessionAudio';
 
 export interface IeltsResultViewCallbacks {
   /** Opens the IELTS question library so the learner can start another test ("Return to menu"). */
@@ -189,6 +190,7 @@ export function renderIeltsResultView(
           <span id="ielts-copy-export-label">Copy all</span>
         </button>
       </div>
+      <p class="irv-chatbot-tip">You may not have set up, or have access to, a suitable API. Copying all your answers into a common chatbot such as ChatGPT or Claude can give you a better evaluation: copy the answers and ask the chatbot to evaluate them.</p>
       <p class="irv-copy-status" id="ielts-copy-export-status" role="status" aria-live="polite"></p>
       <div class="irv-stack">
         ${record.answers.map((answer, index) => {
@@ -207,6 +209,41 @@ export function renderIeltsResultView(
       </div>
     </section>
   ` : '';
+
+  const audioHtml = record.answers.length > 0 ? `
+    <section class="irv-card" id="result-recordings" aria-labelledby="irv-recordings-title">
+      <h2 class="irv-title" id="irv-recordings-title">Recorded answers</h2>
+      <p class="irv-audio-note">The recorded audio of your last 5 tests is saved on this device and stays after you close the app. When a 6th test is saved, the oldest recording is deleted. Download any file you want to keep longer.</p>
+      <p class="irv-chatbot-tip">You may not have set up, or have access to, a suitable API. A common chatbot such as ChatGPT or Claude may give you a better evaluation. Some chatbots can assess an audio file more accurately, so you can upload this audio file instead of copying the text.</p>
+      <button type="button" class="btn btn-primary irv-wide" id="ielts-download-audio-btn" disabled>Download full audio file</button>
+      <p class="irv-copy-status" id="ielts-download-audio-status" role="status"></p>
+    </section>
+  ` : '';
+
+  const attachAudioHandler = (): void => {
+    const button = container.querySelector<HTMLButtonElement>('#ielts-download-audio-btn');
+    const status = container.querySelector<HTMLElement>('#ielts-download-audio-status');
+    if (button) void countRecordedAnswers(record.answers).then(recorded => {
+      button.disabled = recorded === 0;
+      if (status) status.textContent = recorded === 0
+        ? 'No audio is available for this test. Audio is saved for the last 5 tests, and only when online speech-to-text is used.'
+        : recorded < record.answers.length ? 'Some answers have no recorded audio and will be left out.' : '';
+    });
+    button?.addEventListener('click', async () => {
+      button.disabled = true;
+      if (status) status.textContent = 'Preparing the audio file…';
+      try {
+        const wav = await buildIeltsRecordingWav(record.answers);
+        await saveIeltsRecording(wav, `speakcoach-ielts-${new Date(record.timestamp).toISOString().slice(0, 10)}.wav`);
+        if (status) status.textContent = 'Audio file saved.';
+      } catch (error) {
+        console.warn('[SpeakCoach] Could not save the IELTS recording.', error);
+        if (status) status.textContent = 'The audio file was not saved. Please try again.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  };
 
   const attachCopyHandler = (): void => {
     const button = container.querySelector<HTMLButtonElement>('#ielts-copy-export-btn');
@@ -542,6 +579,7 @@ export function renderIeltsResultView(
 
   const attachCommonHandlers = (): void => {
     attachCopyHandler();
+    attachAudioHandler();
     attachReevaluationHandlers();
     // "Return to menu" opens the IELTS question library, where another test can be started.
     container.querySelector<HTMLButtonElement>('#result-menu-btn')?.addEventListener('click', () => {
@@ -625,6 +663,7 @@ export function renderIeltsResultView(
         ${vocabHtml}
         ${statsHtml}
         ${modelAnswersHtml}
+        ${audioHtml}
         ${transcriptsHtml}
         ${errorReason ? '' : reevaluateCardHtml(false)}
         ${actionsHtml}
@@ -653,6 +692,7 @@ export function renderIeltsResultView(
       ${vocabHtml}
       ${objectiveStatsHtml}
       ${modelAnswersHtml}
+      ${audioHtml}
       ${transcriptsHtml}
       ${reevaluateCardHtml(true)}
       ${actionsHtml}

@@ -47,7 +47,7 @@ A successful provider connection test confirms the tested endpoint responded. It
 
 ## Application identity
 
-The application name is **SpeakCoach**. The standalone Android application ID is `com.ariyand.speakcoach`. The **initial public release** was `1.0.0` (`versionCode` 1); the current app version in the repository is `1.4.5` (`versionCode` 29). This is a new installation identity; it is not intended to update an earlier development build. Future SpeakCoach updates are checked against the public GitHub Releases page for `AriyanD/SpeakCoach` and are downloaded and installed only after the user confirms the Android installer prompts. The updater verifies the downloaded APK against the SHA-256 digest published by GitHub before opening Android's package installer. Android may require the user to allow installs from SpeakCoach. All future APKs must retain this application ID and be signed with the same private release keystore.
+The application name is **SpeakCoach**. The standalone Android application ID is `com.ariyand.speakcoach`. The **initial public release** was `1.0.0` (`versionCode` 1); the current app version in the repository is `1.5.0` (`versionCode` 31). This is a new installation identity; it is not intended to update an earlier development build. Future SpeakCoach updates are checked against the public GitHub Releases page for `AriyanD/SpeakCoach` and are downloaded and installed only after the user confirms the Android installer prompts. The updater verifies the downloaded APK against the SHA-256 digest published by GitHub before opening Android's package installer. Android may require the user to allow installs from SpeakCoach. All future APKs must retain this application ID and be signed with the same private release keystore.
 
 ## In-app updates
 
@@ -98,7 +98,7 @@ A release APK must be signed with the same keystore on every release to support 
 - `SPEAKCOACH_RELEASE_KEY_ALIAS`: key alias.
 - `SPEAKCOACH_RELEASE_KEY_PASSWORD`: key password.
 
-Do not commit the keystore or passwords. Before each future release, keep `package.json`, `src/config/appVersion.ts`, and Android `versionName` synchronized with the `vX.Y.Z` tag, and increment Android `versionCode` for every update. All four secrets are required to build and attach the stable-signed APK to a draft GitHub Release. Ordinary branch builds can still upload a debug APK and an unsigned release artifact, but a version tag fails safely unless stable signing is configured. Never lose the keystore or its passwords: every future APK update must use the same application ID and signing certificate. The in-app updater checks for a newer full Release and will not install an unsigned workflow artifact.
+Do not commit the keystore or passwords. For each release, keep `package.json`, `src/config/appVersion.ts`, and Android `versionName` synchronized with the `vX.Y.Z` tag, and increment Android `versionCode` for every update. All four secrets are required to build and attach the stable-signed APK to a draft GitHub Release. Ordinary branch builds can still upload a debug APK and an unsigned release artifact, but a version tag fails safely unless stable signing is configured. Never lose the keystore or its passwords: every future APK update must use the same application ID and signing certificate. The in-app updater checks for a newer full Release and will not install an unsigned workflow artifact.
 
 
 ## Backup safety

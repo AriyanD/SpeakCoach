@@ -180,3 +180,6 @@ html[data-theme="dark"] .irv-source-btn.is-active { color: var(--accent); }
   .irv-actions { grid-template-columns: 1fr; }
   .irv-source-btn { font-size: 12px; padding: 6px 4px; }
 }
+
+.irv-audio-note { margin: 6px 0; font-size: 12px; font-weight: 600; line-height: 1.6; color: #FFD60A; background: #26262B; padding: 8px 10px; border-radius: 10px; }
+.irv-chatbot-tip { margin: 6px 0; font-size: 12px; line-height: 1.6; color: var(--text-secondary); }

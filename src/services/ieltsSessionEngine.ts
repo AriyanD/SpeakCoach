@@ -60,6 +60,8 @@ export type IeltsStepType =
   | 'part2_talk'
   | 'part3_question';
 
+import { rememberAnswerAudio, rememberQuestionAudio } from './ieltsSessionAudio';
+
 export interface CanonicalIeltsQuestion {
   id: string;
   part: 1 | 2 | 3;
@@ -467,6 +469,7 @@ export class IeltsSessionController {
     try {
       const voiceResult = await speakSentenceWithTierFallback(promptText, {
         rate: 1.0,
+        onAudio: dataUrl => void rememberQuestionAudio(step.canonicalQuestion?.id ?? step.questionId, dataUrl),
         onPlaybackStart: () => {
           if (!this.isSessionActive || this.stepRunToken !== token || this.examinerAudioStarted) return;
           this.examinerAudioStarted = true;
@@ -727,6 +730,7 @@ export class IeltsSessionController {
             ? finalConfidence
             : undefined;
 
+        void rememberAnswerAudio(canonical.id, finalTranscript, rec.durationMs, rec.wavBase64);
         this.completedAnswers.push({
           questionId: canonical.id,
           part: canonical.part,

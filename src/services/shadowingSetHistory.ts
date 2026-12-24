@@ -163,6 +163,11 @@ export function selectShadowingSentence(
   };
 }
 
+/** Total sets (built-in + generated) kept per difficulty. */
+export function maxShadowingSets(difficulty: ShadowingDifficulty): number {
+  return difficulty === 'ielts' ? 15 : MAX_SHADOWING_SETS_PER_DIFFICULTY;
+}
+
 export function appendShadowingSet(
   history: ShadowingSetHistory,
   difficulty: ShadowingDifficulty,
@@ -180,7 +185,7 @@ export function appendShadowingSet(
   ];
   // Keep the offline starter bank available; rotate only generated sets when the history is full.
   // IELTS now ships with five offline starters; allow up to fifteen total sets there.
-  const maxSets = difficulty === 'ielts' ? 15 : MAX_SHADOWING_SETS_PER_DIFFICULTY;
+  const maxSets = maxShadowingSets(difficulty);
   const remainingAiSlots = Math.max(0, maxSets - builtInSets.length);
   const retainedAiSets = remainingAiSlots > 0 ? aiSets.slice(-remainingAiSlots) : [];
   const nextSets: ShadowingSentenceSet[] = [...builtInSets, ...retainedAiSets];

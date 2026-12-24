@@ -186,6 +186,12 @@ export function restorePreviousIeltsQuestionSets(): StoredIeltsQuestionSet[] | n
   return previous.sets;
 }
 
+/** True when the next generation will push the oldest one out of storage. */
+export function willReplaceOldestIeltsGeneration(): boolean {
+  const generations = getIeltsQuestionGenerations();
+  return generations.length >= MAX_GENERATIONS && generations[generations.length - 1].sets.length >= SETS_PER_GENERATION;
+}
+
 export function addIeltsQuestionSets(
   incoming: Array<{ plan: IeltsTestSessionPlan; providerName?: string; modelName?: string }>
 ): StoredIeltsQuestionSet[] {
