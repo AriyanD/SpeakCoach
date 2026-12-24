@@ -4857,3 +4857,6 @@ html.sc-session-focus .bottom-nav { display: none !important; }
 }
 
 .api-health-lamp-popover .is-fallback { color:var(--success); }
+
+/* Narrower side gutters give every section card more width. */
+#app .view-container { padding-inline: 6px; }

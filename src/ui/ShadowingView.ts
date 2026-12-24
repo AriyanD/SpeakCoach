@@ -4,7 +4,7 @@ import { getTranslationLanguageLabel, renderTranslationLanguageOptions } from '.
 import { escapeHtml } from './shared/html';
 import { bindApiHealthLamps, renderApiHealthLamp, setApiHealthLampFallbackAvailability } from './shared/apiHealthLamp';
 import { isBuiltInVoiceGeneratorAvailable } from '../services/offlineTtsService';
-import {
+import { maxShadowingSets,
   appendShadowingSet,
   getActiveShadowingSet,
   moveShadowingSet,
@@ -147,6 +147,11 @@ const state: ShadowingState = {
 let sentenceSetHistory: ShadowingSetHistory | null = null;
 let sentenceSetHistoryPromise: Promise<ShadowingSetHistory> | null = null;
 let sentenceLanguageHistories: ShadowingLanguageHistories = {};
+let capacityNotice: number | null = null;
+let capacityNoticeTimer: ReturnType<typeof setTimeout> | null = null;
+// One-hand button: the next action it performs.
+let quickStep: 'play' | 'record' | 'next' = 'play';
+
 const AUTOPLAY_NOTICE_DISMISSED_KEY = 'speakcoach_shadowing_autoplay_notice_dismissed_v1';
 let autoPlayNoticeDismissedInSession = false;
 function isAutoPlayNoticeDismissed(): boolean {
@@ -475,6 +480,7 @@ function setShadowingCaptureControlsDisabled(container: HTMLElement, disabled: b
 }
 
 function clearAttemptState(): void {
+  quickStep = 'play';
   clearShadowingRecordingTimer();
   state.navigationNotice = null;
   state.recognizerOutputNotice = null;
@@ -485,6 +491,20 @@ function clearAttemptState(): void {
   state.emptyAttemptError = null;
   state.lastRecording = null;
   state.lastReport = null;
+}
+
+type QuickMode = 'play' | 'playing' | 'record' | 'stop' | 'next';
+
+function renderQuickButton(side: 'left' | 'right', mode: QuickMode, disabled: boolean): string {
+  const [label, classes, icon] = {
+    play: ['play sentence', 'btn-primary sh-play-main-btn', '<path d="m8 5 11 7-11 7z"/>'],
+    playing: ['stop playback', 'btn-primary sh-play-main-btn is-playing', '<path d="M7 7h10v10H7z"/>'],
+    record: ['record', 'btn-record', ''],
+    stop: ['stop and score', 'btn-record is-recording', '<path d="M7 7h10v10H7z"/>'],
+    next: ['next sentence', 'btn-secondary', '<path d="M19 5v14M5 5l10 7L5 19z"/>']
+  }[mode];
+  const name = `${side === 'left' ? 'Left' : 'Right'} hand: ${label}`;
+  return `<button type="button" class="btn sh-quick-btn ${classes}" id="sh-quick-${side}" data-mode="${mode}" aria-label="${name}" title="${name}" ${disabled ? 'disabled' : ''}>${icon ? `<svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>` : stitchIcon('mic')}</button>`;
 }
 
 function renderReplayButtons(hasRecording: boolean, audioBusy: boolean, playbackActive: boolean): string {
@@ -939,6 +959,9 @@ export function renderShadowingView(
       body: 'A recent audio request failed. Check the provider, the exact model name and the endpoint, and confirm the API supports that operation (speech output or transcription). API 2 may use the same provider as API 1, so it is not always an independent fallback, and a passing connection test does not prove both directions work.'
     });
   }
+  const quickMode: QuickMode = state.activeModelPlayback ? 'playing' : isRec ? 'stop' : quickStep;
+  const quickDisabled = !hasSentence || shadowingIsStopping ||
+    (quickMode !== 'playing' && quickMode !== 'stop' && (isAudioCaptureBusy() || isAudioPlaybackActive()));
   clearShadowingScrollRails(container);
   container.innerHTML = `
     <div class="shadowing-page shadowing-main-card sc-ui sc-shadowing">
@@ -1004,6 +1027,7 @@ export function renderShadowingView(
         ${state.aiGenerationError ? `<div class="status-box fail ai-generation-error" id="sh-ai-generation-error" role="alert"><p>Could not generate a new sentence set. Check your connection and Question &amp; Sentence Generator API settings, then try again.</p><details><summary>Click for technical details</summary><p>${escapeHtml(state.aiGenerationError)}</p></details></div>` : ''}
       </div>
       </div>
+      ${capacityNotice ? `<p class="sh-capacity-notice" role="status">Storage holds up to ${capacityNotice} sentence sets. It is full, so the count stays at ${capacityNotice}: each new set replaces the oldest generated one.</p>` : ''}
       </section>
 
       
@@ -1021,11 +1045,6 @@ export function renderShadowingView(
 
       <div class="btn-row sh-player-controls" aria-label="Sentence playback controls">
         ${state.playbackPopupError ? `<div class="sh-playback-error-popup" id="sh-playback-error-popup" role="alert" aria-live="assertive">${escapeHtml(state.playbackPopupError)}</div>` : ''}
-        <button type="button" class="btn btn-secondary sh-player-icon-btn" id="sh-prev-btn" aria-label="Previous sentence" ${isCaptureBusy ? 'disabled' : ''} title="Previous sentence"><svg class="sh-player-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5 9 12l10 7z"/></svg></button>
-        <button type="button" class="btn btn-primary sh-player-icon-btn sh-play-main-btn model-play-btn ${state.activeModelPlayback ? 'is-playing' : ''}" id="sh-play-normal-btn" ${hasSentence && (!isCaptureBusy || state.activeModelPlayback !== null) && (!isPlaybackActive || state.activeModelPlayback !== null) ? '' : 'disabled'} aria-label="${state.activeModelPlayback ? 'Stop model playback' : 'Play model at normal speed'}" title="${state.activeModelPlayback ? 'Stop playback' : 'Play model at normal speed'}" aria-busy="${Boolean(state.activeModelPlayback)}">
-          ${state.activeModelPlayback ? '<svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7z"/></svg>' : '<svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>'}
-        </button>
-        <button type="button" class="btn btn-secondary sh-player-icon-btn" id="sh-next-btn" aria-label="Next sentence" ${isCaptureBusy ? 'disabled' : ''} title="Next sentence"><svg class="sh-player-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14M5 5l10 7L5 19z"/></svg></button>
         <button type="button" class="btn btn-secondary sh-player-icon-btn sh-autoplay-toggle" id="sh-autoplay-next-btn" aria-label="Auto-play" title="Auto-play" aria-pressed="${state.autoPlayNextShadowing}" ${isCaptureBusy || isStopping ? "disabled" : ""}>
   <svg class="icon-on" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 16" width="28" height="16" aria-hidden="true" ${state.autoPlayNextShadowing ? "" : "style=\"display:none\""}>
     <rect width="28" height="16" rx="8" fill="currentColor"/>
@@ -1038,6 +1057,11 @@ export function renderShadowingView(
     <path d="M6.5 5.5v5l4-2.5z" fill="var(--bg-primary, #fff)"/>
   </svg>
 </button>
+        <button type="button" class="btn btn-secondary sh-player-icon-btn" id="sh-prev-btn" aria-label="Previous sentence" ${isCaptureBusy ? 'disabled' : ''} title="Previous sentence"><svg class="sh-player-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5 9 12l10 7z"/></svg></button>
+        <button type="button" class="btn btn-primary sh-player-icon-btn sh-play-main-btn model-play-btn ${state.activeModelPlayback ? 'is-playing' : ''}" id="sh-play-normal-btn" ${hasSentence && (!isCaptureBusy || state.activeModelPlayback !== null) && (!isPlaybackActive || state.activeModelPlayback !== null) ? '' : 'disabled'} aria-label="${state.activeModelPlayback ? 'Stop model playback' : 'Play model at normal speed'}" title="${state.activeModelPlayback ? 'Stop playback' : 'Play model at normal speed'}" aria-busy="${Boolean(state.activeModelPlayback)}">
+          ${state.activeModelPlayback ? '<svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7z"/></svg>' : '<svg class="sh-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>'}
+        </button>
+        <button type="button" class="btn btn-secondary sh-player-icon-btn" id="sh-next-btn" aria-label="Next sentence" ${isCaptureBusy ? 'disabled' : ''} title="Next sentence"><svg class="sh-player-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14M5 5l10 7L5 19z"/></svg></button>
         <button type="button" class="btn btn-secondary sh-player-icon-btn sh-slow-btn model-play-btn ${state.activeModelPlayback === 'slow' ? 'is-playing' : ''}" id="sh-play-slow-btn" ${hasSentence && (!state.activeModelPlayback || state.activeModelPlayback === 'slow') && !isCaptureBusy && (!isPlaybackActive || state.audioActivity === 'playingModel(slow)') ? '' : 'disabled'} aria-label="Slow playback at 0.72 speed" title="Slow playback (0.72×)" aria-busy="${state.activeModelPlayback === 'slow'}">
           ${state.activeModelPlayback === 'slow' ? '<span class="model-play-spinner" aria-hidden="true"></span>' : stitchIcon('turtle')}
         </button>
@@ -1046,10 +1070,12 @@ export function renderShadowingView(
       ${state.customDrillText ? `<div class="sh-drill-exit-actions"><button type="button" class="btn btn-secondary" id="sh-exit-drill-btn">Full Sentence</button></div>` : ''}
 
       <div class="btn-row sh-record-controls">
+        ${renderQuickButton('left', quickMode, quickDisabled)}
         <button type="button" class="btn btn-record sh-record-action ${isRec ? 'is-recording' : ''} ${isStopping ? 'is-stopping' : ''}" id="sh-record-btn" ${hasSentence && !isStopping && !isPlaybackActive ? '' : 'disabled'} aria-label="${isStopping ? 'Finishing recording' : isRec ? 'Stop recording and score repetition' : 'Start recording repetition'}" aria-pressed="${isRec ? 'true' : 'false'}">
           ${isStopping ? 'Wait…' : isRec ? '<span class="recording-led" aria-hidden="true"></span> Stop &amp; Score <span class="recording-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>' : `${stitchIcon('mic')} Record Repetition`}
         </button>
         <button type="button" class="sh-record-action" id="sh-stop-score-btn" hidden aria-hidden="true" tabindex="-1" aria-label="Finish recording and score repetition"></button>
+        ${renderQuickButton('right', quickMode, quickDisabled)}
       </div>
       ${state.autoTranslateSentenceSets && hasSentence && !state.customDrillText ? `<div class="sh-auto-translation-card" id="sh-auto-translation-card" dir="auto">${escapeHtml(sentence?.translations?.[state.translationTargetLanguage] ?? (state.autoTranslationError ?? 'Translating this sentence…'))}${!sentence?.translations?.[state.translationTargetLanguage] && state.autoTranslationError ? ' <button type="button" class="btn btn-secondary" id="sh-auto-translation-retry">Retry</button>' : ''}</div>` : ''}
 
@@ -1209,7 +1235,7 @@ export function renderShadowingView(
   }
   if (isCaptureBusy) {
     container.querySelectorAll<HTMLButtonElement | HTMLSelectElement>('button, select').forEach(control => {
-      if (control.id === 'sh-stop-score-btn' || (control.id === 'sh-record-btn' && isRec && !isStopping)) return;
+      if (control.id === 'sh-stop-score-btn' || ((control.id === 'sh-record-btn' || control.classList.contains('sh-quick-btn')) && isRec && !isStopping)) return;
       control.disabled = true;
       control.setAttribute('aria-disabled', 'true');
     });
@@ -1547,6 +1573,9 @@ export function renderShadowingView(
     state.aiGenerationError = null;
     state.statusMessage = '';
     state.statusMessage = 'Generating 20 new practice sentences...';
+    if (capacityNoticeTimer) clearTimeout(capacityNoticeTimer);
+    const maxSets = maxShadowingSets(state.difficulty);
+    capacityNotice = (sentenceSetHistory?.[state.difficulty].sets.length ?? 0) >= maxSets ? maxSets : null;
     renderShadowingView(container, summary);
     let generatedSetForAudio: ReturnType<typeof getActiveShadowingSet> | null = null;
     try {
@@ -1592,6 +1621,11 @@ export function renderShadowingView(
       state.statusMessage = 'The current sentence set was kept. Correct the issue above and try again.';
     } finally {
       state.isGeneratingAi = false;
+      if (!generatedSetForAudio) capacityNotice = null;
+      else if (capacityNotice) capacityNoticeTimer = setTimeout(() => {
+        capacityNotice = null;
+        container.querySelector('.sh-capacity-notice')?.remove();
+      }, 8000);
       renderShadowingView(container, summary);
       if (generatedSetForAudio && state.autoDownloadShadowingAudio && container.isConnected &&
           sentenceSetHistory?.[state.difficulty].activeSetId === generatedSetForAudio.id) {
@@ -1717,6 +1751,14 @@ export function renderShadowingView(
     renderShadowingView(container, summary);
   });
 
+  container.querySelectorAll<HTMLButtonElement>('.sh-quick-btn').forEach(button => button.addEventListener('click', () => {
+    const press = (id: string) => container.querySelector<HTMLButtonElement>(id)?.click();
+    const mode = button.dataset.mode;
+    if (mode === 'play' || mode === 'playing') press('#sh-play-normal-btn');
+    else if (mode === 'record' || mode === 'stop') press('#sh-record-btn');
+    else { quickStep = 'play'; press('#sh-next-btn'); }
+  }));
+
   const playModelAudio = async (mode: 'normal' | 'slow'): Promise<void> => {
     if (isAudioCaptureBusy() || isAudioPlaybackActive()) return;
     state.navigationNotice = null;
@@ -1724,6 +1766,7 @@ export function renderShadowingView(
     const previousStatusMessage = state.statusMessage;
     state.playbackPopupError = null;
     state.activeModelPlayback = mode;
+    if (quickStep === 'play') quickStep = 'record';
     state.audioActivity = mode === 'normal' ? 'playingModel(normal)' : 'playingModel(slow)';
     state.statusMessage = 'Generating audio…';
     renderShadowingView(container, summary);
@@ -1821,6 +1864,7 @@ export function renderShadowingView(
     startShadowingPrefetch();
     // Always reset transcript & previous report to EMPTY on every new recording attempt
     clearAttemptState();
+    quickStep = 'next';
     state.audioActivity = 'recording';
     const sttSlotId = resolveShadowingSttSlotId();
     const sttTier = summary.slots[sttSlotId];
@@ -1845,6 +1889,7 @@ export function renderShadowingView(
         : 'Listening via device/browser speech recognition. The browser may use its own network speech service; SpeakCoach does not upload raw audio in this mode. Recording stops automatically after 30 seconds.';
     } catch (err) {
       state.audioActivity = 'idle';
+      quickStep = 'record';
       if (viewGeneration !== shadowingViewGeneration) return;
       console.error('[Shadowing] Microphone could not start.', err);
       state.statusMessage = 'Microphone could not start. Check microphone permission and try again.';
@@ -2047,6 +2092,7 @@ export function renderShadowingView(
   // async recording/scoring work before stopping native capture and playback.
   return () => {
     shadowingViewMounted = false;
+    quickStep = 'play';
     state.grammarChatToken++;
     state.grammarChatBusy = false;
     state.wordPlayback = null;
@@ -2082,7 +2128,7 @@ export async function pauseShadowingRecordingForBackground(): Promise<void> {
   stopAllTts();
 
   try {
-    if (wasRecording) await audioRecorder.stop();
+    if (wasRecording) { quickStep = 'record'; await audioRecorder.stop(); }
     state.statusMessage = wasPlayingAudio
       ? 'Audio playback stopped because SpeakCoach moved to the background. Play it again when you return.'
       : 'Recording stopped because SpeakCoach moved to the background. Start a new recording when you return.';

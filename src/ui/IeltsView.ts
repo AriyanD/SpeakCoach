@@ -16,7 +16,7 @@ import type { GlobalTierSummary } from '../services/tierManager';
 import { stopAllTts } from '../services/ttsService';
 import { generateIeltsQuestionSets } from '../services/ieltsQuestionGenerator';
 import { compareIeltsAttempts } from '../services/ieltsLlmEvaluator';
-import { ensureOfflineIeltsStarterSets, getIeltsQuestionSets, getIeltsQuestionGenerations, getSelectedIeltsQuestionGeneration, selectIeltsQuestionGeneration, markIeltsQuestionSetPartCompleted } from '../services/ieltsQuestionSetStore';
+import { willReplaceOldestIeltsGeneration, ensureOfflineIeltsStarterSets, getIeltsQuestionSets, getIeltsQuestionGenerations, getSelectedIeltsQuestionGeneration, selectIeltsQuestionGeneration, markIeltsQuestionSetPartCompleted } from '../services/ieltsQuestionSetStore';
 import { confirmInApp } from './confirmDialog';
 import { stitchIcon } from './shared/stitchIcons';
 import { bindApiHealthLamps, renderApiHealthLamp, setApiHealthLampFallbackAvailability } from './shared/apiHealthLamp';
@@ -42,6 +42,9 @@ export interface IeltsViewCallbacks {
   onViewHistory: () => void;
   onOpenSettings?: (slotId?: string) => void;
 }
+
+let capacityNoticeVisible = false;
+let capacityNoticeTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function renderIeltsView(
   container: HTMLElement,
@@ -372,6 +375,7 @@ export function renderIeltsView(
               <div id="ielts-set-notice" class="ielts-library-notice" role="status" aria-live="polite" ${generationNavigationNotice ? '' : 'hidden'}>${escapeHtml(generationNavigationNotice || '')}</div>
             </div>
           </div>
+          <p class="ielts-capacity-notice" role="status" ${capacityNoticeVisible ? '' : 'hidden'}>Storage holds up to 15 question batches. It is full, so the counter stays at 15: each new batch replaces the oldest one.</p>
           </section>
           <button type="button" class="btn btn-secondary ielts-history-link" id="ielts-history-btn">${stitchIcon('trendingUp')}<span>View past results &amp; trends</span></button>
         </div>
@@ -519,6 +523,10 @@ export function renderIeltsView(
           return;
         }
         isRegeneratingQuestions = true;
+        if (capacityNoticeTimer) clearTimeout(capacityNoticeTimer);
+        capacityNoticeVisible = willReplaceOldestIeltsGeneration();
+        container.querySelector<HTMLElement>('.ielts-capacity-notice')?.toggleAttribute('hidden', !capacityNoticeVisible);
+        let addedAny = false;
         const button = container.querySelector<HTMLButtonElement>('#ielts-refresh-sets-btn');
         if (button) {
           button.disabled = true;
@@ -542,6 +550,7 @@ export function renderIeltsView(
               }
             }
           });
+          addedAny = added.length > 0;
           if (notice) notice.textContent = `${added.length} set(s) generated. The current generation now contains ${getSelectedIeltsQuestionGeneration()?.sets.length ?? 0} of 5 sets.`;
           generatePanelOpen = false;
         } catch (err: any) {
@@ -550,6 +559,11 @@ export function renderIeltsView(
           const noticeMessage = notice?.textContent ?? '';
           const noticeHasError = notice?.classList.contains('error') ?? false;
           isRegeneratingQuestions = false;
+          if (!addedAny) capacityNoticeVisible = false;
+          else if (capacityNoticeVisible) capacityNoticeTimer = setTimeout(() => {
+            capacityNoticeVisible = false;
+            container.querySelector('.ielts-capacity-notice')?.setAttribute('hidden', '');
+          }, 8000);
           render(ieltsSessionEngine.getState());
           const refreshedNotice = container.querySelector<HTMLElement>('#ielts-set-notice');
           if (refreshedNotice && noticeMessage) {
