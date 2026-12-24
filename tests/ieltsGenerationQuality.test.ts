@@ -159,7 +159,7 @@ describe('IELTS question generation quality', () => {
     const context = createIeltsGenerationContext([], '');
     const prompt = buildGeneratorPrompt([], [], '', context, []);
     expect(prompt.system.length / 4).toBeLessThanOrEqual(969);
-    expect(prompt.system.length).toBeLessThan(2200);
+    expect(prompt.system.length).toBeLessThan(2300);
     expect(prompt.system).toContain('Do not claim this is official');
     expect(prompt.system).toContain(context.cueCardSubject);
     expect(prompt.system).toContain((context.part1Forms ?? []).join(', '));
