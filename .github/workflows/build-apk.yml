@@ -255,7 +255,7 @@ jobs:
           name: SpeakCoach ${{ github.ref_name }}
           body: |
             ### Added
-            - IELTS recordings are retained on-device for the five most recent saved tests.
+            - Fixed Android backup export crashes with large backups by staging data before the document picker and streaming it to the selected file.\n            - IELTS recordings are retained on-device for the five most recent saved tests.
             - Export a complete IELTS session recording as a WAV file, combining available candidate answers and examiner question audio.
             - Added guidance for getting external chatbot feedback from copied answers or an exported recording.
             - Added clear capacity notices for saved IELTS question batches and Shadowing sentence sets.
