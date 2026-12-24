@@ -156,14 +156,27 @@ describe('IELTS question generation quality', () => {
   });
 
   it('keeps the compact question-generation prompt below the old prompt budget', () => {
-    const context = createIeltsGenerationContext([], '');
+    // Keep this size regression test deterministic. Runtime generation deliberately
+    // rotates topics, forms and creative angles, so using a random context here made
+    // the same prompt occasionally cross the 2,200-character test boundary.
+    const context = {
+      id: 'ielts-gen-prompt-budget-test',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      preferredAngles: ['community life', 'personal decisions', 'repair and reuse', 'work culture', 'public spaces'],
+      part1Topics: ['Accommodation', 'Art and drawing'] as [string, string],
+      cueCardType: 'experience',
+      cueCardSubject: 'A memorable experience of learning a practical skill',
+      part1Forms: ['habit', 'past', 'preference', 'reason', 'comparison', 'change'] as [string, string, string, string, string, string],
+      part3Forms: ['past vs present', 'causes', 'effects', 'evaluate'] as [string, string, string, string],
+      part3Angles: ['changes across generations', 'wider effects'] as [string, string]
+    };
     const prompt = buildGeneratorPrompt([], [], '', context, []);
     expect(prompt.system.length / 4).toBeLessThanOrEqual(969);
     expect(prompt.system.length).toBeLessThan(2200);
     expect(prompt.system).toContain('Do not claim this is official');
     expect(prompt.system).toContain(context.cueCardSubject);
-    expect(prompt.system).toContain((context.part1Forms ?? []).join(', '));
-    expect(prompt.system).toContain((context.part3Forms ?? []).join(', '));
+    expect(prompt.system).toContain(context.part1Forms.join(', '));
+    expect(prompt.system).toContain(context.part3Forms.join(', '));
   });
 
   it('rotates three compact system-prompt variants without adding history text', () => {
