@@ -254,11 +254,16 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: SpeakCoach ${{ github.ref_name }}
           body: |
-            ### Improvements
-            - More reliable AI Shadowing sentence generation, with preserved provider diagnostics and safer fallback behavior.
-            - Single retries for explicit HTTP 429/503 responses, without replaying ambiguous network failures.
-            - More tolerant parsing of model responses and improved handling of empty, malformed or truncated answers.
-            - Valid sentence candidates can backfill style-only opening and pronunciation-focus mismatches without weakening hard validation.
+            ### Added
+            - IELTS recordings are retained on-device for the five most recent saved tests.
+            - Export a complete IELTS session recording as a WAV file, combining available candidate answers and examiner question audio.
+            - Added guidance for getting external chatbot feedback from copied answers or an exported recording.
+            - Added clear capacity notices for saved IELTS question batches and Shadowing sentence sets.
+
+            ### Improved
+            - One-handed Shadowing controls provide quick Play, Record and Next actions.
+            - Refined RTL control placement, mobile layouts, Settings spacing and Persian translations.
+            - IELTS recording cleanup follows test-history deletion and retention rules.
 
             **Android 6.0 (API 23) or newer is required.** Android 5.1 (API 22) and older are not supported.
             See the README installation requirements before updating.
