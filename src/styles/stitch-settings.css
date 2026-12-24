@@ -34,13 +34,10 @@ html[data-theme="dark"] .stitch-scope {
 html:has(.stitch-scope) body { background-color:#F7F8FA; }
 html[data-theme="dark"]:has(.stitch-scope) body { background-color:#121316; }
 
-/* Screen shell: Stitch uses 8px page padding and 12px gaps. */
+/* Screen shell: 12px gaps. The side gutter comes from .view-container, so no horizontal negative margin. */
 html .stitch-scope {
   display:flex; flex-direction:column; flex:1 0 auto; gap:12px;
-  margin:-16px; padding:8px 8px 16px; min-width:0;
-  /* .view-container > * applies max-width:100%; that cap prevents this
-     negative-margin shell from expanding symmetrically into the parent padding. */
-  max-width:none;
+  margin:-16px 0; padding:8px 0 16px; min-width:0;
   background:var(--bg-primary); color:var(--text-primary);
   font-size:14px; line-height:1.5;
 }

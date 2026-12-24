@@ -4,6 +4,7 @@ import {
   clearIeltsTestHistory,
   type IeltsTestRecord
 } from '../storage/ieltsHistoryStore';
+import { pruneIeltsAudio } from '../services/ieltsSessionAudio';
 import { retryIeltsEvaluation } from '../services/ieltsLlmEvaluator';
 import { getSlotAccountReadiness } from '../services/apiFallback';
 import { clearIeltsTelemetry, clearLastIeltsEvaluation, getLastIeltsEvaluation } from '../services/ieltsTelemetry';
@@ -226,6 +227,7 @@ export async function renderIeltsHistoryView(
       });
       if (confirmed) {
         await clearIeltsTestHistory();
+        await pruneIeltsAudio().catch(() => {});
         await clearIeltsTelemetry();
         await refresh();
       }
@@ -323,6 +325,7 @@ export async function renderIeltsHistoryView(
         if (confirmed) {
           const lastEvaluation = await getLastIeltsEvaluation();
           await deleteIeltsTestResult(id);
+          await pruneIeltsAudio().catch(() => {});
           if (lastEvaluation?.id === id) await clearLastIeltsEvaluation();
           await refresh();
         }

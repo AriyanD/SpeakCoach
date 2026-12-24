@@ -210,21 +210,25 @@ export function renderIeltsResultView(
     </section>
   ` : '';
 
-  const recorded = countRecordedAnswers(record.answers);
   const audioHtml = record.answers.length > 0 ? `
     <section class="irv-card" id="result-recordings" aria-labelledby="irv-recordings-title">
       <h2 class="irv-title" id="irv-recordings-title">Recorded answers</h2>
+      <p class="irv-audio-note">The recorded audio of your last 5 tests is saved on this device and stays after you close the app. When a 6th test is saved, the oldest recording is deleted. Download any file you want to keep longer.</p>
       <p class="irv-chatbot-tip">You may not have set up, or have access to, a suitable API. A common chatbot such as ChatGPT or Claude may give you a better evaluation. Some chatbots can assess an audio file more accurately, so you can upload this audio file instead of copying the text.</p>
-      <button type="button" class="btn btn-primary irv-wide" id="ielts-download-audio-btn" ${recorded ? '' : 'disabled'}>Download full audio file</button>
-      <p class="irv-copy-status" id="ielts-download-audio-status" role="status">${recorded === 0
-        ? 'No audio is available. Audio is kept only for the latest test until the app closes, and only when online speech-to-text is used.'
-        : recorded < record.answers.length ? 'Some answers have no recorded audio and will be left out.' : ''}</p>
+      <button type="button" class="btn btn-primary irv-wide" id="ielts-download-audio-btn" disabled>Download full audio file</button>
+      <p class="irv-copy-status" id="ielts-download-audio-status" role="status"></p>
     </section>
   ` : '';
 
   const attachAudioHandler = (): void => {
     const button = container.querySelector<HTMLButtonElement>('#ielts-download-audio-btn');
     const status = container.querySelector<HTMLElement>('#ielts-download-audio-status');
+    if (button) void countRecordedAnswers(record.answers).then(recorded => {
+      button.disabled = recorded === 0;
+      if (status) status.textContent = recorded === 0
+        ? 'No audio is available for this test. Audio is saved for the last 5 tests, and only when online speech-to-text is used.'
+        : recorded < record.answers.length ? 'Some answers have no recorded audio and will be left out.' : '';
+    });
     button?.addEventListener('click', async () => {
       button.disabled = true;
       if (status) status.textContent = 'Preparing the audio file…';

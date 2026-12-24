@@ -60,7 +60,7 @@ export type IeltsStepType =
   | 'part2_talk'
   | 'part3_question';
 
-import { clearIeltsSessionAudio, rememberAnswerAudio, rememberQuestionAudio } from './ieltsSessionAudio';
+import { rememberAnswerAudio, rememberQuestionAudio } from './ieltsSessionAudio';
 
 export interface CanonicalIeltsQuestion {
   id: string;
@@ -469,7 +469,7 @@ export class IeltsSessionController {
     try {
       const voiceResult = await speakSentenceWithTierFallback(promptText, {
         rate: 1.0,
-        onAudio: dataUrl => rememberQuestionAudio(step.canonicalQuestion?.id ?? step.questionId, dataUrl),
+        onAudio: dataUrl => void rememberQuestionAudio(step.canonicalQuestion?.id ?? step.questionId, dataUrl),
         onPlaybackStart: () => {
           if (!this.isSessionActive || this.stepRunToken !== token || this.examinerAudioStarted) return;
           this.examinerAudioStarted = true;
@@ -730,7 +730,7 @@ export class IeltsSessionController {
             ? finalConfidence
             : undefined;
 
-        rememberAnswerAudio(canonical.id, finalTranscript, rec.durationMs, rec.wavBase64);
+        void rememberAnswerAudio(canonical.id, finalTranscript, rec.durationMs, rec.wavBase64);
         this.completedAnswers.push({
           questionId: canonical.id,
           part: canonical.part,
@@ -1281,7 +1281,6 @@ export class IeltsSessionController {
       audioRecorder.stop().catch(() => {});
     }
     this.recordedWavs.clear();
-    clearIeltsSessionAudio();
 
     this.mode = mode;
     this.candidateNotes = '';

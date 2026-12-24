@@ -15,6 +15,7 @@ import { testSlotConnection } from '../services/connectionTester';
 import type { GlobalTierSummary } from '../services/tierManager';
 import { stopAllTts } from '../services/ttsService';
 import { generateIeltsQuestionSets } from '../services/ieltsQuestionGenerator';
+import { pruneIeltsAudio } from '../services/ieltsSessionAudio';
 import { compareIeltsAttempts } from '../services/ieltsLlmEvaluator';
 import { willReplaceOldestIeltsGeneration, ensureOfflineIeltsStarterSets, getIeltsQuestionSets, getIeltsQuestionGenerations, getSelectedIeltsQuestionGeneration, selectIeltsQuestionGeneration, markIeltsQuestionSetPartCompleted } from '../services/ieltsQuestionSetStore';
 import { confirmInApp } from './confirmDialog';
@@ -205,6 +206,7 @@ export function renderIeltsView(
       const persistCompletedResult = async (): Promise<void> => {
         try {
           const record = await saveIeltsTestResult(completedRecordData);
+          void pruneIeltsAudio().catch(error => console.warn('[SpeakCoach] Old IELTS audio could not be removed.', error));
           // The primary result must never wait for the optional comparison API.
           ieltsSessionEngine.reset();
           callbacks.onComplete(record);
